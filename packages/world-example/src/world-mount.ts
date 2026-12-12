@@ -1,0 +1,199 @@
+// The first element that mounts a document in a World: another World, such as
+// a board on a table in a room. Its items are the mounted World's top-level
+// entities; a drag inside the space moves the entity in the mounted World's
+// own document. `LocalWorlds` is a host's shelf of World documents open live
+// in this page, for the Playground and tests; Animanta opens them through Shell.
+import {
+  applyWorldChanges,
+  moveEntity,
+  projectWorld,
+  worldSchema,
+} from "@canvas-ir/world-document";
+import type {
+  ComponentDeclaration,
+  EditOutcome,
+  ElementEdit,
+  ElementNode,
+  ElementPackage,
+  LiveDocument,
+  LiveDocumentSource,
+  MountContext,
+  MountedElement,
+  WorldEntity,
+  WorldPosition,
+} from "@canvas-ir/world-document";
+import { ChangeBuilder, DiagnosticError } from "ml-collab-codec";
+import type { JsonObject, Table } from "ml-collab-codec";
+
+const positive = { type: "number", exclusiveMinimum: 0 } as const;
+
+/** A mounted World: how many of the mount's units one unit of the mounted World is, and the size of its space in its own units. */
+export const worldMountV1: ComponentDeclaration = {
+  name: "canvas-ir.world-mount",
+  declaration: "1.0.0",
+  implementation: "1.0.0",
+  properties: {
+    type: "object",
+    properties: { scale: positive, width: positive, height: positive, depth: positive },
+    required: ["width", "height"],
+    additionalProperties: false,
+  },
+};
+
+/** The size of an item whose own parameters do not give one, in the mounted World's units. */
+const ITEM_SIZE = 40;
+
+function numberOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && value > 0 ? value : fallback;
+}
+
+function scaled({ x, y, z = 0 }: WorldPosition, factor: number): WorldPosition {
+  return { x: x * factor, y: y * factor, z: z * factor };
+}
+
+function nodeOf(entity: WorldEntity, scale: number): ElementNode {
+  const size = entity.parameters ?? {};
+  const half = (key: string) => (numberOr(size[key], ITEM_SIZE) * scale) / 2;
+  const { rotation } = entity;
+  return {
+    id: entity.id,
+    label: entity.kind,
+    position: scaled(entity.position, scale),
+    ...(rotation === undefined ? {} : { rotation }),
+    extent: { x: half("width"), y: half("height"), z: 0 },
+    move: "free",
+  };
+}
+
+class MountedWorld implements MountedElement {
+  private readonly stop: () => void;
+
+  constructor(
+    private readonly document: LiveDocument,
+    private readonly parameters: JsonObject,
+    changed: () => void,
+  ) {
+    this.stop = document.subscribe(changed);
+  }
+
+  private get scale(): number {
+    return numberOr(this.parameters.scale, 1);
+  }
+
+  space(): WorldPosition {
+    const { parameters, scale } = this;
+    const half = (key: string) => (numberOr(parameters[key], 0) * scale) / 2;
+    return { x: half("width"), y: half("height"), z: half("depth") };
+  }
+
+  nodes(): readonly ElementNode[] {
+    const world = projectWorld(this.document.table());
+    if (!world.ok) {
+      return [];
+    }
+    return [...world.value.entities.values()]
+      .filter((entity) => entity.parentId === undefined)
+      .map((entity) => nodeOf(entity, this.scale));
+  }
+
+  edit(edit: ElementEdit): EditOutcome {
+    if (edit.type !== "move") {
+      return { ok: false, reason: `A mounted World has no action ${edit.name}` };
+    }
+    const { x, y, z } = scaled(edit.to.position, 1 / this.scale);
+    const world = projectWorld(this.document.table());
+    const to = world.ok && world.value.space === "2d" ? { x, y } : { x, y, z: z ?? 0 };
+    return this.document.edit((builder) => {
+      moveEntity(builder, edit.node, to);
+    });
+  }
+
+  dispose(): void {
+    this.stop();
+  }
+}
+
+/** The element package for `canvas-ir.world-mount`. */
+export const worldMountElement: ElementPackage = {
+  declaration: worldMountV1,
+  formats: [worldSchema.id],
+  modes: ["edit", "present", "render"],
+  mount: (context: MountContext) =>
+    new MountedWorld(context.document, context.parameters, () => {
+      context.changed();
+    }),
+};
+
+function failure(error: unknown): EditOutcome {
+  if (error instanceof DiagnosticError) {
+    return { ok: false, reason: error.message };
+  }
+  throw error;
+}
+
+/** One World document open live in this page. */
+class LocalWorld implements LiveDocument {
+  readonly format = worldSchema.id;
+
+  readonly formatVersion = worldSchema.version;
+
+  private readonly listeners = new Set<() => void>();
+
+  private seq = 0;
+
+  constructor(
+    private current: Table,
+    readonly writable: boolean,
+    private readonly replica: string,
+  ) {}
+
+  table(): Table {
+    return this.current;
+  }
+
+  edit(write: (builder: ChangeBuilder) => void): EditOutcome {
+    if (!this.writable) {
+      return { ok: false, reason: "This document is read-only for you" };
+    }
+    this.seq += 1;
+    const builder = new ChangeBuilder(this.current, { replica: this.replica, seq: this.seq });
+    try {
+      write(builder);
+      this.current = applyWorldChanges(this.current, builder.changes);
+    } catch (error) {
+      return failure(error);
+    }
+    for (const listener of this.listeners) {
+      listener();
+    }
+    return { ok: true };
+  }
+
+  subscribe(listener: () => void): () => void {
+    // Each subscription is its own entry, so two mounts with the same callback each hear changes and stop separately.
+    const entry = () => {
+      listener();
+    };
+    this.listeners.add(entry);
+    return () => this.listeners.delete(entry);
+  }
+}
+
+/**
+ * World documents a page holds and opens live by target, each readable or
+ * writable for this viewer. Every mount of the same target shares one open
+ * document, so an edit through one mount shows in the others.
+ */
+export class LocalWorlds implements LiveDocumentSource {
+  private readonly worlds = new Map<string, LocalWorld>();
+
+  constructor(private readonly replica = "local") {}
+
+  add(target: string, table: Table, access: "read" | "write" = "write"): void {
+    this.worlds.set(target, new LocalWorld(table, access === "write", this.replica));
+  }
+
+  open(target: string): LiveDocument | "missing" {
+    return this.worlds.get(target) ?? "missing";
+  }
+}

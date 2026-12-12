@@ -224,7 +224,12 @@ export type {
   ElementPackage,
   ItemFrame,
   ItemPlacement,
+  LiveDocument,
   MountContext,
   Mount,
   MountedElement,
 } from "./mounts";
+
+export { ElementRegistry } from "./elements";
+
+export type { LiveDocumentSource, MountHost, MountResult } from "./elements";

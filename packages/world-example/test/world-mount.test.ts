@@ -1,0 +1,153 @@
+import { expect, test } from "bun:test";
+import {
+  ElementRegistry,
+  mountsOf,
+  moveItem,
+  openWorldSource,
+  placedNodes,
+  projectWorld,
+  applyWorldChanges,
+} from "@canvas-ir/world-document";
+import type { ElementNode, Mount, MountResult, MountedElement } from "@canvas-ir/world-document";
+import { ChangeBuilder } from "ml-collab-codec";
+import type { Table } from "ml-collab-codec";
+import { LocalWorlds, worldMountElement } from "../src/world-mount";
+
+// A board on a table: 400 by 300 pixels shown at 1 mm a pixel, with two cards.
+const board = `<world id="board" version="3" space="2d" units="px" y="down"><entity id="note" kind="note"><script type="application/json">{"position":{"x":-100,"y":-50},"parameters":{"width":80,"height":60}}</script></entity><entity id="chart" kind="chart"><script type="application/json">{"position":{"x":100,"y":50}}</script></entity></world>`;
+
+function roomWith(pin: string, format = "canvas-ir.world"): string {
+  return `<world id="room" version="3" space="3d" units="m" y="up">${pin}<document id="ref" format="${format}" target="board" /><entity id="table-board" kind="board" component="pin:mount" document="ref"><script type="application/json">{"position":{"x":0,"y":0.8,"z":0},"parameters":{"scale":0.001,"width":400,"height":300}}</script></entity><entity id="lid" kind="board" component="pin:mount" document="ref"><script type="application/json">{"position":{"x":2,"y":1,"z":0},"parameters":{"scale":0.001,"width":400,"height":300}}</script></entity></world>`;
+}
+
+const pin = (declaration: string) =>
+  `<component id="pin:mount" name="canvas-ir.world-mount" declaration="${declaration}" implementation="1.0.0" />`;
+
+function opened(source: string): Table {
+  const result = openWorldSource(source);
+  if (!result.ok) {
+    throw new Error(result.diagnostics.map(({ message }) => message).join("; "));
+  }
+  return result.value;
+}
+
+function mountsIn(table: Table): Map<string, Mount> {
+  const world = projectWorld(table);
+  if (!world.ok) {
+    throw new Error("Expected a World");
+  }
+  return mountsOf(world.value);
+}
+
+function setup(room = roomWith(pin("1.0.0")), access: "read" | "write" = "write") {
+  const registry = new ElementRegistry();
+  registry.install(worldMountElement);
+  const worlds = new LocalWorlds();
+  worlds.add("board", opened(board), access);
+  let changes = 0;
+  const host = { mode: "edit" as const, changed: () => (changes += 1) };
+  const table = opened(room);
+  const result = (id: string): MountResult => {
+    const mount = mountsIn(table).get(id);
+    if (!mount) {
+      throw new Error(`Expected mount ${id}`);
+    }
+    return registry.mount(mount, worlds, host);
+  };
+  return { table, worlds, result, changes: () => changes };
+}
+
+function mounted(result: MountResult): MountedElement {
+  if (result.state !== "mounted") {
+    throw new Error(result.reason);
+  }
+  return result.element;
+}
+
+function nodeOf(element: MountedElement, id: string): ElementNode {
+  const node = element.nodes().find((item) => item.id === id);
+  if (!node) {
+    throw new Error(`Expected ${id}`);
+  }
+  return node;
+}
+
+test("a mounted board shows its cards at the mount's scale, in a space of the size it saved", () => {
+  const element = mounted(setup().result("table-board"));
+  expect(element.space()).toEqual({ x: 0.2, y: 0.15, z: 0 });
+  expect(nodeOf(element, "note")).toMatchObject({
+    position: { x: -0.1, y: -0.05, z: 0 },
+    extent: { x: 0.04, y: 0.03, z: 0 },
+    move: "free",
+  });
+  expect(nodeOf(element, "chart").extent).toEqual({ x: 0.02, y: 0.02, z: 0 });
+});
+
+test("dragging a card inside the board saves it in the board, and every mount of it sees the move", () => {
+  const { table, worlds, result, changes } = setup();
+  const first = mounted(result("table-board"));
+  const second = mounted(result("lid"));
+  const mount = mountsIn(table).get("table-board");
+  if (!mount) {
+    throw new Error("Expected the mount");
+  }
+  const builder = new ChangeBuilder(table, { replica: "a", seq: 1 });
+  const to = { position: { x: 0.05, y: 0.1, z: 0 } };
+  expect(moveItem(builder, { mount, element: first }, { node: nodeOf(first, "note"), to })).toEqual(
+    {
+      ok: true,
+    },
+  );
+  expect(builder.changes).toHaveLength(0);
+  const opened = worlds.open("board");
+  const saved = typeof opened === "string" ? undefined : projectWorld(opened.table());
+  expect(saved?.ok && saved.value.entities.get("note")?.position).toEqual({ x: 50, y: 100 });
+  expect(nodeOf(second, "note").position).toEqual({ x: 0.05, y: 0.1, z: 0 });
+  expect(changes()).toBe(2);
+});
+
+test("a card carried off the board stays the board's, placed by the room", () => {
+  const { table, worlds, result } = setup();
+  const element = mounted(result("table-board"));
+  const mount = mountsIn(table).get("table-board");
+  if (!mount) {
+    throw new Error("Expected the mount");
+  }
+  const builder = new ChangeBuilder(table, { replica: "a", seq: 1 });
+  const to = { position: { x: 0.6, y: -0.8, z: 0.3 } };
+  moveItem(builder, { mount, element }, { node: nodeOf(element, "chart"), to });
+  const room = mountsIn(applyWorldChanges(table, builder.changes)).get("table-board");
+  expect(room && placedNodes(element.nodes(), room.placements)[1]?.position).toEqual(to.position);
+  const opened = worlds.open("board");
+  const saved = typeof opened === "string" ? undefined : projectWorld(opened.table());
+  expect(saved?.ok && saved.value.entities.get("chart")?.position).toEqual({ x: 100, y: 50 });
+});
+
+test("a board the viewer may only read shows its cards and refuses moves", () => {
+  const element = mounted(setup(roomWith(pin("1.0.0")), "read").result("table-board"));
+  const outcome = element.edit({ type: "move", node: "note", to: { position: { x: 0, y: 0 } } });
+  expect(outcome.ok).toBe(false);
+  expect(element.nodes()).toHaveLength(2);
+});
+
+test("a mount stays read-only, with a reason, when its element, version, format or document is not there", () => {
+  const states = [
+    setup(roomWith(pin("2.0.0"))).result("table-board").state,
+    setup(roomWith(pin("1.0.0"), "example.score")).result("table-board").state,
+    setup(roomWith(pin("1.0.0").replace("world-mount", "other"))).result("table-board").state,
+  ];
+  expect(states).toEqual(["incompatible", "unsupported", "missing"]);
+  const { result, worlds } = setup();
+  worlds.add("elsewhere", opened(board));
+  expect(result("table-board").state).toBe("mounted");
+  const none = new LocalWorlds();
+  const registry = new ElementRegistry();
+  registry.install(worldMountElement);
+  const mount = mountsIn(opened(roomWith(pin("1.0.0")))).get("lid");
+  expect(
+    mount && registry.mount(mount, none, { mode: "render", changed: () => undefined }),
+  ).toEqual({
+    state: "missing",
+    reason: "board is missing",
+  });
+});

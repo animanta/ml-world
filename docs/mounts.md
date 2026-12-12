@@ -66,7 +66,7 @@ interface ElementPackage {
 }
 
 interface MountContext {
-  document: OpenedDocument; // opened through the host, under the viewer's grants
+  document: LiveDocument; // opened live through the host, under the viewer's grants
   mode: ElementMode;
   parameters: JsonObject; // the mount's parameters
   changed(): void; // the element's items changed: redraw and re-hit them
@@ -77,6 +77,15 @@ interface MountedElement {
   nodes(): readonly ElementNode[]; // items the host may hit, select and drag
   edit(edit: ElementEdit): EditOutcome; // a move or an action, saved in the element's own document
   dispose(): void;
+}
+
+interface LiveDocument {
+  format: string;
+  formatVersion: string;
+  writable: boolean;
+  table(): Table; // the document as it stands now
+  edit(write: (builder: ChangeBuilder) => void): EditOutcome; // one transaction in the mounted document
+  subscribe(listener: () => void): () => void; // hear changes from anyone who has it open
 }
 ```
 
@@ -96,15 +105,19 @@ Exposing items as nodes, rather than as one opaque picture, is what lets the hos
 
 ## What the host does
 
+- `ElementRegistry` holds the installed element packages. `registry.mount(mount, source, {mode, changed})` finds the package that reads the mount's pin, checks the document's format and the mode, opens the document live through the host's `LiveDocumentSource`, and mounts it. Otherwise it reports why the mount stays read-only: `missing` (no such element, or no such document), `incompatible` (no installed version reads the pin), `unsupported` (another format, or a mode the element does not run in), `forbidden` or `unavailable`.
 - `mountsOf(world)` finds the mounts and their placements.
 - `placedNodes(nodes, placements)` gives the frame the host draws for each item.
 - `moveItem(builder, {mount, element}, {node, to})` routes the end of a drag. Inside the space it calls `element.edit` and clears any placement; outside, it saves a placement for `free` items and refuses the others.
 - `placeItem(builder, mount, {item, position})` and `releaseItem` write or remove a placement directly, for example when an agent arranges a room.
 
+## The worked example
+
+`@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
+
 ## Still to build
 
-1. **Element packages that a host loads.** A published package layout (declaration, code entry, assets, version) and a loader in the Animanta World editor that installs an element by its pinned version.
-2. **Live mounted documents.** Open the referenced document for editing through the host, under its own permissions, and follow its changes live. Today `resolveDocument` opens a document for reading.
+1. **Element packages from other repositories.** A published package layout (declaration, code entry, assets, version) and installing one in the Animanta World editor by its pinned version. Until then, elements are bundled into the editor's release.
+2. **Live mounted documents in Animanta.** A `LiveDocumentSource` backed by the Animanta host, so a mounted document opens for editing under its own permissions and follows its changes live.
 3. **Host gestures on element nodes.** Selection, handles and dragging in the 2D desk, the 3D room view and the AR table, all calling `moveItem`.
 4. **Modes in hosts.** Present and render hosts, including a host that mounts a World inside a timeline.
-5. **A reference element.** A mounted board, whose cards can be dragged within its space and out into a room, as the worked example.

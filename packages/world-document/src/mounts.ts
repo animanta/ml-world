@@ -4,7 +4,7 @@
 // its own content, history and permissions; the World keeps only where the
 // space is and, for items pulled out of it, where each one now stands.
 import { DiagnosticError } from "ml-collab-codec";
-import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
+import type { ChangeBuilder, JsonObject, Table } from "ml-collab-codec";
 import type { ComponentDeclaration } from "./components";
 import type {
   WorldComponent,
@@ -14,7 +14,6 @@ import type {
   WorldRotation,
   WorldSnapshot,
 } from "./model";
-import type { OpenedDocument } from "./resources";
 import { insertEntity, removeEntity, turnEntity } from "./entity-edits";
 
 /** The kind of a mount's child entity that places one of the mounted document's items. */
@@ -60,9 +59,26 @@ export interface MountedElement {
   dispose(): void;
 }
 
+/**
+ * A mounted document, open live through the host under the viewer's own
+ * grants. The element reads it, writes it in its own transactions, and hears
+ * changes from anyone else who has it open. No transaction spans it and the
+ * World.
+ */
+export interface LiveDocument {
+  readonly format: string;
+  readonly formatVersion: string;
+  readonly writable: boolean;
+  table(): Table;
+  /** Writes one transaction; refused when the viewer may not write or the document rejects it. */
+  edit(write: (builder: ChangeBuilder) => void): EditOutcome;
+  /** Calls `listener` after each change, from this viewer or anyone else; returns a function that stops it. */
+  subscribe(listener: () => void): () => void;
+}
+
 /** What a host gives an element it mounts. */
 export interface MountContext {
-  readonly document: OpenedDocument;
+  readonly document: LiveDocument;
   readonly mode: ElementMode;
   /** The mount's own parameters, such as which view of the document to show. */
   readonly parameters: JsonObject;

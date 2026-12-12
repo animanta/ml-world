@@ -21,7 +21,8 @@
     "./room": "./src/room-components.ts",
     "./room-babylon": "./src/room-babylon.ts",
     "./character": "./src/character-components.ts",
-    "./live": "./src/live-world.ts"
+    "./live": "./src/live-world.ts",
+    "./mount": "./src/world-mount.ts"
   },
   "dependencies": {
     "@babylonjs/core": "9.31.3",
