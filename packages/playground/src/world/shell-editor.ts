@@ -1,12 +1,22 @@
 import type { ServerEvent } from "ml-collab-codec";
-import { options } from "./controls";
+import { button, labeled, numberInput, options } from "./controls";
 import { createPreview } from "./preview";
 import { moveCamera, moveEntity } from "@canvas-ir/world-document";
 import type { WorldSnapshot } from "@canvas-ir/world-document";
 import type { Preview } from "./preview";
 import { RoomView, isRoom } from "./room-view";
-import { PIECES, addPiece, recolor, remove, turn, yawOf } from "./room-shaping";
-import type { Piece } from "./room-shaping";
+import {
+  PIECES,
+  addPiece,
+  physicsOf,
+  recolor,
+  remove,
+  setPhysics,
+  turn,
+  yawOf,
+} from "./room-shaping";
+import type { Physics, Piece } from "./room-shaping";
+import { PHYSICS, togglePlay } from "./room-play";
 import { ShellWorldAuthoring } from "./shell-authoring";
 import type { WorldConnection } from "./shell-authoring";
 
@@ -14,27 +24,6 @@ type ConnectWorld = (options: {
   parentOrigin: string;
   onEvents: (events: unknown) => void;
 }) => Promise<WorldConnection>;
-
-function labeled(label: string, control: HTMLElement) {
-  const wrapper = document.createElement("label");
-  wrapper.append(label, " ", control);
-  return wrapper;
-}
-
-function button(text: string, run: () => void): HTMLButtonElement {
-  const made = document.createElement("button");
-  made.type = "button";
-  made.textContent = text;
-  made.addEventListener("click", run);
-  return made;
-}
-
-function numberInput(): HTMLInputElement {
-  const input = document.createElement("input");
-  input.type = "number";
-  input.step = "any";
-  return input;
-}
 
 type View = Preview | RoomView;
 
@@ -61,6 +50,17 @@ class ShellWorldEditor {
 
   private readonly pieces = document.createElement("select");
 
+  private readonly physics = document.createElement("select");
+
+  private readonly playButton = button("Play", () => {
+    void togglePlay(this.view, {
+      world: this.authoring.world,
+      selected: this.targets.value,
+      button: this.playButton,
+      status: this.status,
+    });
+  });
+
   private readonly save = button("Save place", () => {
     void this.persistPlace();
   });
@@ -86,10 +86,22 @@ class ShellWorldEditor {
     this.viewport.addEventListener("click", (event) => {
       this.pickAt(event);
     });
+    for (const [value, label] of PHYSICS) {
+      this.physics.append(new Option(label, value));
+    }
+    this.physics.addEventListener("change", () => {
+      void this.persistPhysics();
+    });
     for (const [value, piece] of Object.entries(PIECES)) {
       this.pieces.append(new Option(piece.label, value));
     }
-    document.body.append(this.title, labeled("View", this.views), this.viewport, this.status);
+    document.body.append(
+      this.title,
+      labeled("View", this.views),
+      this.playButton,
+      this.viewport,
+      this.status,
+    );
     if (authoring.writable) {
       this.appendControls();
     }
@@ -113,6 +125,7 @@ class ShellWorldEditor {
       labeled("Turn (degrees)", this.yaw),
       this.save,
       labeled("Color", this.color),
+      labeled("When playing", this.physics),
       this.removeButton,
       labeled("New piece", this.pieces),
       add,
@@ -153,6 +166,13 @@ class ShellWorldEditor {
     this.color.disabled = !colored;
     this.color.value = colored ? color : "#000000";
     this.removeButton.disabled = !entity;
+    this.showPhysics(colored && !flat);
+  }
+
+  private showPhysics(shaped: boolean): void {
+    const id = this.targets.value;
+    this.physics.disabled = !shaped;
+    this.physics.value = shaped ? physicsOf(this.authoring.world, id) : "none";
   }
 
   private target() {
@@ -188,6 +208,10 @@ class ShellWorldEditor {
   }
 
   private pickAt(event: MouseEvent): void {
+    if (this.view instanceof RoomView && this.view.playing) {
+      this.view.push(event);
+      return;
+    }
     const id = this.view?.pick(event) ?? "";
     if (id && id !== this.targets.value) {
       this.targets.value = id;
@@ -235,6 +259,12 @@ class ShellWorldEditor {
         turn(id, yaw)(builder);
       }
     }, "World saved.");
+  }
+
+  private async persistPhysics(): Promise<void> {
+    const id = this.targets.value;
+    const physics = this.physics.value as Physics;
+    await this.run(setPhysics(this.authoring.world, id, physics), "Saved how it plays.");
   }
 
   private async persistColor(): Promise<void> {

@@ -26,7 +26,20 @@ shown in 3D: drag to orbit, scroll to zoom, click a piece to select it. A writer
 can add a box, ball, column or lamp (the World pins the components it needs),
 move and turn the selected entity or camera, recolor it and remove it. Until a
 room has a light of its own, the view lights it, and its floor grid is only in
-the view. Other Worlds use the Playground preview, with placeholders for
+the view.
+
+Each piece can be set to fall and be pushed, stay put, or do nothing when the
+room plays. Boxes and balls fall, and columns stay put, from the moment they are
+added. This is saved as the piece's `canvas-ir.body` child. Play runs the room
+under Havok physics: pieces fall onto the view's floor and onto each other, and
+a click pushes a piece. Nothing is saved while the room plays, and Stop puts
+every piece back where the World has it. Havok's WebAssembly ships as its own
+release asset, `havok.js`, because a release asset is at most 4 MiB. The host
+must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
+frame's `script-src`); where it does not, Play says so and the rest of the
+editor works as before.
+
+Other Worlds use the Playground preview, with placeholders for
 external models. Shell owns import, sharing, revision history and renderer
 selection.
 

@@ -11,6 +11,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -20,6 +21,14 @@ import { roomOf } from "@canvas-ir/world-example/room";
 import type { Room } from "@canvas-ir/world-example/room";
 import { buildRoom, disposeRoom, moveRoom, place } from "@canvas-ir/world-example/room-babylon";
 import type { BuiltRoom } from "@canvas-ir/world-example/room-babylon";
+import "@babylonjs/core/Physics/joinedPhysicsEngineComponent";
+import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
+import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
+import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
+import { PhysicsMotionType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
+import { bodiesOf } from "@canvas-ir/world-example/body";
+import { addBodies } from "@canvas-ir/world-example/room-babylon";
+import { loadHavok } from "./havok-source";
 import { MountLayer } from "./mount-layer";
 import type { MountDrop } from "./mount-layer";
 
@@ -55,6 +64,9 @@ export class RoomView {
   private shape = "";
 
   private readonly camera: ArcRotateCamera;
+
+  /** What the room is running while it plays: each body, and the floor they land on. */
+  private running: PhysicsAggregate[] | null = null;
 
   /** Light for a room that has none of its own yet, so its pieces can be seen; it is not saved. */
   private readonly fill: HemisphericLight;
@@ -93,7 +105,68 @@ export class RoomView {
     return new Map([...(this.built?.meshes ?? []), ...this.surfaces]);
   }
 
+  /** Whether the room is playing: its bodies fall, collide and can be pushed. Nothing is saved while it plays. */
+  get playing(): boolean {
+    return this.running !== null;
+  }
+
+  /** Plays the room from where its pieces stand: pieces that move fall onto the floor and each other. */
+  async play(world: WorldSnapshot): Promise<void> {
+    if (this.running || !this.built) {
+      return;
+    }
+    const engine = await loadHavok();
+    this.scene.enablePhysics(new Vector3(0, -9.81, 0), new HavokPlugin(true, engine));
+    // The floor the grid shows, solid only while playing: a thin slab under y = 0.
+    const slab = CreateBox("view/floor-slab", { width: 20, height: 0.2, depth: 20 }, this.scene);
+    slab.position.y = -0.1;
+    slab.isVisible = false;
+    slab.isPickable = false;
+    const floor = new PhysicsAggregate(
+      slab,
+      PhysicsShapeType.BOX,
+      { mass: 0, friction: 0.6, restitution: 0.1 },
+      this.scene,
+    );
+    this.running = [floor, ...addBodies(this.scene, this.built, bodiesOf(world))];
+  }
+
+  /** Stops playing and puts every piece back where the World has it. */
+  stop(world: WorldSnapshot, selectedId: string): void {
+    for (const aggregate of this.running ?? []) {
+      aggregate.dispose();
+    }
+    this.scene.getMeshById("view/floor-slab")?.dispose();
+    this.running = null;
+    this.scene.disablePhysicsEngine();
+    this.shape = "";
+    this.show(world, selectedId);
+  }
+
+  /** While playing, pushes the piece under a click away from the camera and up a little. */
+  push(event: MouseEvent): boolean {
+    const id = this.pick(event);
+    const aggregate = this.running?.find((made) => made.transformNode.id === id);
+    if (!aggregate || aggregate.body.getMotionType() !== PhysicsMotionType.DYNAMIC) {
+      return false;
+    }
+    const mesh = aggregate.transformNode;
+    const away = mesh.getAbsolutePosition().subtract(this.camera.position);
+    away.y = 0;
+    const kick = away
+      .normalize()
+      .scale(3)
+      .add(new Vector3(0, 3, 0));
+    const mass = aggregate.body.getMassProperties().mass ?? 1;
+    aggregate.body.applyImpulse(kick.scale(mass), mesh.getAbsolutePosition());
+    return true;
+  }
+
   show(world: WorldSnapshot, selectedId: string): void {
+    if (this.running) {
+      this.select(selectedId);
+      return;
+    }
     const room = roomOf(world);
     const shape = shapeKey(room);
     if (this.built && shape === this.shape) {

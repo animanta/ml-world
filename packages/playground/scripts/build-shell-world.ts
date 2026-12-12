@@ -1,3 +1,4 @@
+import type { BunPlugin } from "bun";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -33,6 +34,41 @@ function gitCommit(cwd: string) {
   return result.stdout.toString().trim();
 }
 
+/**
+ * The editor's frame may not fetch, so Havok's WebAssembly ships as its own
+ * script asset, `havok.js`, which the frame may load like the editor's script.
+ * A release asset is at most 4 MiB, so it cannot go inside `editor.js`. This
+ * plugin swaps the room view's Havok loader for one that imports that asset
+ * when the room first plays. Instantiating it still needs the frame to allow
+ * WebAssembly.
+ */
+const HAVOK_ASSET = "havok.js";
+
+const inlineHavok: BunPlugin = {
+  name: "havok-asset",
+  setup(build) {
+    build.onLoad({ filter: /havok-source\.ts$/u }, () => ({
+      loader: "ts",
+      contents: [
+        'import HavokPhysics from "@babylonjs/havok";',
+        "export async function loadHavok() {",
+        `  const { encoded } = await import(new URL("./${HAVOK_ASSET}", import.meta.url).href);`,
+        "  const wasmBinary = Uint8Array.from(atob(encoded), (letter) => letter.charCodeAt(0)).buffer;",
+        "  return HavokPhysics({ wasmBinary });",
+        "}",
+      ].join("\n"),
+    }));
+  },
+};
+
+async function havokScript(): Promise<string> {
+  const wasm = Bun.file(
+    Bun.resolveSync("@babylonjs/havok/lib/esm/HavokPhysics.wasm", import.meta.dir),
+  );
+  const encoded = Buffer.from(await wasm.arrayBuffer()).toString("base64");
+  return `export const encoded = ${JSON.stringify(encoded)};\n`;
+}
+
 async function scriptBytes(shell: string) {
   const scratch = await mkdtemp(join(tmpdir(), "canvas-ir-shell-editor-"));
   try {
@@ -43,7 +79,12 @@ async function scriptBytes(shell: string) {
       entrypoint,
       `import {${editorExport}} from ${JSON.stringify(editor)}; import {connectEditor} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor);`,
     );
-    const result = await Bun.build({ entrypoints: [entrypoint], target: "browser", minify: true });
+    const result = await Bun.build({
+      entrypoints: [entrypoint],
+      target: "browser",
+      minify: true,
+      plugins: [inlineHavok],
+    });
     const output = result.outputs[0];
     if (!result.success || !output || result.outputs.length !== 1) {
       throw new AggregateError(result.logs, "World editor build failed");
@@ -68,6 +109,7 @@ const assets = [
   asset("index.html", "text/html", html),
   asset("editor.css", "text/css", css),
   asset("editor.js", "text/javascript", await scriptBytes(input.shell)),
+  asset(HAVOK_ASSET, "text/javascript", await havokScript()),
 ];
 
 const manifest = JSON.stringify({

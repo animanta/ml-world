@@ -11,32 +11,41 @@ import {
 } from "@canvas-ir/world-document";
 import type { WorldPosition, WorldRotation, WorldSnapshot } from "@canvas-ir/world-document";
 import { lightV1, meshV1 } from "@canvas-ir/world-example/room";
+import { BODY, bodyV12 } from "@canvas-ir/world-example/body";
+import type { Collider } from "@canvas-ir/world-example/body";
 import type { ChangeBuilder } from "ml-collab-codec";
 
 export const PIECES = {
   box: {
     label: "Box",
     kind: "mesh",
+    physics: "moves",
     parameters: { shape: "box", extent: { x: 0.6, y: 0.6, z: 0.6 }, color: "#d97706" },
   },
   sphere: {
     label: "Ball",
     kind: "mesh",
+    physics: "moves",
     parameters: { shape: "sphere", radius: 0.3, color: "#2563eb" },
   },
   cylinder: {
     label: "Column",
     kind: "mesh",
+    physics: "fixed",
     parameters: { shape: "cylinder", radius: 0.2, height: 1.2, color: "#9ca3af" },
   },
   lamp: {
     label: "Lamp",
     kind: "light",
+    physics: "none",
     parameters: { type: "point", color: "#fff4e0", intensity: 0.8 },
   },
 } as const;
 
 export type Piece = keyof typeof PIECES;
+
+/** What happens to a piece when the room plays: nothing, it falls and is pushed, or it stays put and others hit it. */
+export type Physics = "none" | "moves" | "fixed";
 
 type Write = (builder: ChangeBuilder) => void;
 
@@ -70,7 +79,7 @@ export function addPiece(
   piece: Piece,
   position: WorldPosition,
 ): { id: string; write: Write } {
-  const { kind, parameters } = PIECES[piece];
+  const { kind, parameters, physics } = PIECES[piece];
   const declaration = kind === "mesh" ? meshV1 : lightV1;
   const pin = pinFor(world, declaration.name, `pin:${kind}`);
   const id = freshId(world, piece);
@@ -87,7 +96,85 @@ export function addPiece(
         position,
         parameters: structuredClone(parameters),
       });
+      if (physics !== "none") {
+        insertBody(builder, { world, id, physics, shape: parameters });
+      }
     },
+  };
+}
+
+/** The `body` child that makes an entity physical, when it has one. */
+function bodyChild(world: WorldSnapshot, id: string) {
+  return [...world.entities.values()].find(
+    (entity) => entity.parentId === id && entity.kind === "body",
+  );
+}
+
+/** How an entity behaves when the room plays. */
+export function physicsOf(world: WorldSnapshot, id: string): Physics {
+  const mass = bodyChild(world, id)?.parameters?.mass;
+  if (typeof mass !== "number") {
+    return "none";
+  }
+  return mass > 0 ? "moves" : "fixed";
+}
+
+/** The collider that fits a mesh's shape: its box, its sphere, or the convex hull of anything else. */
+function colliderFor(shape: Readonly<Record<string, unknown>>): Collider {
+  const { extent, radius } = shape as {
+    extent?: { x: number; y: number; z: number };
+    radius?: number;
+  };
+  if (shape.shape === "box" && extent) {
+    return { shape: "box", extent: { ...extent } };
+  }
+  if (shape.shape === "sphere" && typeof radius === "number") {
+    return { shape: "sphere", radius };
+  }
+  return { shape: "hull" };
+}
+
+interface NewBody {
+  readonly world: WorldSnapshot;
+  readonly id: string;
+  readonly physics: Exclude<Physics, "none">;
+  readonly shape: Readonly<Record<string, unknown>>;
+}
+
+function insertBody(builder: ChangeBuilder, { world, id, physics, shape }: NewBody): void {
+  const pin = pinFor(world, BODY, "pin:body");
+  if (!world.components.has(pin) && !builder.read(pin)) {
+    pinComponent(builder, pin, bodyV12);
+  }
+  insertEntity(
+    builder,
+    {
+      id: `${id}/body`,
+      kind: "body",
+      component: pin,
+      position: { x: 0, y: 0, z: 0 },
+      parameters: {
+        mass: physics === "moves" ? 1 : 0,
+        friction: 0.5,
+        restitution: 0.2,
+        collider: { ...colliderFor(shape) },
+      },
+    },
+    id,
+  );
+}
+
+/** Makes a mesh move or stay put when the room plays, or takes its body away. */
+export function setPhysics(world: WorldSnapshot, id: string, physics: Physics): Write {
+  const body = bodyChild(world, id);
+  const shape = world.entities.get(id)?.parameters ?? {};
+  return (builder) => {
+    if (body) {
+      removeEntity(builder, body.id);
+    }
+    if (physics !== "none") {
+      insertBody(builder, { world, id, physics, shape });
+    }
   };
 }
 
