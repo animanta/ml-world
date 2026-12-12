@@ -115,6 +115,8 @@ Exposing items as nodes, rather than as one opaque picture, is what lets the hos
 
 `@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
 
+The Playground page `mounts.html` shows it in 3D: a board mounted on a table and on a wall of the same room. Dragging a card on the table moves it in the board document, and the wall shows the move. Dragging a card off the board places it in the room, while the board keeps it where it was. Both documents are shown as text beside the view. The page is checked by `packages/playground/scripts/check-mounts.ts`. The room view draws mounts with `MountLayer` (`packages/playground/src/world/mount-layer.ts`). An item is drawn on the front of its mount's panel, the side toward −z in Babylon's left-handed view, and an element whose World has y pointing down turns y up for the mount.
+
 ## Still to build
 
 1. **Element packages from other repositories.** A published package layout (declaration, code entry, assets, version) and installing one in the Animanta World editor by its pinned version. Until then, elements are bundled into the editor's release.

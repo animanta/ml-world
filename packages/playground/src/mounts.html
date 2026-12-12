@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mounted board · CanvasIR Playground</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        --bg: #edf1ef;
+        --text: #182626;
+        --muted: #516261;
+        --panel: #fff;
+        --border: #d6e0db;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111716;
+          --text: #e3ebe8;
+          --muted: #9db0ab;
+          --panel: #1a2221;
+          --border: #2d3a38;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+      }
+      main {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 960px) minmax(0, 1fr);
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      canvas {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        border-radius: 8px;
+        touch-action: none;
+        display: block;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        min-width: 0;
+      }
+      h1 {
+        font-size: 1.3rem;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 0 0 6px;
+      }
+      p {
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      pre {
+        font-size: 12px;
+        overflow: auto;
+        max-height: 240px;
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      #status {
+        color: var(--text);
+        min-height: 1.5em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Mounted board</h1>
+    <p>
+      A board document mounted twice in a room: lying on the table and standing on the wall. Drag a
+      card on the table board: the move is saved in the board, and the wall shows it too. Drag a
+      card off the board and it stays the board's card, placed by the room.
+    </p>
+    <main>
+      <div>
+        <div id="view"></div>
+        <p id="status" role="status"></p>
+      </div>
+      <div>
+        <section>
+          <h2>Board document</h2>
+          <pre id="board-source" aria-label="Board document"></pre>
+        </section>
+        <section>
+          <h2>Room document</h2>
+          <pre id="room-source" aria-label="Room document"></pre>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./mounts-main.ts"></script>
+  </body>
+</html>

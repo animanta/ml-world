@@ -4,6 +4,7 @@ import type { Browser, Page } from "playwright-core";
 import { checkTabletopRules, checkArcadeRules } from "./check-rules";
 import { checkBreakable } from "./check-breakable";
 import { checkLighting } from "./check-lighting";
+import { checkMounts } from "./check-mounts";
 import { checkWorldEditor } from "./check-world";
 import { checkPlaygroundBoard } from "./check-playground-board";
 import { checkPlaygroundTheme } from "./check-playground-theme";
@@ -232,6 +233,7 @@ function serveBuild() {
     "index.html",
     "game.html",
     "lighting.html",
+    "mounts.html",
     "breakable.html",
     "rules.html",
     "lighting-floor.png",
@@ -278,6 +280,7 @@ async function checkSite(baseUrl: URL): Promise<void> {
     await checkPage(browser, new URL("?desk", baseUrl), checkPlaygroundTheme);
     await checkSpatialDesk(browser, new URL("?desk", baseUrl));
     await checkPage(browser, new URL("?lighting", baseUrl), checkLighting);
+    await checkPage(browser, new URL("mounts.html", baseUrl), checkMounts);
     await checkPage(browser, new URL("?breakable", baseUrl), checkBreakable);
     await checkPage(browser, new URL("?rules=tabletop", baseUrl), checkTabletopRules);
     await checkPage(browser, new URL("?rules=arcade", baseUrl), checkArcadeRules);

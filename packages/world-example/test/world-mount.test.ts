@@ -72,11 +72,11 @@ function nodeOf(element: MountedElement, id: string): ElementNode {
   return node;
 }
 
-test("a mounted board shows its cards at the mount's scale, in a space of the size it saved", () => {
+test("a mounted board shows its cards at the mount's scale, y up, in a space of the size it saved", () => {
   const element = mounted(setup().result("table-board"));
   expect(element.space()).toEqual({ x: 0.2, y: 0.15, z: 0 });
   expect(nodeOf(element, "note")).toMatchObject({
-    position: { x: -0.1, y: -0.05, z: 0 },
+    position: { x: -0.1, y: 0.05, z: 0 },
     extent: { x: 0.04, y: 0.03, z: 0 },
     move: "free",
   });
@@ -92,7 +92,7 @@ test("dragging a card inside the board saves it in the board, and every mount of
     throw new Error("Expected the mount");
   }
   const builder = new ChangeBuilder(table, { replica: "a", seq: 1 });
-  const to = { position: { x: 0.05, y: 0.1, z: 0 } };
+  const to = { position: { x: 0.05, y: -0.1, z: 0 } };
   expect(moveItem(builder, { mount, element: first }, { node: nodeOf(first, "note"), to })).toEqual(
     {
       ok: true,
@@ -102,7 +102,7 @@ test("dragging a card inside the board saves it in the board, and every mount of
   const opened = worlds.open("board");
   const saved = typeof opened === "string" ? undefined : projectWorld(opened.table());
   expect(saved?.ok && saved.value.entities.get("note")?.position).toEqual({ x: 50, y: 100 });
-  expect(nodeOf(second, "note").position).toEqual({ x: 0.05, y: 0.1, z: 0 });
+  expect(nodeOf(second, "note").position).toEqual({ x: 0.05, y: -0.1, z: 0 });
   expect(changes()).toBe(2);
 });
 

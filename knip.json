@@ -83,7 +83,7 @@
     },
     "packages/playground": {
       "entry": [
-        "src/{main,ar-main,babylon-main,game-main,space-main,motion-main,motion-bench,world-main}.ts",
+        "src/{main,ar-main,babylon-main,game-main,space-main,motion-main,motion-bench,world-main,mounts-main}.ts",
         "src/world-review/main.ts",
         "src/world-review/play-main.ts",
         "src/face-check-main.ts",

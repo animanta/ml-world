@@ -20,6 +20,8 @@ import { roomOf } from "@canvas-ir/world-example/room";
 import type { Room } from "@canvas-ir/world-example/room";
 import { buildRoom, disposeRoom, moveRoom, place } from "@canvas-ir/world-example/room-babylon";
 import type { BuiltRoom } from "@canvas-ir/world-example/room-babylon";
+import { MountLayer } from "./mount-layer";
+import type { MountDrop } from "./mount-layer";
 
 /** Whether a World has anything the room view draws. */
 export function isRoom(world: WorldSnapshot): boolean {
@@ -111,6 +113,11 @@ export class RoomView {
         place(panel, entity);
       }
     }
+  }
+
+  /** A layer that draws mounted documents in this room and reports items dropped after a drag. */
+  mounts(drop: (drop: MountDrop) => void): MountLayer {
+    return new MountLayer({ scene: this.scene, camera: this.camera, canvas: this.element }, drop);
   }
 
   /** The entity under a click, or "" for none. */

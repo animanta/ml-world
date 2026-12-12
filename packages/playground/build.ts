@@ -91,6 +91,13 @@ await page(
 );
 
 await page(
+  "mounts-main.ts",
+  "mounts.html",
+  "mounts.html",
+  '<script type="module" src="./mounts-main.ts"></script>',
+);
+
+await page(
   "face-check-main.ts",
   "face-check.html",
   "face-check.html",

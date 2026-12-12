@@ -47,18 +47,29 @@ function numberOr(value: unknown, fallback: number): number {
   return typeof value === "number" && value > 0 ? value : fallback;
 }
 
-function scaled({ x, y, z = 0 }: WorldPosition, factor: number): WorldPosition {
-  return { x: x * factor, y: y * factor, z: z * factor };
+/** How one unit of the mounted World maps onto the mount's axes: scaled, and y turned up when the mounted World's y points down. */
+type Axes = WorldPosition & { readonly z: number };
+
+function axesOf(scale: number, down: boolean): Axes {
+  return { x: scale, y: down ? -scale : scale, z: scale };
 }
 
-function nodeOf(entity: WorldEntity, scale: number): ElementNode {
+function mapped({ x, y, z = 0 }: WorldPosition, axes: Axes): WorldPosition {
+  return { x: x * axes.x, y: y * axes.y, z: z * axes.z };
+}
+
+function unmapped({ x, y, z = 0 }: WorldPosition, axes: Axes): WorldPosition & { z: number } {
+  return { x: x / axes.x, y: y / axes.y, z: z / axes.z };
+}
+
+function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
   const size = entity.parameters ?? {};
-  const half = (key: string) => (numberOr(size[key], ITEM_SIZE) * scale) / 2;
+  const half = (key: string) => (numberOr(size[key], ITEM_SIZE) * axes.x) / 2;
   const { rotation } = entity;
   return {
     id: entity.id,
     label: entity.kind,
-    position: scaled(entity.position, scale),
+    position: mapped(entity.position, axes),
     ...(rotation === undefined ? {} : { rotation }),
     extent: { x: half("width"), y: half("height"), z: 0 },
     move: "free",
@@ -91,18 +102,22 @@ class MountedWorld implements MountedElement {
     if (!world.ok) {
       return [];
     }
+    const axes = axesOf(this.scale, world.value.y === "down");
     return [...world.value.entities.values()]
       .filter((entity) => entity.parentId === undefined)
-      .map((entity) => nodeOf(entity, this.scale));
+      .map((entity) => nodeOf(entity, axes));
   }
 
   edit(edit: ElementEdit): EditOutcome {
     if (edit.type !== "move") {
       return { ok: false, reason: `A mounted World has no action ${edit.name}` };
     }
-    const { x, y, z } = scaled(edit.to.position, 1 / this.scale);
     const world = projectWorld(this.document.table());
-    const to = world.ok && world.value.space === "2d" ? { x, y } : { x, y, z: z ?? 0 };
+    if (!world.ok) {
+      return { ok: false, reason: "The mounted World does not open" };
+    }
+    const { x, y, z } = unmapped(edit.to.position, axesOf(this.scale, world.value.y === "down"));
+    const to = world.value.space === "2d" ? { x, y } : { x, y, z };
     return this.document.edit((builder) => {
       moveEntity(builder, edit.node, to);
     });
