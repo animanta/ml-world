@@ -7,13 +7,13 @@ these APIs together with Codec-backed world documents.
 
 ## Open the browser demos
 
-[World demos](https://animaticml.github.io/canvas-ir/world-demos/) includes
-[3D interview](https://animaticml.github.io/canvas-ir/world-demos/interview-3d.html),
-[World document](https://animaticml.github.io/canvas-ir/world-demos/document.html),
-[Cinema](https://animaticml.github.io/canvas-ir/world-demos/cinema.html),
-[Observation](https://animaticml.github.io/canvas-ir/world-demos/observation.html),
-[World actions](https://animaticml.github.io/canvas-ir/world-demos/play.html),
-and the [World editor](https://animaticml.github.io/canvas-ir/world/).
+[World demos](https://animanta.github.io/ml-world/world-demos/) includes
+[3D interview](https://animanta.github.io/ml-world/world-demos/interview-3d.html),
+[World document](https://animanta.github.io/ml-world/world-demos/document.html),
+[Cinema](https://animanta.github.io/ml-world/world-demos/cinema.html),
+[Observation](https://animanta.github.io/ml-world/world-demos/observation.html),
+[World actions](https://animanta.github.io/ml-world/world-demos/play.html),
+and the [World editor](https://animanta.github.io/ml-world/world/).
 
 After building the Playground, run
 `bun run --cwd packages/playground scripts/check-world-review.ts` to test the
@@ -75,7 +75,7 @@ reading in the result. Other source instants require historical state.
 
 ### Tick-indexed world actions
 
-The [World actions demo](https://animaticml.github.io/canvas-ir/world-demos/play.html)
+The [World actions demo](https://animanta.github.io/ml-world/world-demos/play.html)
 loads a Codec fixture with a token, a destination and a static obstacle. A
 browser button and a programmatic host both submit a typed `move-to` command
 with a correlation ID and the same stable authored IDs. `ActionSession` in
@@ -112,7 +112,7 @@ For an author-to-play round trip, use a 3D `.world` containing `movable`,
 World editor and save the file, then use **Open play board** in World actions.
 The object and destination lists use IDs from the imported board.
 
-Open the [phone tabletop check](https://animaticml.github.io/canvas-ir/world-demos/play.html?tabletop)
+Open the [phone tabletop check](https://animanta.github.io/ml-world/world-demos/play.html?tabletop)
 for a second input path with the bundled board or a supported imported
 `.world`. Choose **Object** for marker 10 and **Destination** for the goal
 zone. Changing the selection or replacing the board requires a new camera

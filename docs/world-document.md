@@ -32,9 +32,9 @@ selection.
 
 ## Edit a local world in the Playground
 
-Open the [World editor](https://animaticml.github.io/canvas-ir/world/) or try
-the scripted [World document demo](https://animaticml.github.io/canvas-ir/world-demos/document.html).
-The other scenarios are on the [World demos index](https://animaticml.github.io/canvas-ir/world-demos/).
+Open the [World editor](https://animanta.github.io/ml-world/world/) or try
+the scripted [World document demo](https://animanta.github.io/ml-world/world-demos/document.html).
+The other scenarios are on the [World demos index](https://animanta.github.io/ml-world/world-demos/).
 
 ```sh
 bun run bootstrap:codec
@@ -66,7 +66,7 @@ be moved by ID. The board opens the result again (see
 [Playground world](playground-world.md)). Other worlds use the 3D preview,
 which renders `person`, `table`, `movable`, `destination`, and `obstacle`
 with simple geometry. The last three kinds are also supported in the
-[World actions demo](https://animaticml.github.io/canvas-ir/world-demos/play.html).
+[World actions demo](https://animanta.github.io/ml-world/world-demos/play.html).
 3D views use
 authored camera positions and targets. 2D views use a fixed orthographic frame
 centered on the target in the XY plane. Other component kinds, parameters,
@@ -408,7 +408,7 @@ Large or imported artwork belongs in a resource.
 The placement model supports translations and camera targets. Time mapping,
 runtime instance identity, render settings and temporary inspection cameras
 belong to the execution or viewing application. See the
-[world runtime integration issue](https://github.com/AnimaticML/canvas-ir/issues/8).
+[world runtime integration issue](https://github.com/animanta/ml-world/issues/8).
 
 ## Read, edit, and validate
 

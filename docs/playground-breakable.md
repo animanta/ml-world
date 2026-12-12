@@ -1,6 +1,6 @@
 # Breakable wall
 
-Open [Breakable](https://animaticml.github.io/canvas-ir/?breakable) in the main
+Open [Breakable](https://animanta.github.io/ml-world/?breakable) in the main
 Playground. **Gentle push** stops the tile at the wall. Select **Reset board**
 and then **Strong push** to open a passage and watch the tile cross it.
 

@@ -12,11 +12,11 @@ reopening. The standalone Playground and demos are used to verify the underlying
 
 ## Remaining user outcomes
 
-- Organize and revisit my real work on a spatial desk on desktop or phone. [GitHub #29](https://github.com/AnimaticML/canvas-ir/issues/29)
-- Create and share a 3D world that someone else can enter. [GitHub #39](https://github.com/AnimaticML/canvas-ir/issues/39)
-- Stage and shoot a scene I can watch in my animatic. [GitHub #40](https://github.com/AnimaticML/canvas-ir/issues/40)
-- Build and share a playable physics game. [GitHub #22](https://github.com/AnimaticML/canvas-ir/issues/22)
-- Create a private tabletop game, play with friends and share the public round. [GitHub #41](https://github.com/AnimaticML/canvas-ir/issues/41)
+- Organize and revisit my real work on a spatial desk on desktop or phone. [GitHub #29](https://github.com/animanta/ml-world/issues/29)
+- Create and share a 3D world that someone else can enter. [GitHub #39](https://github.com/animanta/ml-world/issues/39)
+- Stage and shoot a scene I can watch in my animatic. [GitHub #40](https://github.com/animanta/ml-world/issues/40)
+- Build and share a playable physics game. [GitHub #22](https://github.com/animanta/ml-world/issues/22)
+- Create a private tabletop game, play with friends and share the public round. [GitHub #41](https://github.com/animanta/ml-world/issues/41)
 
 When a scenario is available, move it to the available list with its direct product link and what the
 user can accomplish. Implementation and verification details belong in its issue.

@@ -33,7 +33,7 @@ playground build.
 
 ## Editing a World together
 
-The [World editor](https://animaticml.github.io/canvas-ir/world/) has a Room field. Share live joins that room. The room
+The [World editor](https://animanta.github.io/ml-world/world/) has a Room field. Share live joins that room. The room
 holds the World: the first person to share offers the World they have open, and from then on everyone, them included,
 edits the room's World, which stays there when they leave. The Durable Object holds it as the Codec authority
 (`RoomWorld` in `src/world.ts`, over `LiveWorldHost` in `@canvas-ir/world-example/live` and `WorldRoom`) and orders

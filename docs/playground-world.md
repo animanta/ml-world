@@ -1,6 +1,6 @@
 # Playground World migration
 
-The [main Playground](https://animaticml.github.io/canvas-ir/) uses its
+The [main Playground](https://animanta.github.io/ml-world/) uses its
 existing Toolkit board to restore a saved scene. **Save Playground .world**
 exports the current placements and drawings as a [World document](world-document.md)
 in the `canvas-ir.board@2` profile: pixels with y down, declared on the root
@@ -219,7 +219,7 @@ bun run --cwd packages/playground scripts/check-world-review.ts
 
 ## Spatial desk
 
-Open the [spatial desk in Playground](https://animaticml.github.io/canvas-ir/?desk).
+Open the [spatial desk in Playground](https://animanta.github.io/ml-world/?desk).
 The desk starts with two work areas and four placements. Try moving Pelican
 Ride from Motion studies beside Lighting Study in Scene studies. Two cards
 refer to the same Pelican Ride game and can move independently. Select a
@@ -228,7 +228,7 @@ card, choose **Focus** if needed, then choose **Open** to use its native viewer.
 position. **Overview** fits both work areas again. Shift-click another card
 to add it to the selection, then use **Focus** to frame both.
 
-In the [public desk](https://animaticml.github.io/canvas-ir/?desk), choose
+In the [public desk](https://animanta.github.io/ml-world/?desk), choose
 **Find work** and enter part of a title. Choose the result with the intended
 coordinates to select and zoom to that placement. Use **Open** to enter its
 viewer. Unavailable works do not appear in search.

@@ -1,6 +1,6 @@
 # Playground lighting experiment
 
-Open the [lighting experiment](https://animaticml.github.io/canvas-ir/?lighting)
+Open the [lighting experiment](https://animanta.github.io/ml-world/?lighting)
 from the main Playground. The floor loads an offline-baked tile texture as
 an emissive material. The movable sphere responds to a real-time point light.
 Turn **Live light** off or move the lamp to compare the two contributions.

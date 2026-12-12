@@ -1,6 +1,6 @@
 # Toolkit
 
-`@canvas-ir/toolkit` (`packages/toolkit`) holds the editor and interaction mechanisms that apps built on CanvasIR were each writing for themselves, taken out of the playground so the next app starts from them. The [Toolkit issue](https://github.com/AnimaticML/canvas-ir/issues/7) records the completed extraction. This page records:
+`@canvas-ir/toolkit` (`packages/toolkit`) holds the editor and interaction mechanisms that apps built on CanvasIR were each writing for themselves, taken out of the playground so the next app starts from them. The [Toolkit issue](https://github.com/animanta/ml-world/issues/7) records the completed extraction. This page records:
 
 - the comparison of the playground with Harmonica;
 - what the toolkit holds, and its host contract;
@@ -212,7 +212,7 @@ Its document is a plain object with a history. A drag previews as it goes and co
 `packages/toolkit/example/react.html` is a React app with a board from `useBoard`, which a button closes and opens again.
 
 - Run them with `bun run --cwd packages/toolkit example`. The browser check switches the scheme on each open example and checks the resolved paints.
-- On the [public Playground](https://animaticml.github.io/canvas-ir/) and [spatial desk](https://animaticml.github.io/canvas-ir/?desk), switch the browser or OS theme with the board open. Controls, work cards and selection outlines follow the scheme. The drawing area keeps a light surface for authored ink. Saved drawing colors and board positions come from the document.
+- On the [public Playground](https://animanta.github.io/ml-world/) and [spatial desk](https://animanta.github.io/ml-world/?desk), switch the browser or OS theme with the board open. Controls, work cards and selection outlines follow the scheme. The drawing area keeps a light surface for authored ink. Saved drawing colors and board positions come from the document.
 - `bun run --cwd packages/toolkit check` builds them, opens them in Chromium and drives each of those interactions, including touch through pointer events. It runs in CI.
 
 ## Usage in Harmonica

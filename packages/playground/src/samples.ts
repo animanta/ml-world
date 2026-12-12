@@ -186,7 +186,7 @@ const noteText: RichText = {
         ", ",
         { text: "overlined", overline: true },
         " or ",
-        { text: "links you can click", href: "https://github.com/AnimaticML/canvas-ir" },
+        { text: "links you can click", href: "https://github.com/animanta/ml-world" },
         ".",
       ],
     },

@@ -26,7 +26,7 @@ export interface Article {
 }
 
 /** Who is asking, as Wikimedia's API etiquette asks a page to say; browsers don't let a page set User-Agent itself. */
-const AGENT = { "Api-User-Agent": "CanvasIR playground (https://github.com/AnimaticML/canvas-ir)" };
+const AGENT = { "Api-User-Agent": "CanvasIR playground (https://github.com/animanta/ml-world)" };
 
 /** Asks the API; with `keeping`, a good answer is kept for the next visit and a kept one answers instead. */
 const ask = async (
