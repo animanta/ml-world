@@ -16,7 +16,7 @@ import {
   yawOf,
 } from "./room-shaping";
 import type { Physics, Piece } from "./room-shaping";
-import { PHYSICS, togglePlay } from "./room-play";
+import { PHYSICS, startHere, toggleWalk, togglePlay } from "./room-play";
 import { ShellWorldAuthoring } from "./shell-authoring";
 import type { WorldConnection } from "./shell-authoring";
 
@@ -61,6 +61,22 @@ class ShellWorldEditor {
     });
   });
 
+  private readonly walkButton = button("Walk", () => {
+    toggleWalk(this.view, {
+      world: this.authoring.world,
+      button: this.walkButton,
+      status: this.status,
+    });
+  });
+
+  private readonly startButton = button("Start here", () => {
+    const { write, message } = startHere(this.view, this.authoring.world);
+    this.status.textContent = message;
+    if (write) {
+      void this.run(write, message);
+    }
+  });
+
   private readonly save = button("Save place", () => {
     void this.persistPlace();
   });
@@ -99,6 +115,7 @@ class ShellWorldEditor {
       this.title,
       labeled("View", this.views),
       this.playButton,
+      this.walkButton,
       this.viewport,
       this.status,
     );
@@ -124,6 +141,7 @@ class ShellWorldEditor {
       labeled("Z", this.zCoordinate),
       labeled("Turn (degrees)", this.yaw),
       this.save,
+      this.startButton,
       labeled("Color", this.color),
       labeled("When playing", this.physics),
       this.removeButton,

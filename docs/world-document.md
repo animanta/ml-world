@@ -39,6 +39,14 @@ must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
 frame's `script-src`); where it does not, Play says so and the rest of the
 editor works as before.
 
+Walk goes into the room at eye height (1.6 m): arrow keys or WASD move, dragging
+looks around, and the walker stands on the view's floor and bumps into pieces.
+It uses Babylon's own collisions, so it needs no WebAssembly, and anyone who can
+open the World can walk, readers included. A writer can choose **Start here**
+while walking to save where people start: the World's default camera at the
+walker's eye, targeting the piece most nearly ahead. The room view opens from
+that camera, and Walk starts there.
+
 Other Worlds use the Playground preview, with placeholders for
 external models. Shell owns import, sharing, revision history and renderer
 selection.

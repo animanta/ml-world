@@ -1,8 +1,11 @@
 // Play and Stop in the Animanta editor: the room view runs its bodies under
 // physics, and a click pushes a piece. Playing writes nothing to the World;
-// Stop puts every piece back where the World has it.
+// Stop puts every piece back where the World has it. Walk goes through the
+// room at eye height.
 import type { WorldSnapshot } from "@canvas-ir/world-document";
 import type { Physics } from "./room-shaping";
+import { saveStart } from "./room-start";
+import type { Start } from "./room-start";
 import { RoomView } from "./room-view";
 
 /** The choices for how a piece behaves when the room plays. */
@@ -50,4 +53,40 @@ export async function togglePlay(view: unknown, controls: PlayControls): Promise
   } finally {
     button.disabled = false;
   }
+}
+
+/** What Walk acts on and reports to. */
+export interface WalkControls {
+  readonly world: WorldSnapshot;
+  readonly button: HTMLButtonElement;
+  readonly status: HTMLElement;
+}
+
+/** Starts or stops walking through the room at eye height. */
+export function toggleWalk(view: unknown, controls: WalkControls): void {
+  const { world, button, status } = controls;
+  if (!(view instanceof RoomView)) {
+    status.textContent = "Only a 3D room can be walked through.";
+    return;
+  }
+  view.walk(world);
+  button.textContent = view.walking ? "Stop walking" : "Walk";
+  status.textContent = view.walking
+    ? "Walking. Arrow keys or WASD move, drag to look around. Nothing is saved while walking."
+    : "Back to the overview.";
+}
+
+/** What makes the walker's spot where people start, with what to tell the person; no write when it cannot be saved yet. */
+export function startHere(
+  view: unknown,
+  world: WorldSnapshot,
+): { readonly write?: Start["write"]; readonly message: string } {
+  const eye = view instanceof RoomView ? view.eye : undefined;
+  if (!eye) {
+    return { message: "Walk to where people should start, then choose Start here." };
+  }
+  const start = saveStart(world, eye.position, eye.forward);
+  return start
+    ? { write: start.write, message: `People now start here, looking at ${start.target}.` }
+    : { message: "Face a piece of the room, then choose Start here." };
 }

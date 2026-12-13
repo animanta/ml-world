@@ -31,6 +31,8 @@ import { addBodies } from "@canvas-ir/world-example/room-babylon";
 import { loadHavok } from "./havok-source";
 import { MountLayer } from "./mount-layer";
 import type { MountDrop } from "./mount-layer";
+import { EYE_HEIGHT, RoomWalk, startOf } from "./room-walk";
+import type { Eye } from "./room-walk";
 
 /** Whether a World has anything the room view draws. */
 export function isRoom(world: WorldSnapshot): boolean {
@@ -68,6 +70,8 @@ export class RoomView {
   /** What the room is running while it plays: each body, and the floor they land on. */
   private running: PhysicsAggregate[] | null = null;
 
+  private readonly walker: RoomWalk;
+
   /** Light for a room that has none of its own yet, so its pieces can be seen; it is not saved. */
   private readonly fill: HemisphericLight;
 
@@ -93,6 +97,7 @@ export class RoomView {
     camera.wheelDeltaPercentage = 0.02;
     camera.attachControl(this.element, true);
     this.camera = camera;
+    this.walker = new RoomWalk({ scene: this.scene, orbit: camera, canvas: this.element });
     this.highlight = new HighlightLayer("selected", this.scene);
     this.floor();
     this.engine.runRenderLoop(() => {
@@ -108,6 +113,27 @@ export class RoomView {
   /** Whether the room is playing: its bodies fall, collide and can be pushed. Nothing is saved while it plays. */
   get playing(): boolean {
     return this.running !== null;
+  }
+
+  /** Whether someone is walking through the room at eye height. */
+  get walking(): boolean {
+    return this.walker.walking;
+  }
+
+  /** Where the walker stands and looks, while walking. */
+  get eye(): RoomWalk["eye"] {
+    return this.walker.eye;
+  }
+
+  /** Starts or stops walking: from the World's start view if it has one, else from where the orbit looks. */
+  walk(world: WorldSnapshot): void {
+    if (this.walker.walking) {
+      this.walker.stop();
+      return;
+    }
+    const { position, target } = this.camera;
+    const standing = new Vector3(position.x, EYE_HEIGHT, position.z);
+    this.walker.start(startOf(world) ?? { position: standing, target: target.clone() });
   }
 
   /** Plays the room from where its pieces stand: pieces that move fall onto the floor and each other. */
@@ -151,7 +177,8 @@ export class RoomView {
       return false;
     }
     const mesh = aggregate.transformNode;
-    const away = mesh.getAbsolutePosition().subtract(this.camera.position);
+    const eye = this.scene.activeCamera ?? this.camera;
+    const away = mesh.getAbsolutePosition().subtract(eye.position);
     away.y = 0;
     const kick = away
       .normalize()
@@ -172,7 +199,7 @@ export class RoomView {
     if (this.built && shape === this.shape) {
       this.move(this.built, room);
     } else {
-      this.rebuild(room);
+      this.rebuild(room, startOf(world));
       this.shape = shape;
     }
     this.select(selectedId);
@@ -211,7 +238,7 @@ export class RoomView {
     this.engine.dispose();
   }
 
-  private rebuild(room: Room): void {
+  private rebuild(room: Room, start: Eye | undefined): void {
     if (this.built) {
       disposeRoom(this.built);
     }
@@ -236,8 +263,12 @@ export class RoomView {
         return [entity.id, panel];
       }),
     );
+    // Everything solid in the room stops someone walking through it.
+    for (const mesh of this.meshes.values()) {
+      mesh.checkCollisions = true;
+    }
     if (first) {
-      this.frame();
+      this.frame(start);
     }
   }
 
@@ -253,10 +284,16 @@ export class RoomView {
     material.wireframe = true;
     floor.setMaterialById(material.id);
     floor.isPickable = false;
+    floor.checkCollisions = true;
   }
 
-  /** Looks at the middle of what the room has. */
-  private frame(): void {
+  /** Looks from the World's start view, or else at the middle of what the room has. */
+  private frame(start: Eye | undefined): void {
+    if (start) {
+      this.camera.setTarget(start.target);
+      this.camera.setPosition(start.position);
+      return;
+    }
     const meshes = [...this.meshes.values()];
     if (!meshes.length) {
       return;
