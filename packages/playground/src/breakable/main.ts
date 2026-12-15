@@ -1,4 +1,3 @@
-import HavokPhysics from "@babylonjs/havok";
 import { BreakableBoard } from "@canvas-ir/world-example/breakable";
 import { AuthoringDocument } from "@canvas-ir/world-example/authoring";
 import { breakableCatalog, commitBreak } from "@canvas-ir/world-example/breakable-component";
@@ -7,6 +6,7 @@ import { element } from "../world/controls";
 import { saveWorldFile } from "../world/files";
 import { drawBoard, wallDetails } from "./view";
 import { watchWorldFile } from "./open-world";
+import { loadHavok } from "../world/havok-source";
 
 type Havok = Parameters<typeof BreakableBoard.open>[1];
 
@@ -131,7 +131,7 @@ class BreakableReview {
 }
 
 try {
-  const wasm = await HavokPhysics({ locateFile: () => "./HavokPhysics.wasm" });
+  const wasm = await loadHavok();
   new BreakableReview(wasm);
 } catch (error) {
   element("result", HTMLParagraphElement).textContent =

@@ -1,10 +1,12 @@
-// A 3D World in the Animanta editor: the room fills the frame, with Walk and
-// Play over it, and Start here for a writer while walking. Clicking a piece
-// while playing pushes it. Nothing else surrounds the room.
+// The Animanta editor's room script, `room.js`, for a 3D World: the room
+// fills the frame, with Walk and Play over it, and Start here for a writer
+// while walking. Clicking a piece while playing pushes it. Nothing else
+// surrounds the room.
 import type { ServerEvent } from "ml-collab-codec";
 import { startHere, toggleWalk, togglePlay } from "./room-play";
 import { RoomView } from "./room-view";
 import type { ShellWorldAuthoring } from "./shell-authoring";
+import { received } from "./shell-handoff";
 
 function control(text: string, run: () => void): HTMLButtonElement {
   const made = document.createElement("button");
@@ -14,7 +16,7 @@ function control(text: string, run: () => void): HTMLButtonElement {
   return made;
 }
 
-export class ShellRoom {
+class ShellRoom {
   private readonly view = new RoomView();
 
   private readonly status = document.createElement("p");
@@ -78,3 +80,10 @@ export class ShellRoom {
     }
   }
 }
+
+const { authoring, deliverTo } = received();
+
+const room = new ShellRoom(authoring);
+deliverTo((events) => {
+  room.receive(events);
+});

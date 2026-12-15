@@ -1,23 +1,63 @@
-// The page of the Animanta editor release: the Playground's own page, with
-// its stylesheet moved to a file and its script swapped for the editor's,
-// because the editor's frame runs no inline styles or scripts. Links that
-// leave the board for other Playground pages are hidden: the release has
-// only this page.
+// The pages of the Animanta editor release: Playground pages with their
+// stylesheet moved to a file and their script swapped for a bundled one,
+// because the editor's frame runs no inline styles or scripts. The board
+// page is the editor. Animanta closes an editor whose frame loads another
+// page, so the experiments (Lighting, Breakable, Rules) open inside the
+// board's page: each ships its stylesheet, its script and `<name>-page.js`,
+// which holds the markup the script expects to find.
 
-const PLAYGROUND_PAGE = new URL("../src/index.html", import.meta.url);
+/** A Playground page and what the release makes of it. */
+export interface PageSource {
+  /** The page's HTML, relative to `src/`. */
+  readonly html: string;
+  /** The script tag the page loads its module with. */
+  readonly tag: string;
+  /** The release's name for the page; its stylesheet and script take the same name. */
+  readonly name: string;
+}
 
-const SCRIPT_TAG = '<script type="module" src="./main.ts"></script>';
+/** The experiments the board links to. */
+export const EXPERIMENTS: readonly (PageSource & { readonly entry: string })[] = [
+  {
+    html: "lighting/lighting.html",
+    tag: '<script type="module" src="./lighting.ts"></script>',
+    name: "lighting",
+    entry: "lighting/lighting.ts",
+  },
+  {
+    html: "breakable/index.html",
+    tag: '<script type="module" src="./main.ts"></script>',
+    name: "breakable",
+    entry: "breakable/main.ts",
+  },
+  {
+    html: "rules/index.html",
+    tag: '<script type="module" src="./main.ts"></script>',
+    name: "rules",
+    entry: "rules/main.ts",
+  },
+];
+
+export const BOARD_PAGE: PageSource = {
+  html: "index.html",
+  tag: '<script type="module" src="./main.ts"></script>',
+  name: "index",
+};
 
 /**
- * Hides what leads to Playground pages the release does not have, and lays
- * out a 3D World: the room fills the frame, with its buttons and status over it.
+ * Hides what leads to Playground pages the release can't open, lays out a
+ * 3D World (the room fills the frame, with its buttons and status over it),
+ * and places the way back to the board on experiment pages.
  */
 const RELEASE_RULES = [
-  ".playground-links,#to3d{display:none!important}",
+  // The spatial desk is another board, opened by loading the page again,
+  // which closes an Animanta editor.
+  '#to-world,#to3d,.playground-links a[href="?desk"]{display:none!important}',
   ".room-view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}",
   ".room-bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}",
-  ".room-bar button{font:14px system-ui;padding:6px 12px;border-radius:8px;border:1px solid #8884;background:#fffd;color:#111}",
+  ".room-bar button,.back-to-board{font:14px system-ui;padding:6px 12px;border-radius:8px;border:1px solid #8884;background:#fffd;color:#111}",
   ".room-status{position:fixed;left:12px;bottom:12px;margin:0;max-width:min(560px,90vw);font:14px system-ui;color:#fff;text-shadow:0 1px 2px #000}",
+  ".back-to-board{position:fixed;right:12px;bottom:12px;z-index:10}",
 ].join("\n");
 
 export interface ShellPage {
@@ -25,28 +65,51 @@ export interface ShellPage {
   readonly css: string;
 }
 
-export async function shellPage(options: {
-  readonly origin: string;
-  readonly version: string;
-  readonly script: string;
-  readonly stylesheet: string;
-}): Promise<ShellPage> {
-  const page = await Bun.file(PLAYGROUND_PAGE).text();
+/** A Playground page's stylesheet, and the page without it. */
+async function splitPage(
+  source: PageSource,
+): Promise<{ readonly page: string; readonly css: string; readonly style: string }> {
+  const page = await Bun.file(new URL(`../src/${source.html}`, import.meta.url)).text();
   const style = /<style>([\s\S]*?)<\/style>/u.exec(page);
-  if (!style?.[1] || !page.includes(SCRIPT_TAG)) {
-    throw new Error("The Playground page has no stylesheet or script to move");
+  if (!style?.[1] || !page.includes(source.tag)) {
+    throw new Error(`${source.html} has no stylesheet or script to move`);
   }
+  return { page, style: style[0], css: `${style[1].trim()}\n${RELEASE_RULES}\n` };
+}
+
+function checkInline(html: string, source: PageSource): void {
+  if (/<style|style="|<script>/u.test(html)) {
+    throw new Error(`${source.html} still has inline styles or scripts`);
+  }
+}
+
+/** The release's board page, loading `index.css` and `script`. */
+export async function shellPage(
+  source: PageSource,
+  release: { readonly origin: string; readonly version: string; readonly script: string },
+): Promise<ShellPage> {
+  const { page, style, css } = await splitPage(source);
   const head = [
-    `<meta name="shell-origin" content="${options.origin}">`,
-    `<meta name="editor-version" content="${options.version}">`,
-    `<link rel="stylesheet" href="${options.stylesheet}">`,
+    `<meta name="shell-origin" content="${release.origin}">`,
+    `<meta name="editor-version" content="${release.version}">`,
+    `<link rel="stylesheet" href="${source.name}.css">`,
   ].join("");
   const html = page
-    .replace(style[0], head)
-    .replace(SCRIPT_TAG, `<script type="module" src="${options.script}"></script>`)
-    .replace("<title>CanvasIR Playground</title>", "<title>Canvas IR World</title>");
-  if (/<style|style="|<script>/u.test(html)) {
-    throw new Error("The editor page still has inline styles or scripts");
+    .replace(style, head)
+    .replace(source.tag, `<script type="module" src="${release.script}"></script>`);
+  checkInline(html, source);
+  return { html, css };
+}
+
+/** An experiment's stylesheet, and `<name>-page.js` with the markup its script expects. */
+export async function experimentPage(
+  source: PageSource,
+): Promise<{ readonly css: string; readonly module: string }> {
+  const { page, css } = await splitPage(source);
+  const body = /<body>([\s\S]*)<\/body>/u.exec(page)?.[1]?.replace(source.tag, "").trim();
+  if (body === undefined) {
+    throw new Error(`${source.html} has no body`);
   }
-  return { html, css: `${style[1].trim()}\n${RELEASE_RULES}\n` };
+  checkInline(body, source);
+  return { css, module: `export const body = ${JSON.stringify(body)};\n` };
 }

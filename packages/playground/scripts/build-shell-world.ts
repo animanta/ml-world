@@ -6,7 +6,7 @@ import { openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { openShellWorld } from "../src/world/shell-open";
 import { ReleaseData } from "./release-data";
-import { shellPage } from "./shell-page";
+import { BOARD_PAGE, EXPERIMENTS, experimentPage, shellPage } from "./shell-page";
 
 function hash(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -43,27 +43,44 @@ function gitCommit(cwd: string) {
  */
 const data = new ReleaseData();
 
-async function scriptBytes(shell: string) {
+/** One script of the editor, bundled with everything it imports. */
+async function bundle(entrypoint: string): Promise<Uint8Array> {
+  const result = await Bun.build({
+    entrypoints: [entrypoint],
+    target: "browser",
+    minify: true,
+    plugins: [data.plugin()],
+  });
+  const output = result.outputs[0];
+  if (!result.success || !output || result.outputs.length !== 1) {
+    throw new AggregateError(result.logs, "World editor build failed");
+  }
+  return new Uint8Array(await output.arrayBuffer());
+}
+
+/**
+ * The editor's scripts. `editor.js` connects to Shell and then loads only
+ * what the World needs: `board.js`, the Playground, or `room.js`, the 3D room.
+ */
+async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
   const scratch = await mkdtemp(join(tmpdir(), "canvas-ir-shell-editor-"));
+  const world = (name: string) => resolve(import.meta.dir, `../src/world/${name}`);
   try {
     const entrypoint = join(scratch, "editor.ts");
-    const editor = resolve(import.meta.dir, "../src/world/shell-open.ts");
     const sdk = join(shell, "packages/core/src/editor-sdk.ts");
     await Bun.write(
       entrypoint,
-      `import {${editorExport}} from ${JSON.stringify(editor)}; import {connectEditor} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor);`,
+      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor);`,
     );
-    const result = await Bun.build({
-      entrypoints: [entrypoint],
-      target: "browser",
-      minify: true,
-      plugins: [data.plugin()],
-    });
-    const output = result.outputs[0];
-    if (!result.success || !output || result.outputs.length !== 1) {
-      throw new AggregateError(result.logs, "World editor build failed");
+    const scripts = new Map([
+      ["editor.js", await bundle(entrypoint)],
+      ["board.js", await bundle(world("shell-board-open.ts"))],
+      ["room.js", await bundle(world("shell-room.ts"))],
+    ]);
+    for (const { name, entry } of EXPERIMENTS) {
+      scripts.set(`${name}.js`, await bundle(resolve(import.meta.dir, `../src/${entry}`)));
     }
-    return new Uint8Array(await output.arrayBuffer());
+    return scripts;
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
@@ -74,32 +91,34 @@ function asset(path: string, mediaType: string, value: string | Uint8Array) {
   return { path, mediaType, bytes, size: bytes.length, sha256: hash(bytes) };
 }
 
-const editorScript = await scriptBytes(input.shell);
+const scripts = await editorScripts(input.shell);
 
-const { html, css } = await shellPage({
-  origin: input.origin,
-  version: input.version,
-  script: "editor.js",
-  stylesheet: "editor.css",
-});
+const release = { origin: input.origin, version: input.version };
+
+const board = await shellPage(BOARD_PAGE, { ...release, script: "editor.js" });
+
+const experiments = await Promise.all(
+  EXPERIMENTS.map(async (source) => ({ name: source.name, ...(await experimentPage(source)) })),
+);
 
 const assets = [
-  asset("index.html", "text/html", html),
-  asset("editor.css", "text/css", css),
-  asset("editor.js", "text/javascript", editorScript),
+  asset("index.html", "text/html", board.html),
+  asset("index.css", "text/css", board.css),
+  ...experiments.flatMap(({ name, css, module }) => [
+    asset(`${name}.css`, "text/css", css),
+    asset(`${name}-page.js`, "text/javascript", module),
+  ]),
+  ...[...scripts].map(([path, bytes]) => asset(path, "text/javascript", bytes)),
   ...(await data.assets()).map(({ path, text }) => asset(path, "text/javascript", text)),
+  // The lighting page's floor, an image its room loads beside the page.
+  asset(
+    "lighting-floor.png",
+    "image/png",
+    new Uint8Array(
+      await Bun.file(resolve(import.meta.dir, "../src/lighting/lighting-floor.png")).arrayBuffer(),
+    ),
+  ),
 ];
-
-// Shell takes at most 16 MiB of assets in a release.
-const ASSET_BYTES = 16 * 1024 * 1024;
-
-const assetBytes = assets.reduce((total, { size }) => total + size, 0);
-
-if (assetBytes > ASSET_BYTES) {
-  throw new Error(
-    `The release has ${String(assetBytes)} bytes of assets; Shell takes ${String(ASSET_BYTES)}`,
-  );
-}
 
 const manifest = JSON.stringify({
   version: 2,

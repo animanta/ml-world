@@ -1,9 +1,17 @@
+import { hostedPages } from "./board-host";
 import { element } from "./controls";
 
 function mountExperiment(name: string, source: (mode: string) => string): void {
   const dialog = element(`${name}-dialog`, HTMLDialogElement);
   const frame = element(`${name}-embed`, HTMLIFrameElement);
   const open = (mode: string): void => {
+    // Inside the Animanta editor no frame may be embedded, so the host shows
+    // the experiment in place of the board.
+    const hosted = hostedPages();
+    if (hosted) {
+      hosted(name, mode);
+      return;
+    }
     if (!dialog.open) {
       frame.src = source(mode);
       dialog.showModal();

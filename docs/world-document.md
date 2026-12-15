@@ -26,14 +26,25 @@ table), opens as the Playground itself: the same board, cards, samples and
 gestures as the Playground page. The board reads the document as its saved
 World (the `canvas-ir.board@2` profile) and, on every change, writes back only
 what changed, matched by element ID, so the document keeps its own root ID and
-anything outside the profile. Links to other Playground pages are hidden, as
-the release has only this page.
+anything outside the profile.
 
-The editor's frame may not fetch, so the data the Playground fetches (the world
-map, the books, Havok's WebAssembly) ships as release data: gzipped, encoded as
-Z85 text in script assets under `data/`, split so no asset passes 4 MiB, and
-served to the Playground's own `fetch`. A release holds at most 16 MiB of
-assets, and the build fails if it grows past that.
+The board's Rules, Breakable and Lighting links open those experiments. The
+host closes an editor whose frame loads another page, and its frame may not
+embed one, so an experiment takes the board's place in the same page, and
+**Back to the board** brings the board back as it was. Each experiment is
+loaded the first time it opens. The Spatial desk is another board layout that
+opens by loading the page again, so its link is hidden, as are the links to the
+3D page and the World editor page.
+
+The release loads in parts: `editor.js` connects to the host, then loads
+`board.js` or `room.js` for the World it was opened on, and each experiment's
+script, stylesheet and markup load when it opens. The editor's frame may not
+fetch, so the data the Playground fetches (the world map, the books, Havok's
+WebAssembly) ships as release data: gzipped, encoded as Z85 text in script
+assets under `data/`, split so no asset passes 4 MiB, and served to the
+Playground's own `fetch` only when a demo asks for it. The build sets no size
+limit of its own; a host may refuse a release over its limit (Animanta takes
+16 MiB and 64 assets today).
 
 A 3D World with room components (`canvas-ir.mesh`, `canvas-ir.light`,
 `canvas-ir.surface`) fills the frame, with Walk and Play over it. Walk goes into
@@ -46,7 +57,8 @@ ahead. The room opens from that camera. Play runs the room under Havok physics:
 pieces with a `canvas-ir.body` child fall onto the view's floor and onto each
 other, and a click pushes a piece. Nothing is saved while the room plays. The
 host must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
-frame's `script-src`); where it does not, Play says so.
+frame's `script-src`); where it does not, Play says so. Breakable and Rules
+need it too.
 
 Shell owns import, sharing, revision history and renderer
 selection.

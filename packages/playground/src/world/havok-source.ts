@@ -1,4 +1,4 @@
-// Where the room view's physics engine comes from: Havok's WebAssembly, a file
+// Where the Playground's physics engine comes from: Havok's WebAssembly, a file
 // beside the page. In the Animanta editor release it is release data, which
 // the editor's fetch serves (release-data.ts).
 import HavokPhysics from "@babylonjs/havok";

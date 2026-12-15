@@ -1,4 +1,3 @@
-import HavokPhysics from "@babylonjs/havok";
 import { BreakableBoard } from "@canvas-ir/world-example/breakable";
 import bundled from "@canvas-ir/world-example/breakable.world" with { type: "text" };
 import { ArcadeChallenge, TabletopChallenge } from "@canvas-ir/world-example/challenges";
@@ -6,6 +5,7 @@ import type { Turn } from "@canvas-ir/world-example/challenges";
 import { drawBoard, wallDetails } from "../breakable/view";
 import { watchWorldFile } from "../breakable/open-world";
 import { element } from "../world/controls";
+import { loadHavok } from "../world/havok-source";
 
 type BoardFactory = (source?: string) => BreakableBoard;
 
@@ -218,7 +218,7 @@ class ArcadeReview {
 }
 
 try {
-  const wasm = await HavokPhysics({ locateFile: () => "./HavokPhysics.wasm" });
+  const wasm = await loadHavok();
   let source = bundled;
   const createBoard: BoardFactory = (next = source) => {
     const board = BreakableBoard.open(next, wasm);

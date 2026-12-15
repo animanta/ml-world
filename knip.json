@@ -90,6 +90,8 @@
         "src/lighting/lighting.ts",
         "src/breakable/main.ts",
         "src/rules/main.ts",
+        "src/world/shell-board-open.ts",
+        "src/world/shell-room.ts",
         "bench/*.ts",
         "scripts/*.ts",
         "test/**/*.test.ts"
