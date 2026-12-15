@@ -83,6 +83,7 @@ import {
 import { hasWrappedSample } from "./world/board-state";
 import type { Layout } from "./world/board-layout";
 import { BoardStorage } from "./world/board-storage";
+import { boardStore } from "./world/board-host";
 import { morphWidget } from "./world/board-widgets";
 import type { MorphWidget } from "./world/board-widgets";
 import { saveWorldFile } from "./world/files";
@@ -1092,7 +1093,7 @@ const declarationDemo = (): void => {
 };
 
 const storage = new BoardStorage(
-  () => localStorage,
+  boardStore,
   deskFixture ? { key: "canvasIrSpatialDesk", layout: spatialDesk } : undefined,
 );
 

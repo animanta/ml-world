@@ -16,27 +16,6 @@ export function options(select: HTMLSelectElement, values: Iterable<string>, fir
   select.replaceChildren(...items);
 }
 
-export function labeled(label: string, control: HTMLElement) {
-  const wrapper = document.createElement("label");
-  wrapper.append(label, " ", control);
-  return wrapper;
-}
-
-export function button(text: string, run: () => void): HTMLButtonElement {
-  const made = document.createElement("button");
-  made.type = "button";
-  made.textContent = text;
-  made.addEventListener("click", run);
-  return made;
-}
-
-export function numberInput(): HTMLInputElement {
-  const input = document.createElement("input");
-  input.type = "number";
-  input.step = "any";
-  return input;
-}
-
 export class PlacementForm {
   readonly form = element("placement", HTMLFormElement);
 

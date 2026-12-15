@@ -1,7 +1,7 @@
 import { emptyLayout, openBoardLayout, readLegacyLayout, saveBoardLayout } from "./board-layout";
 import type { Layout } from "./board-layout";
 
-const worldKey = "canvasIrPlaygroundWorld";
+export const BOARD_KEY = "canvasIrPlaygroundWorld";
 
 const layoutKey = "canvasIrLayout";
 
@@ -13,7 +13,7 @@ export class BoardStorage {
 
   read(): Layout {
     try {
-      const source = this.storage().getItem(this.fixture?.key ?? worldKey);
+      const source = this.storage().getItem(this.fixture?.key ?? BOARD_KEY);
       if (source !== null) {
         return openBoardLayout(source);
       }
@@ -31,12 +31,12 @@ export class BoardStorage {
   }
 
   write(layout: Layout): void {
-    this.storage().setItem(this.fixture?.key ?? worldKey, saveBoardLayout(layout));
+    this.storage().setItem(this.fixture?.key ?? BOARD_KEY, saveBoardLayout(layout));
   }
 
   clear(): void {
     const storage = this.storage();
-    storage.removeItem(this.fixture?.key ?? worldKey);
+    storage.removeItem(this.fixture?.key ?? BOARD_KEY);
     if (this.fixture) {
       return;
     }

@@ -3,17 +3,9 @@
 // Stop puts every piece back where the World has it. Walk goes through the
 // room at eye height.
 import type { WorldSnapshot } from "@canvas-ir/world-document";
-import type { Physics } from "./room-shaping";
 import { saveStart } from "./room-start";
 import type { Start } from "./room-start";
 import { RoomView } from "./room-view";
-
-/** The choices for how a piece behaves when the room plays. */
-export const PHYSICS: readonly (readonly [Physics, string])[] = [
-  ["none", "Nothing"],
-  ["moves", "Falls and can be pushed"],
-  ["fixed", "Stays put"],
-];
 
 /** What Play and Stop act on and report to. */
 export interface PlayControls {

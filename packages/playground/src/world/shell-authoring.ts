@@ -1,5 +1,5 @@
 import { defineDocumentSchema, joinClient, SequenceAllocator } from "ml-collab-codec";
-import type { ChangeBuilder, RequestEnvelope, ServerEvent } from "ml-collab-codec";
+import type { ChangeBuilder, RequestEnvelope, ServerEvent, Table } from "ml-collab-codec";
 import {
   moveCamera,
   moveEntity,
@@ -38,6 +38,11 @@ export class ShellWorldAuthoring {
 
   get writable(): boolean {
     return this.connection.bootstrap.writable;
+  }
+
+  /** The World document as it stands, with any edit not yet confirmed. */
+  get table(): Table {
+    return this.replica.getSnapshot().table;
   }
 
   get world(): WorldSnapshot {

@@ -19,44 +19,36 @@ bun packages/playground/scripts/build-shell-world.ts "$shell_checkout" \
 
 Build the second release with version `1.0.1` and a separate output directory.
 Supply `release.json` and each exact asset listed in its manifest to Shell.
-The editor saves every change through the Shell document authority and keeps
-authored World IDs, view assignments and resource references. A World with
-room components (`canvas-ir.mesh`, `canvas-ir.light`, `canvas-ir.surface`) is
-shown in 3D: drag to orbit, scroll to zoom, click a piece to select it. A writer
-can add a box, ball, column or lamp (the World pins the components it needs),
-move and turn the selected entity or camera, recolor it and remove it. Until a
-room has a light of its own, the view lights it, and its floor grid is only in
-the view.
+The editor saves every change through the Shell document authority.
 
-Each piece can be set to fall and be pushed, stay put, or do nothing when the
-room plays. Boxes and balls fall, and columns stay put, from the moment they are
-added. This is saved as the piece's `canvas-ir.body` child. Play runs the room
-under Havok physics: pieces fall onto the view's floor and onto each other, and
-a click pushes a piece. Nothing is saved while the room plays, and Stop puts
-every piece back where the World has it. Havok's WebAssembly ships as its own
-release asset, `havok.js`, because a release asset is at most 4 MiB. The host
-must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
-frame's `script-src`); where it does not, Play says so and the rest of the
-editor works as before.
+A 2D World, and a new World (Animanta creates one holding a single placeholder
+table), opens as the Playground itself: the same board, cards, samples and
+gestures as the Playground page. The board reads the document as its saved
+World (the `canvas-ir.board@2` profile) and, on every change, writes back only
+what changed, matched by element ID, so the document keeps its own root ID and
+anything outside the profile. Links to other Playground pages are hidden, as
+the release has only this page.
 
-A World as Animanta creates it holds one placeholder table. The first time a
-writer opens it, the editor furnishes it as a small lit room: a floor, two
-walls, a table with a ball on it, a crate, a column, a lamp and sunlight, with a
-start view inside looking at the table. Every piece is an ordinary room piece to
-move, recolor or remove. The editor furnishes it rather than the release
-changing the new-World seed, because Shell will not let a release with a
-different seed replace an earlier one.
+The editor's frame may not fetch, so the data the Playground fetches (the world
+map, the books, Havok's WebAssembly) ships as release data: gzipped, encoded as
+Z85 text in script assets under `data/`, split so no asset passes 4 MiB, and
+served to the Playground's own `fetch`. A release holds at most 16 MiB of
+assets, and the build fails if it grows past that.
 
-Walk goes into the room at eye height (1.6 m): arrow keys or WASD move, dragging
-looks around, and the walker stands on the view's floor and bumps into pieces.
-It uses Babylon's own collisions, so it needs no WebAssembly, and anyone who can
-open the World can walk, readers included. A writer can choose **Start here**
-while walking to save where people start: the World's default camera at the
-walker's eye, targeting the piece most nearly ahead. The room view opens from
-that camera, and Walk starts there.
+A 3D World with room components (`canvas-ir.mesh`, `canvas-ir.light`,
+`canvas-ir.surface`) fills the frame, with Walk and Play over it. Walk goes into
+the room at eye height (1.6 m): arrow keys or WASD move, dragging looks around,
+and the walker stands on the view's floor and bumps into pieces. It uses
+Babylon's own collisions, so it needs no WebAssembly, and readers can walk too.
+A writer can choose **Start here** while walking to save where people start:
+the World's default camera at the walker's eye, targeting the piece most nearly
+ahead. The room opens from that camera. Play runs the room under Havok physics:
+pieces with a `canvas-ir.body` child fall onto the view's floor and onto each
+other, and a click pushes a piece. Nothing is saved while the room plays. The
+host must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
+frame's `script-src`); where it does not, Play says so.
 
-Other Worlds use the Playground preview, with placeholders for
-external models. Shell owns import, sharing, revision history and renderer
+Shell owns import, sharing, revision history and renderer
 selection.
 
 ## Edit a local world in the Playground

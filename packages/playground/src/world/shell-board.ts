@@ -1,0 +1,81 @@
+// The Playground board kept in the World document the Animanta editor is
+// open on. The board reads its saved World from here and writes it back on
+// every change; each write becomes only the changes since the last, saved in
+// order, so a quick run of edits does not race. A World as Animanta creates
+// it reads as no saved board, so the Playground starts with its own.
+import { openWorldSource, worldToSource } from "@canvas-ir/world-document";
+import type { WorldSnapshot } from "@canvas-ir/world-document";
+import type { Table } from "ml-collab-codec";
+import { BOARD_KEY } from "./board-storage";
+import type { ShellWorldAuthoring } from "./shell-authoring";
+import { syncWorld } from "./world-sync";
+
+/** A board with nothing on it, which the Playground reads as a fresh start. */
+const EMPTY_BOARD = '<world id="playground-board" version="3" space="2d" units="px" y="down" />';
+
+/** Whether a World is still what Animanta creates: one placeholder table and nothing else. */
+export function isUntouched(world: WorldSnapshot): boolean {
+  const [only, ...rest] = world.entities.values();
+  return (
+    rest.length === 0 &&
+    only?.id === "stage" &&
+    only.componentId === undefined &&
+    world.components.size === 0 &&
+    world.cameras.size === 0
+  );
+}
+
+export class ShellBoard {
+  /** The latest board waiting to be saved; saving takes the newest only. */
+  private waiting: Table | undefined;
+
+  private saving = false;
+
+  constructor(
+    private readonly authoring: ShellWorldAuthoring,
+    private readonly report: (problem: string) => void,
+  ) {}
+
+  getItem(key: string): string | null {
+    const world = this.authoring.world;
+    if (key !== BOARD_KEY || isUntouched(world)) {
+      return null;
+    }
+    return worldToSource(this.authoring.table);
+  }
+
+  setItem(key: string, source: string): void {
+    if (key !== BOARD_KEY || !this.authoring.writable) {
+      return;
+    }
+    const opened = openWorldSource(source);
+    if (!opened.ok) {
+      this.report(opened.diagnostics.map(({ message }) => message).join("; "));
+      return;
+    }
+    this.waiting = opened.value;
+    if (!this.saving) {
+      void this.save();
+    }
+  }
+
+  removeItem(key: string): void {
+    this.setItem(key, EMPTY_BOARD);
+  }
+
+  private async save(): Promise<void> {
+    this.saving = true;
+    while (this.waiting) {
+      const target = this.waiting;
+      this.waiting = undefined;
+      try {
+        await this.authoring.edit((builder) => {
+          syncWorld(builder, target);
+        });
+      } catch (error) {
+        this.report(error instanceof Error ? error.message : String(error));
+      }
+    }
+    this.saving = false;
+  }
+}

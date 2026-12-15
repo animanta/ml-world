@@ -34,17 +34,6 @@ import type { MountDrop } from "./mount-layer";
 import { EYE_HEIGHT, RoomWalk, startOf } from "./room-walk";
 import type { Eye } from "./room-walk";
 
-/** Whether a World has anything the room view draws. */
-export function isRoom(world: WorldSnapshot): boolean {
-  const names = new Set(["canvas-ir.mesh", "canvas-ir.light", "canvas-ir.surface"]);
-  return (
-    world.space === "3d" &&
-    [...world.entities.values()].some((entity) =>
-      names.has(world.components.get(entity.componentId ?? "")?.name ?? ""),
-    )
-  );
-}
-
 function shapeKey(room: Room): string {
   const parts = [...room.meshes, ...room.lights, ...room.surfaces];
   return JSON.stringify(parts.map(({ entity }) => [entity.id, entity.parameters]));
@@ -103,6 +92,11 @@ export class RoomView {
     this.engine.runRenderLoop(() => {
       this.scene.render();
     });
+  }
+
+  /** Matches the drawing size to the size the page gives the canvas. */
+  resize(): void {
+    this.engine.resize();
   }
 
   /** The meshes in the view, by entity ID. */

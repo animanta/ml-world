@@ -1,0 +1,106 @@
+// Brings a World document to the content of another World as Codec writes:
+// the root's properties are set, and elements are matched by ID, so what did
+// not change is not written. The Playground saves its whole board as a World;
+// this turns each save into the few changes Shell stores.
+import { worldToJson } from "@canvas-ir/world-document";
+import { ROOT_ID } from "ml-collab-codec";
+import type { ChangeBuilder, JsonObject, NodeSpec, Table } from "ml-collab-codec";
+
+/** An element as `worldToJson` gives it. */
+interface Element {
+  readonly id?: string;
+  readonly tag: string;
+  readonly props: JsonObject;
+  readonly content?: readonly unknown[];
+}
+
+function isElement(item: unknown): item is Element {
+  return typeof item === "object" && item !== null && "tag" in item;
+}
+
+function same(first: unknown, second: unknown): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
+}
+
+function specOf(element: Element): NodeSpec {
+  return {
+    tag: element.tag,
+    ...(element.id === undefined ? {} : { id: element.id }),
+    props: element.props,
+    children: (element.content ?? []).map((item) =>
+      isElement(item) ? specOf(item) : String(item),
+    ),
+  };
+}
+
+/** An element in the document, by its row, and what it has and should have. */
+interface Change {
+  readonly row: string;
+  readonly from: Element;
+  readonly to: Element;
+}
+
+function syncProps(builder: ChangeBuilder, { row, from, to }: Change): void {
+  for (const key of new Set([...Object.keys(from.props), ...Object.keys(to.props)])) {
+    if (!same(from.props[key], to.props[key])) {
+      builder.set(row, key, to.props[key]);
+    }
+  }
+}
+
+/** Whether every child is an element with an ID, so children can be matched by it. */
+function keyed(content: readonly unknown[]): content is readonly (Element & { id: string })[] {
+  return content.every((item) => isElement(item) && item.id !== undefined);
+}
+
+function replaceChildren(builder: ChangeBuilder, row: string, to: readonly unknown[]): void {
+  for (const child of [...(builder.read(row)?.children ?? [])]) {
+    builder.deleteNode(child);
+  }
+  to.forEach((item, index) => {
+    builder.insertNode(row, index, isElement(item) ? specOf(item) : String(item));
+  });
+}
+
+function syncChildren(builder: ChangeBuilder, { row, from, to }: Change): void {
+  const before = from.content ?? [];
+  const after = to.content ?? [];
+  if (same(before, after)) {
+    return;
+  }
+  if (!keyed(before) || !keyed(after)) {
+    replaceChildren(builder, row, after);
+    return;
+  }
+  const wanted = new Map(after.map((child) => [child.id, child]));
+  for (const child of before) {
+    if (!wanted.has(child.id)) {
+      builder.deleteNode(child.id);
+    }
+  }
+  const kept = new Map(before.map((child) => [child.id, child]));
+  after.forEach((child, index) => {
+    const old = kept.get(child.id);
+    if (old) {
+      syncElement(builder, { row: child.id, from: old, to: child });
+    } else {
+      const length = builder.read(row)?.children.length ?? 0;
+      builder.insertNode(row, Math.min(index, length), specOf(child));
+    }
+  });
+}
+
+function syncElement(builder: ChangeBuilder, change: Change): void {
+  if (change.from.tag !== change.to.tag) {
+    builder.setTag(change.row, change.to.tag);
+  }
+  syncProps(builder, change);
+  syncChildren(builder, change);
+}
+
+/** Writes what makes the builder's World match `target`. The root keeps its own ID. */
+export function syncWorld(builder: ChangeBuilder, target: Table): void {
+  const from = worldToJson(builder.current()).root as Element;
+  const to = worldToJson(target).root as Element;
+  syncElement(builder, { row: ROOT_ID, from, to });
+}

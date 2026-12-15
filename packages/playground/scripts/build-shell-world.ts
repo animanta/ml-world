@@ -1,4 +1,3 @@
-import type { BunPlugin } from "bun";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,6 +5,8 @@ import { join, resolve } from "node:path";
 import { openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { openShellWorld } from "../src/world/shell-open";
+import { ReleaseData } from "./release-data";
+import { shellPage } from "./shell-page";
 
 function hash(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -35,39 +36,12 @@ function gitCommit(cwd: string) {
 }
 
 /**
- * The editor's frame may not fetch, so Havok's WebAssembly ships as its own
- * script asset, `havok.js`, which the frame may load like the editor's script.
- * A release asset is at most 4 MiB, so it cannot go inside `editor.js`. This
- * plugin swaps the room view's Havok loader for one that imports that asset
- * when the room first plays. Instantiating it still needs the frame to allow
+ * The editor's frame may not fetch, so the data files the Playground fetches
+ * (the world map, the books, Havok's WebAssembly) ship as release data
+ * (src/world/release-data.ts). Running Havok still needs the frame to allow
  * WebAssembly.
  */
-const HAVOK_ASSET = "havok.js";
-
-const inlineHavok: BunPlugin = {
-  name: "havok-asset",
-  setup(build) {
-    build.onLoad({ filter: /havok-source\.ts$/u }, () => ({
-      loader: "ts",
-      contents: [
-        'import HavokPhysics from "@babylonjs/havok";',
-        "export async function loadHavok() {",
-        `  const { encoded } = await import(new URL("./${HAVOK_ASSET}", import.meta.url).href);`,
-        "  const wasmBinary = Uint8Array.from(atob(encoded), (letter) => letter.charCodeAt(0)).buffer;",
-        "  return HavokPhysics({ wasmBinary });",
-        "}",
-      ].join("\n"),
-    }));
-  },
-};
-
-async function havokScript(): Promise<string> {
-  const wasm = Bun.file(
-    Bun.resolveSync("@babylonjs/havok/lib/esm/HavokPhysics.wasm", import.meta.dir),
-  );
-  const encoded = Buffer.from(await wasm.arrayBuffer()).toString("base64");
-  return `export const encoded = ${JSON.stringify(encoded)};\n`;
-}
+const data = new ReleaseData();
 
 async function scriptBytes(shell: string) {
   const scratch = await mkdtemp(join(tmpdir(), "canvas-ir-shell-editor-"));
@@ -83,7 +57,7 @@ async function scriptBytes(shell: string) {
       entrypoints: [entrypoint],
       target: "browser",
       minify: true,
-      plugins: [inlineHavok],
+      plugins: [data.plugin()],
     });
     const output = result.outputs[0];
     if (!result.success || !output || result.outputs.length !== 1) {
@@ -100,17 +74,32 @@ function asset(path: string, mediaType: string, value: string | Uint8Array) {
   return { path, mediaType, bytes, size: bytes.length, sha256: hash(bytes) };
 }
 
-const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="shell-origin" content="${input.origin}"><meta name="viewport" content="width=device-width"><title>Canvas IR World</title><link rel="stylesheet" href="editor.css"><script type="module" src="editor.js"></script><body><header>Canvas IR World · ${input.version}</header></body></html>`;
+const editorScript = await scriptBytes(input.shell);
 
-const css =
-  ":root{color-scheme:light dark;font:16px/1.5 system-ui}body{margin:1rem}svg,canvas{display:block;max-width:100%;height:auto}canvas{width:100%;max-width:960px;touch-action:none}label{display:inline-block;margin:0 .75rem .75rem 0}input,button,select{font:inherit;max-width:10rem}";
+const { html, css } = await shellPage({
+  origin: input.origin,
+  version: input.version,
+  script: "editor.js",
+  stylesheet: "editor.css",
+});
 
 const assets = [
   asset("index.html", "text/html", html),
   asset("editor.css", "text/css", css),
-  asset("editor.js", "text/javascript", await scriptBytes(input.shell)),
-  asset(HAVOK_ASSET, "text/javascript", await havokScript()),
+  asset("editor.js", "text/javascript", editorScript),
+  ...(await data.assets()).map(({ path, text }) => asset(path, "text/javascript", text)),
 ];
+
+// Shell takes at most 16 MiB of assets in a release.
+const ASSET_BYTES = 16 * 1024 * 1024;
+
+const assetBytes = assets.reduce((total, { size }) => total + size, 0);
+
+if (assetBytes > ASSET_BYTES) {
+  throw new Error(
+    `The release has ${String(assetBytes)} bytes of assets; Shell takes ${String(ASSET_BYTES)}`,
+  );
+}
 
 const manifest = JSON.stringify({
   version: 2,
