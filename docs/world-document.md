@@ -39,6 +39,12 @@ must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
 frame's `script-src`); where it does not, Play says so and the rest of the
 editor works as before.
 
+A World created in Animanta starts as a small lit room: a floor, two walls, a
+table with a ball on it, a crate, a column, a lamp and sunlight, with a start
+view inside looking at the table. Every piece is an ordinary room piece to move,
+recolor or remove. Shell takes a new document's first tree of at most 4096
+characters, so the release build fails if the starter room grows past that.
+
 Walk goes into the room at eye height (1.6 m): arrow keys or WASD move, dragging
 looks around, and the walker stands on the view's floor and bumps into pieces.
 It uses Babylon's own collisions, so it needs no WebAssembly, and anyone who can

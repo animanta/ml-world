@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { openShellWorld } from "../src/world/shell-editor";
+import { starterRoom } from "../src/world/room-starter";
 
 function hash(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -121,12 +122,24 @@ const sourceCommit = gitCommit(import.meta.dir);
 
 const schema = JSON.stringify(shellWorldDefinition);
 
-const seed = openWorldSource(
-  '<world id="new-world" version="3" space="3d"><entity id="stage" kind="table" position.x="0" position.y="0" /></world>',
-);
+const empty = openWorldSource('<world id="new-world" version="3" space="3d"></world>');
 
-if (!seed.ok) {
+if (!empty.ok) {
   throw new Error("Invalid new World seed");
+}
+
+// A new World opens as a small lit room with a start view, not an empty space.
+const seed = starterRoom(empty.value);
+
+const initial = JSON.stringify(worldToJson(seed).root);
+
+// Shell accepts a new document's initial tree of at most this many characters.
+const INITIAL_LIMIT = 4096;
+
+if (initial.length > INITIAL_LIMIT) {
+  throw new Error(
+    `The new World is ${String(initial.length)} characters; Shell takes ${String(INITIAL_LIMIT)}`,
+  );
 }
 
 const identity = {
@@ -148,7 +161,7 @@ const descriptor = JSON.stringify({
   schemaSha256: hash(schema),
   manifest,
   entry: "index.html",
-  initial: JSON.stringify(worldToJson(seed.value).root),
+  initial,
 });
 
 await Promise.all([
