@@ -1,12 +1,11 @@
-// What a new World holds when someone creates one in Animanta: a small lit
-// room (a floor, two walls, a table with a ball on it, a crate and a column)
-// and a start view looking in, so there is something to walk through, play
+// What a new World becomes the first time a writer opens it in Animanta: a
+// small lit room (a floor, two walls, a table with a ball on it, a crate and
+// a column) and a start view looking in, so there is something to walk through, play
 // and reshape from the first moment. Every piece is an ordinary room piece
 // the editor can move, recolor or remove.
-import { applyWorldChanges, projectWorld, setEntityParameters } from "@canvas-ir/world-document";
+import { projectWorld, removeEntity, setEntityParameters } from "@canvas-ir/world-document";
 import type { WorldPosition, WorldSnapshot } from "@canvas-ir/world-document";
-import { ChangeBuilder } from "ml-collab-codec";
-import type { JsonObject, Table } from "ml-collab-codec";
+import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
 import { addPiece, setPhysics } from "./room-shaping";
 import type { Physics, Piece } from "./room-shaping";
 import { saveStart } from "./room-start";
@@ -64,45 +63,56 @@ const FURNISHINGS: readonly Furnishing[] = [
   },
 ];
 
+/** The one entity a World Animanta creates holds. */
+const PLACEHOLDER = "stage";
+
 /** Where people first stand: inside the room, looking at the table. */
 const EYE = { x: 2.6, y: 1.6, z: -3.2 };
 
-function snapshot(table: Table): WorldSnapshot {
-  const projected = projectWorld(table);
+function snapshot(builder: ChangeBuilder): WorldSnapshot {
+  const projected = projectWorld(builder.current());
   if (!projected.ok) {
     throw new Error("The starter room is not a valid World");
   }
   return projected.value;
 }
 
-function step(table: Table, write: (builder: ChangeBuilder) => void): Table {
-  const builder = new ChangeBuilder(table, { replica: "starter", seq: 1 });
-  write(builder);
-  return applyWorldChanges(table, builder.changes);
-}
-
-function furnish(table: Table, { piece, at, look, physics }: Furnishing): Table {
-  const added = addPiece(snapshot(table), piece, at);
-  let next = step(table, added.write);
+function furnish(builder: ChangeBuilder, { piece, at, look, physics }: Furnishing): void {
+  const added = addPiece(snapshot(builder), piece, at);
+  added.write(builder);
   if (look) {
-    const parameters = { ...(snapshot(next).entities.get(added.id)?.parameters ?? {}), ...look };
-    next = step(next, (builder) => {
-      setEntityParameters(builder, added.id, parameters);
-    });
+    const parameters = { ...(snapshot(builder).entities.get(added.id)?.parameters ?? {}), ...look };
+    setEntityParameters(builder, added.id, parameters);
   }
   if (physics) {
-    next = step(next, setPhysics(snapshot(next), added.id, physics));
+    setPhysics(snapshot(builder), added.id, physics)(builder);
   }
-  return next;
 }
 
-/** Furnishes an empty 3D World as the starter room, with its start view. */
-export function starterRoom(empty: Table): Table {
-  const furnished = FURNISHINGS.reduce(furnish, empty);
-  const table = snapshot(furnished).entities.get("box-4");
+/** Whether a World is still what Animanta creates: one placeholder table and nothing else. */
+export function isUntouched(world: WorldSnapshot): boolean {
+  const [only, ...rest] = world.entities.values();
+  return (
+    world.space === "3d" &&
+    rest.length === 0 &&
+    only?.id === PLACEHOLDER &&
+    only.componentId === undefined &&
+    world.components.size === 0 &&
+    world.cameras.size === 0
+  );
+}
+
+/** Turns an untouched World into the starter room, with its start view. */
+export function furnishStarter(builder: ChangeBuilder): void {
+  if (builder.read(PLACEHOLDER)) {
+    removeEntity(builder, PLACEHOLDER);
+  }
+  for (const furnishing of FURNISHINGS) {
+    furnish(builder, furnishing);
+  }
+  const table = snapshot(builder).entities.get("box-4");
   const forward = table
     ? { x: table.worldPosition.x - EYE.x, y: 0, z: (table.worldPosition.z ?? 0) - EYE.z }
     : { x: 0, y: 0, z: 1 };
-  const start = saveStart(snapshot(furnished), EYE, forward);
-  return start ? step(furnished, start.write) : furnished;
+  saveStart(snapshot(builder), EYE, forward)?.write(builder);
 }

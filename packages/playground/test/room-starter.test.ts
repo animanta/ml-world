@@ -1,25 +1,46 @@
 import { expect, test } from "bun:test";
-import { openWorldSource, projectWorld } from "@canvas-ir/world-document";
+import { applyWorldChanges, openWorldSource, projectWorld } from "@canvas-ir/world-document";
+import { ChangeBuilder } from "ml-collab-codec";
 import { roomOf } from "@canvas-ir/world-example/room";
 import { bodiesOf } from "@canvas-ir/world-example/body";
-import { starterRoom } from "../src/world/room-starter";
+import { furnishStarter, isUntouched } from "../src/world/room-starter";
 
-function starter() {
-  const empty = openWorldSource('<world id="new-world" version="3" space="3d"></world>');
-  if (!empty.ok) {
-    throw new Error("Expected a World");
-  }
-  const projected = projectWorld(starterRoom(empty.value));
+// What Animanta creates for a new World.
+const CREATED =
+  '<world id="new-world" version="3" space="3d"><entity id="stage" kind="table" position.x="0" position.y="0" /></world>';
+
+function project(table: Parameters<typeof projectWorld>[0]) {
+  const projected = projectWorld(table);
   if (!projected.ok) {
-    throw new Error("Expected a valid starter room");
+    throw new Error("Expected a valid World");
   }
   return projected.value;
 }
+
+function starter() {
+  const created = openWorldSource(CREATED);
+  if (!created.ok) {
+    throw new Error("Expected a World");
+  }
+  const builder = new ChangeBuilder(created.value, { replica: "t", seq: 1 });
+  furnishStarter(builder);
+  return project(applyWorldChanges(created.value, builder.changes));
+}
+
+test("only a World as Animanta creates it is furnished", () => {
+  const created = openWorldSource(CREATED);
+  if (!created.ok) {
+    throw new Error("Expected a World");
+  }
+  expect(isUntouched(project(created.value))).toBe(true);
+  expect(isUntouched(starter())).toBe(false);
+});
 
 test("a new World is a lit room with a floor, walls and pieces to play with", () => {
   const world = starter();
   const room = roomOf(world);
   expect(room.meshes).toHaveLength(7);
+  expect(world.entities.has("stage")).toBe(false);
   expect(room.lights.map(({ value }) => value.type).sort()).toEqual(["directional", "point"]);
   const moving = [...bodiesOf(world).values()].filter(({ mass }) => mass > 0);
   expect(moving).toHaveLength(2);

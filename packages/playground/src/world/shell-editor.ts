@@ -17,17 +17,12 @@ import {
 } from "./room-shaping";
 import type { Physics, Piece } from "./room-shaping";
 import { PHYSICS, startHere, toggleWalk, togglePlay } from "./room-play";
-import { ShellWorldAuthoring } from "./shell-authoring";
-import type { WorldConnection } from "./shell-authoring";
-
-type ConnectWorld = (options: {
-  parentOrigin: string;
-  onEvents: (events: unknown) => void;
-}) => Promise<WorldConnection>;
+import { furnishStarter, isUntouched } from "./room-starter";
+import type { ShellWorldAuthoring } from "./shell-authoring";
 
 type View = Preview | RoomView;
 
-class ShellWorldEditor {
+export class ShellWorldEditor {
   private readonly title = document.createElement("h1");
 
   private readonly viewport = document.createElement("div");
@@ -123,6 +118,13 @@ class ShellWorldEditor {
       this.appendControls();
     }
     this.render();
+  }
+
+  /** Turns a World as Animanta creates it into the starter room, the first time a writer opens it. */
+  furnishIfNew(): void {
+    if (this.authoring.writable && isUntouched(this.authoring.world)) {
+      void this.run(furnishStarter, "Here is a room to start from: walk in, play, or reshape it.");
+    }
   }
 
   receive(events: ServerEvent[]): void {
@@ -307,32 +309,4 @@ class ShellWorldEditor {
       this.showPlace();
     }
   }
-}
-
-export async function openShellWorld(connect: ConnectWorld): Promise<void> {
-  const parentOrigin = document.querySelector<HTMLMetaElement>(
-    'meta[name="shell-origin"]',
-  )?.content;
-  if (!parentOrigin) {
-    throw new Error("Missing Shell origin");
-  }
-  const pending: ServerEvent[][] = [];
-  let deliver = (events: ServerEvent[]) => {
-    pending.push(events);
-  };
-  const connection = await connect({
-    parentOrigin,
-    onEvents: (events) => {
-      if (Array.isArray(events)) {
-        deliver(events as ServerEvent[]);
-      }
-    },
-  });
-  const editor = new ShellWorldEditor(new ShellWorldAuthoring(connection));
-  for (const events of pending) {
-    editor.receive(events);
-  }
-  deliver = (events) => {
-    editor.receive(events);
-  };
 }
