@@ -69,13 +69,16 @@ interface MountContext {
   document: LiveDocument; // opened live through the host, under the viewer's grants
   mode: ElementMode;
   parameters: JsonObject; // the mount's parameters
-  changed(): void; // the element's items changed: redraw and re-hit them
+  time(): ElementTime; // where the host's playback stands; STILL on a host that does not play
+  changed(): void; // the element's items or picture changed: redraw and re-hit them
 }
 
 interface MountedElement {
   space(): WorldPosition; // half its size along each axis
   nodes(): readonly ElementNode[]; // items the host may hit, select and drag
   edit(edit: ElementEdit): EditOutcome; // a move or an action, saved in the element's own document
+  draw?(time: ElementTime): ElementPicture; // how the space and its items look, as Canvas IR
+  models?(): readonly ElementModel[]; // 3D models for free items
   dispose(): void;
 }
 
@@ -84,8 +87,31 @@ interface LiveDocument {
   formatVersion: string;
   writable: boolean;
   table(): Table; // the document as it stands now
-  edit(write: (builder: ChangeBuilder) => void): EditOutcome; // one transaction in the mounted document
-  subscribe(listener: () => void): () => void; // hear changes from anyone who has it open
+  edit(write: (builder: ChangeBuilder) => void): EditOutcome; // one transaction, applied here at once
+  subscribe(listener: (change: LiveChange) => void): () => void; // hear changes from anyone who has it open
+}
+
+interface ElementTime {
+  seconds: number; // from the start of playback
+  rate: number; // 1 is real time
+  playing: boolean;
+}
+
+interface ElementPicture {
+  space?: IRDocument; // the space and every item not drawn on its own
+  nodes?: ReadonlyMap<string, IRDocument>; // items drawn on their own, by node ID
+}
+
+interface ElementModel {
+  node: string; // a free item
+  uri: string; // resolved like a World resource
+  mediaType: string; // such as model/gltf-binary
+  scale?: number; // mount units per model unit
+}
+
+interface LiveChange {
+  from: "here" | "elsewhere";
+  refused?: string; // an edit made here was turned down by the authority and taken back
 }
 ```
 
@@ -96,6 +122,24 @@ An `ElementNode` has an ID, a frame in the mount's space (position and optional 
 - `fixed`: it does not move.
 
 Exposing items as nodes, rather than as one opaque picture, is what lets the host's gestures work on another format's items in 2D, 3D and AR without the format implementing them.
+
+### Drawing
+
+`draw(time)` returns what the element looks like, as Canvas IR documents, so every host can show it: a 2D host composites the drawings, and a 3D or AR host rasterizes them onto the mount's surface. A drawing uses the space's units, with its origin at the space's centre and y pointing down, as Canvas IR does: (x, y) in a drawing is (x, −y) in the mount's frame.
+
+- `space` holds the space itself and every item not drawn on its own.
+- `nodes` holds items drawn on their own, by node ID. Each has its origin at the node's position and is unturned. The host moves and turns it with the node, so a drag shows at once and an item the World placed elsewhere is drawn where it stands.
+- `models()` names 3D models for `free` items, for hosts that draw them standing in a room rather than flat.
+
+Both are optional. Without `draw`, a host draws each node as its box and label.
+
+### Time
+
+The host owns time. `context.time()` says where its playback stands (seconds, rate, playing), and the host passes a time to every `draw`. An element never reads a wall clock. In **present** mode the host keeps calling `draw` while playing, so the element animates without writing to its document. In **render** mode the same document and the same time must give the same picture, frame after frame. A host that does not play gives `STILL`: zero seconds, stopped.
+
+### Edits are applied at once
+
+`LiveDocument.edit` is optimistic and synchronous on every host, including Animanta once it opens mounted documents (step 2 below). It applies the write to `table()` at once and returns. The host then sends it to the document's authority, rebasing it over changes from elsewhere. `{ ok: true }` means the edit is applied here. A refusal returned at once means the viewer may not write or the document's rules turn it down. If the authority later refuses an edit already applied, the host takes it back and calls `subscribe` listeners with `refused`. So an element never queues its own edits: it edits, and reads `table()` again whenever it hears a change.
 
 ### Modes
 
@@ -113,13 +157,13 @@ Exposing items as nodes, rather than as one opaque picture, is what lets the hos
 
 ## The worked example
 
-`@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
+`@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. Its `draw` gives each item as a card of its size, the same at any time. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
 
 The Playground page `mounts.html` shows it in 3D: a board mounted on a table and on a wall of the same room. Dragging a card on the table moves it in the board document, and the wall shows the move. Dragging a card off the board places it in the room, while the board keeps it where it was. Both documents are shown as text beside the view. The page is checked by `packages/playground/scripts/check-mounts.ts`. The room view draws mounts with `MountLayer` (`packages/playground/src/world/mount-layer.ts`). An item is drawn on the front of its mount's panel, the side toward −z in Babylon's left-handed view, and an element whose World has y pointing down turns y up for the mount.
 
 ## Still to build
 
-1. **Element packages from other repositories.** A published package layout (declaration, code entry, assets, version) and installing one in the Animanta World editor by its pinned version. Until then, elements are bundled into the editor's release.
-2. **Live mounted documents in Animanta.** A `LiveDocumentSource` backed by the Animanta host, so a mounted document opens for editing under its own permissions and follows its changes live.
-3. **Host gestures on element nodes.** Selection, handles and dragging in the 2D desk, the 3D room view and the AR table, all calling `moveItem`.
-4. **Modes in hosts.** Present and render hosts, including a host that mounts a World inside a timeline.
+1. **Element packages from other repositories.** A published package layout (declaration, code entry, assets, version) and installing one in the Animanta World editor by its pinned version. Until then, elements are bundled into the editor's release, which Animanta already verifies and approves as one release.
+2. **Live mounted documents in Animanta.** A `LiveDocumentSource` backed by the Animanta host, so a mounted document opens for editing under its own permissions and follows its changes live, keeping `edit` optimistic as above. This needs the host to open a referenced document from an open editor, and a document picker; both are requested from Animanta.
+3. **Hosts that draw elements and handle their nodes.** Compositing `draw` in the 2D board and rasterizing it onto surfaces in the 3D room and the AR table (`MountLayer` draws boxes today), with selection, handles and dragging all calling `moveItem`.
+4. **Modes in hosts.** Present and render hosts that drive `time`, including a host that mounts a World inside a timeline.

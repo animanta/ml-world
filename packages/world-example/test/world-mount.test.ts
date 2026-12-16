@@ -7,8 +7,16 @@ import {
   placedNodes,
   projectWorld,
   applyWorldChanges,
+  STILL,
 } from "@canvas-ir/world-document";
-import type { ElementNode, Mount, MountResult, MountedElement } from "@canvas-ir/world-document";
+import type {
+  ElementNode,
+  ElementTime,
+  LiveChange,
+  Mount,
+  MountResult,
+  MountedElement,
+} from "@canvas-ir/world-document";
 import { ChangeBuilder } from "ml-collab-codec";
 import type { Table } from "ml-collab-codec";
 import { LocalWorlds, worldMountElement } from "../src/world-mount";
@@ -150,4 +158,52 @@ test("a mount stays read-only, with a reason, when its element, version, format 
     state: "missing",
     reason: "board is missing",
   });
+});
+
+function cards(element: MountedElement, time: ElementTime): Map<string, unknown> {
+  const picture = element.draw?.(time);
+  return new Map(picture?.nodes ?? []);
+}
+
+test("a mounted board draws each card as Canvas IR at its node, the same at any time", () => {
+  const element = mounted(setup().result("table-board"));
+  const still = cards(element, STILL);
+  expect([...still.keys()].sort()).toEqual(["chart", "note"]);
+  expect(still.get("note")).toMatchObject({ version: 1 });
+  expect(cards(element, { seconds: 3, rate: 1, playing: true })).toEqual(still);
+});
+
+test("an element reads the host's playback through its context, and sees STILL on a host without one", () => {
+  const registry = new ElementRegistry();
+  const seen: ElementTime[] = [];
+  registry.install({
+    ...worldMountElement,
+    mount: (context) => {
+      seen.push(context.time());
+      return worldMountElement.mount(context);
+    },
+  });
+  const worlds = new LocalWorlds();
+  worlds.add("board", opened(board));
+  const mount = mountsIn(opened(roomWith(pin("1.0.0")))).get("table-board");
+  if (!mount) {
+    throw new Error("Expected the mount");
+  }
+  const playing = { seconds: 12.5, rate: 2, playing: true };
+  registry.mount(mount, worlds, { mode: "render", time: () => playing, changed: () => undefined });
+  registry.mount(mount, worlds, { mode: "edit", changed: () => undefined });
+  expect(seen).toEqual([playing, STILL]);
+});
+
+test("a live document says a change was made here", () => {
+  const worlds = new LocalWorlds();
+  worlds.add("board", opened(board));
+  const document = worlds.open("board");
+  if (typeof document === "string") {
+    throw new Error("Expected the board");
+  }
+  const heard: LiveChange[] = [];
+  document.subscribe((change) => heard.push(change));
+  document.edit(() => undefined);
+  expect(heard).toEqual([{ from: "here" }]);
 });

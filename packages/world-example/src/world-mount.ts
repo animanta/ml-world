@@ -9,12 +9,16 @@ import {
   projectWorld,
   worldSchema,
 } from "@canvas-ir/world-document";
+import { RecordingContext } from "canvas-ir";
+import type { IRDocument } from "canvas-ir";
 import type {
   ComponentDeclaration,
   EditOutcome,
   ElementEdit,
   ElementNode,
   ElementPackage,
+  ElementPicture,
+  LiveChange,
   LiveDocument,
   LiveDocumentSource,
   MountContext,
@@ -76,6 +80,21 @@ function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
   };
 }
 
+/**
+ * An item as a card of its size, drawn around its own origin. It carries no
+ * text, so it draws the same wherever it is recorded; the host writes labels.
+ */
+function card(node: ElementNode): IRDocument {
+  const { x: halfWidth, y: halfHeight } = node.extent;
+  const context = new RecordingContext();
+  context.fillStyle = "#ffffff";
+  context.strokeStyle = "#64748b";
+  context.lineWidth = Math.max(halfWidth, halfHeight) / 40;
+  context.fillRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
+  context.strokeRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
+  return context.getDocument();
+}
+
 class MountedWorld implements MountedElement {
   private readonly stop: () => void;
 
@@ -106,6 +125,11 @@ class MountedWorld implements MountedElement {
     return [...world.value.entities.values()]
       .filter((entity) => entity.parentId === undefined)
       .map((entity) => nodeOf(entity, axes));
+  }
+
+  /** Each top-level entity as a card; the space itself is left to the host's panel. A World has no playback, so time does not change it. */
+  draw(): ElementPicture {
+    return { nodes: new Map(this.nodes().map((node) => [node.id, card(node)])) };
   }
 
   edit(edit: ElementEdit): EditOutcome {
@@ -152,7 +176,7 @@ class LocalWorld implements LiveDocument {
 
   readonly formatVersion = worldSchema.version;
 
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<(change: LiveChange) => void>();
 
   private seq = 0;
 
@@ -179,15 +203,15 @@ class LocalWorld implements LiveDocument {
       return failure(error);
     }
     for (const listener of this.listeners) {
-      listener();
+      listener({ from: "here" });
     }
     return { ok: true };
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: (change: LiveChange) => void): () => void {
     // Each subscription is its own entry, so two mounts with the same callback each hear changes and stop separately.
-    const entry = () => {
-      listener();
+    const entry = (change: LiveChange) => {
+      listener(change);
     };
     this.listeners.add(entry);
     return () => this.listeners.delete(entry);

@@ -3,6 +3,7 @@
 // (`component`) and names the reference (`document`). The other document keeps
 // its own content, history and permissions; the World keeps only where the
 // space is and, for items pulled out of it, where each one now stands.
+import type { IRDocument } from "canvas-ir";
 import { DiagnosticError } from "ml-collab-codec";
 import type { ChangeBuilder, JsonObject, Table } from "ml-collab-codec";
 import type { ComponentDeclaration } from "./components";
@@ -50,13 +51,76 @@ export type ElementEdit =
 
 export type EditOutcome = { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
+/**
+ * Where the host's playback stands. The host owns time: an element reads it
+ * from here and never from a wall clock, so the same time always draws the
+ * same picture.
+ */
+export interface ElementTime {
+  /** Seconds from the start of playback. */
+  readonly seconds: number;
+  /** How fast time runs while playing: 1 is real time. */
+  readonly rate: number;
+  readonly playing: boolean;
+}
+
+/** Time for a host that does not play: the start, stopped. */
+export const STILL: ElementTime = { seconds: 0, rate: 1, playing: false };
+
+/**
+ * What an element draws of its space, as Canvas IR. A 2D host composites it;
+ * a 3D or AR host rasterizes it onto a surface. Drawings use the space's
+ * units with the origin at the space's centre and y pointing down, as Canvas
+ * IR does: a point (x, y) in a drawing is (x, -y) in the mount's frame.
+ */
+export interface ElementPicture {
+  /** The space and every item not drawn in `nodes`. */
+  readonly space?: IRDocument;
+  /**
+   * Items drawn on their own, by node ID, each with its origin at the node's
+   * position and unturned. The host moves and turns them with the node, so a
+   * drag shows at once and a placed item is drawn where the World put it.
+   */
+  readonly nodes?: ReadonlyMap<string, IRDocument>;
+}
+
+/** A 3D model a host may show for a `free` item, such as an instrument standing in a room. */
+export interface ElementModel {
+  readonly node: string;
+  /** Where the host loads it from, resolved like a World resource. */
+  readonly uri: string;
+  /** Such as `model/gltf-binary`. */
+  readonly mediaType: string;
+  /** How many of the mount's units one of the model's units is; 1 when left out. */
+  readonly scale?: number;
+}
+
 /** A mounted element: the items the host may handle, and its own edits to its own document. */
 export interface MountedElement {
   /** Half the size of its space along each axis, around the mount's origin. */
   space(): WorldPosition;
   nodes(): readonly ElementNode[];
   edit(edit: ElementEdit): EditOutcome;
+  /**
+   * Draws the space at `time`. In render mode the same document and time
+   * must give the same picture. Without it, hosts draw each node as its box
+   * and label.
+   */
+  draw?(time: ElementTime): ElementPicture;
+  /** Models for `free` items, for hosts that draw in 3D. */
+  models?(): readonly ElementModel[];
   dispose(): void;
+}
+
+/**
+ * One change to a mounted document: made here (through this document's
+ * `edit`) or by anyone else who has it open. `refused` says that an edit made
+ * here and already applied was turned down by the document's authority and
+ * taken back; the table now stands without it.
+ */
+export interface LiveChange {
+  readonly from: "here" | "elsewhere";
+  readonly refused?: string;
 }
 
 /**
@@ -64,16 +128,24 @@ export interface MountedElement {
  * grants. The element reads it, writes it in its own transactions, and hears
  * changes from anyone else who has it open. No transaction spans it and the
  * World.
+ *
+ * `edit` is optimistic and synchronous on every host: it applies the write
+ * to `table()` at once and returns, and the host sends it to the document's
+ * authority afterwards, rebasing it over changes from elsewhere. `{ ok: true }`
+ * means applied here. If the authority later refuses it, the host takes it
+ * back and calls `subscribe` listeners with `refused`. An element therefore
+ * never queues its own edits; it reads `table()` again whenever it hears a
+ * change.
  */
 export interface LiveDocument {
   readonly format: string;
   readonly formatVersion: string;
   readonly writable: boolean;
   table(): Table;
-  /** Writes one transaction; refused when the viewer may not write or the document rejects it. */
+  /** Applies one transaction here at once; refused when the viewer may not write or the document rejects it. */
   edit(write: (builder: ChangeBuilder) => void): EditOutcome;
   /** Calls `listener` after each change, from this viewer or anyone else; returns a function that stops it. */
-  subscribe(listener: () => void): () => void;
+  subscribe(listener: (change: LiveChange) => void): () => void;
 }
 
 /** What a host gives an element it mounts. */
@@ -82,7 +154,9 @@ export interface MountContext {
   readonly mode: ElementMode;
   /** The mount's own parameters, such as which view of the document to show. */
   readonly parameters: JsonObject;
-  /** Called by the element when its nodes changed, so the host redraws and re-hits them. */
+  /** Where the host's playback stands now; `STILL` on a host that does not play. */
+  time(): ElementTime;
+  /** Called by the element when its nodes or picture changed, so the host redraws and re-hits them. */
   changed(): void;
 }
 

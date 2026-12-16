@@ -213,6 +213,7 @@ export {
   placeItem,
   PLACEMENT_KIND,
   releaseItem,
+  STILL,
 } from "./mounts";
 
 export type {
@@ -221,9 +222,13 @@ export type {
   ElementFrame,
   ElementMode,
   ElementNode,
+  ElementModel,
   ElementPackage,
+  ElementPicture,
+  ElementTime,
   ItemFrame,
   ItemPlacement,
+  LiveChange,
   LiveDocument,
   MountContext,
   Mount,

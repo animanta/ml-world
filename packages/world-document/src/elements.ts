@@ -3,7 +3,15 @@
 // referenced document's format and the host's mode, and the document must open
 // for this viewer. Anything else leaves the mount read-only, with the reason.
 import { readsVersion } from "./components";
-import type { ElementMode, ElementPackage, LiveDocument, Mount, MountedElement } from "./mounts";
+import { STILL } from "./mounts";
+import type {
+  ElementMode,
+  ElementPackage,
+  ElementTime,
+  LiveDocument,
+  Mount,
+  MountedElement,
+} from "./mounts";
 
 /** The host's way to open a referenced document live, under the viewer's own grants. */
 export interface LiveDocumentSource {
@@ -75,6 +83,7 @@ export class ElementRegistry {
       document,
       mode: host.mode,
       parameters: mount.entity.parameters ?? {},
+      time: () => host.time?.() ?? STILL,
       changed: () => {
         host.changed();
       },
@@ -83,9 +92,11 @@ export class ElementRegistry {
   }
 }
 
-/** How the host runs mounts, and how it hears that a mounted element's items changed. */
+/** How the host runs mounts, where its playback stands, and how it hears that a mounted element changed. */
 export interface MountHost {
   readonly mode: ElementMode;
+  /** The host's playback; mounts see `STILL` when it has none. */
+  time?(): ElementTime;
   changed(): void;
 }
 
