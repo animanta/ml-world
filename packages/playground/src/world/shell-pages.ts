@@ -13,6 +13,14 @@ interface PageModule {
   readonly body: string;
 }
 
+/** The experiments' scripts, run the first time each opens. */
+const EXPERIMENTS: Readonly<Record<string, () => Promise<unknown>>> = {
+  lighting: () => import("../lighting/lighting"),
+  breakable: () => import("../breakable/main"),
+  rules: () => import("../rules/main"),
+  game: () => import("../game-main"),
+};
+
 const screens = new Map<string, Screen>();
 
 let shown = "board";
@@ -50,18 +58,38 @@ function bringBack(name: string, screen: Screen): void {
   window.dispatchEvent(new Event("resize"));
 }
 
+function showBoard(): void {
+  const board = screens.get("board");
+  if (board && shown !== "board") {
+    setAside();
+    bringBack("board", board);
+  }
+}
+
+// A link on an experiment would load another page into the frame, which
+// closes the editor: one back to the Playground brings the board back, and
+// the others stay put.
+document.addEventListener(
+  "click",
+  (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (shown === "board" || !(link instanceof HTMLAnchorElement)) {
+      return;
+    }
+    event.preventDefault();
+    if (["./", "./index.html"].includes(link.getAttribute("href") ?? "")) {
+      showBoard();
+    }
+  },
+  true,
+);
+
 function backButton(): HTMLButtonElement {
   const back = document.createElement("button");
   back.type = "button";
   back.className = "back-to-board";
   back.textContent = "Back to the board";
-  back.addEventListener("click", () => {
-    const board = screens.get("board");
-    if (board && shown !== "board") {
-      setAside();
-      bringBack("board", board);
-    }
-  });
+  back.addEventListener("click", showBoard);
   return back;
 }
 
@@ -81,7 +109,7 @@ async function start(name: string, mode: string): Promise<void> {
     url.searchParams.set("mode", mode);
     history.replaceState(null, "", url);
   }
-  await import(release(`${name}.js`));
+  await EXPERIMENTS[name]?.();
 }
 
 /** Shows the experiment `name` in place of the board. */

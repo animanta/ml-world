@@ -3,8 +3,8 @@
 // because the editor's frame runs no inline styles or scripts. The board
 // page is the editor. Animanta closes an editor whose frame loads another
 // page, so the experiments (Lighting, Breakable, Rules) open inside the
-// board's page: each ships its stylesheet, its script and `<name>-page.js`,
-// which holds the markup the script expects to find.
+// board's page: each ships its stylesheet and `<name>-page.js`, which holds
+// the markup its script (part of `app.js`) expects to find.
 
 /** A Playground page and what the release makes of it. */
 export interface PageSource {
@@ -12,29 +12,31 @@ export interface PageSource {
   readonly html: string;
   /** The script tag the page loads its module with. */
   readonly tag: string;
-  /** The release's name for the page; its stylesheet and script take the same name. */
+  /** The release's name for the page; its stylesheet takes the same name. */
   readonly name: string;
 }
 
 /** The experiments the board links to. */
-export const EXPERIMENTS: readonly (PageSource & { readonly entry: string })[] = [
+export const EXPERIMENTS: readonly PageSource[] = [
   {
     html: "lighting/lighting.html",
     tag: '<script type="module" src="./lighting.ts"></script>',
     name: "lighting",
-    entry: "lighting/lighting.ts",
   },
   {
     html: "breakable/index.html",
     tag: '<script type="module" src="./main.ts"></script>',
     name: "breakable",
-    entry: "breakable/main.ts",
   },
   {
     html: "rules/index.html",
     tag: '<script type="module" src="./main.ts"></script>',
     name: "rules",
-    entry: "rules/main.ts",
+  },
+  {
+    html: "game.html",
+    tag: '<script type="module" src="./game-main.ts"></script>',
+    name: "game",
   },
 ];
 
@@ -53,6 +55,8 @@ const RELEASE_RULES = [
   // The spatial desk is another board, opened by loading the page again,
   // which closes an Animanta editor.
   '#to-world,#to3d,.playground-links a[href="?desk"]{display:none!important}',
+  // Rules reads its mode once, when it starts, so it keeps the one it opened with.
+  'a[href^="?mode="]{display:none!important}',
   ".room-view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}",
   ".room-bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}",
   ".room-bar button,.back-to-board{font:14px system-ui;padding:6px 12px;border-radius:8px;border:1px solid #8884;background:#fffd;color:#111}",

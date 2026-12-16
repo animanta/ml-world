@@ -59,8 +59,9 @@ async function bundle(entrypoint: string): Promise<Uint8Array> {
 }
 
 /**
- * The editor's scripts. `editor.js` connects to Shell and then loads only
- * what the World needs: `board.js`, the Playground, or `room.js`, the 3D room.
+ * The editor's scripts. `editor.js` connects to Shell and then loads
+ * `app.js`, which runs the board or the 3D room and, when opened, the
+ * board's experiments.
  */
 async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
   const scratch = await mkdtemp(join(tmpdir(), "canvas-ir-shell-editor-"));
@@ -74,12 +75,8 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
     );
     const scripts = new Map([
       ["editor.js", await bundle(entrypoint)],
-      ["board.js", await bundle(world("shell-board-open.ts"))],
-      ["room.js", await bundle(world("shell-room.ts"))],
+      ["app.js", await bundle(world("shell-app.ts"))],
     ]);
-    for (const { name, entry } of EXPERIMENTS) {
-      scripts.set(`${name}.js`, await bundle(resolve(import.meta.dir, `../src/${entry}`)));
-    }
     return scripts;
   } finally {
     await rm(scratch, { recursive: true, force: true });

@@ -6,7 +6,6 @@ import type { ServerEvent } from "ml-collab-codec";
 import { ShellWorldAuthoring } from "./shell-authoring";
 import type { WorldConnection } from "./shell-authoring";
 import { serveReleaseData } from "./release-data";
-import { isUntouched } from "./shell-board";
 import { handOff } from "./shell-handoff";
 import type { Receive } from "./shell-handoff";
 
@@ -50,18 +49,10 @@ async function connectWorld(
   return { authoring, deliverTo };
 }
 
-/**
- * One of the editor's own scripts beside this one. A World loads only the one
- * it opens with: `board.js` (the Playground) or `room.js` (Babylon).
- */
-async function script(name: string): Promise<void> {
-  await import(new URL(`./${name}`, import.meta.url).href);
-}
-
 export async function openShellWorld(connect: ConnectWorld): Promise<void> {
   const { authoring, deliverTo } = await connectWorld(connect);
   serveReleaseData();
   handOff({ authoring, deliverTo });
-  const world = authoring.world;
-  await script(world.space === "3d" && !isUntouched(world) ? "room.js" : "board.js");
+  // The rest of the editor, `app.js`, beside this script (shell-app.ts).
+  await import(new URL("./app.js", import.meta.url).href);
 }

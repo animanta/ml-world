@@ -28,17 +28,19 @@ World (the `canvas-ir.board@2` profile) and, on every change, writes back only
 what changed, matched by element ID, so the document keeps its own root ID and
 anything outside the profile.
 
-The board's Rules, Breakable and Lighting links open those experiments. The
-host closes an editor whose frame loads another page, and its frame may not
-embed one, so an experiment takes the board's place in the same page, and
-**Back to the board** brings the board back as it was. Each experiment is
-loaded the first time it opens. The Spatial desk is another board layout that
-opens by loading the page again, so its link is hidden, as are the links to the
-3D page and the World editor page.
+The board's Rules, Breakable and Lighting links and its **Play Pelican Ride**
+card open those pages. The host closes an editor whose frame loads another
+page, and its frame may not embed one, so the page takes the board's place in
+the same frame, and **Back to the board** (or the page's own link back to the
+Playground) brings the board back as it was; other links on those pages do
+nothing there. Rules keeps the mode it opened with. The Spatial desk, Drawings
+in 3D and the board in 3D open by loading other pages, so they are left out,
+as are the links to the World editor page.
 
-The release loads in parts: `editor.js` connects to the host, then loads
-`board.js` or `room.js` for the World it was opened on, and each experiment's
-script, stylesheet and markup load when it opens. The editor's frame may not
+The release loads in two scripts: `editor.js` connects to the host, then loads
+`app.js`, which holds the board, the room and the pages above so they share
+their code; each part runs only when opened, a 3D World starting the room and
+any other World the board. The editor's frame may not
 fetch, so the data the Playground fetches (the world map, the books, Havok's
 WebAssembly) ships as release data: gzipped, encoded as Z85 text in script
 assets under `data/`, split so no asset passes 4 MiB, and served to the

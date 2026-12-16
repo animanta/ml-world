@@ -83,7 +83,7 @@ import {
 import { hasWrappedSample } from "./world/board-state";
 import type { Layout } from "./world/board-layout";
 import { BoardStorage } from "./world/board-storage";
-import { boardStore } from "./world/board-host";
+import { boardStore, hostedPages as boardPages } from "./world/board-host";
 import { morphWidget } from "./world/board-widgets";
 import type { MorphWidget } from "./world/board-widgets";
 import { saveWorldFile } from "./world/files";
@@ -1813,6 +1813,8 @@ if (deskFixture || Object.keys(layout.works).length > 0) {
   mountDeskControls();
 }
 
+const hostedPages = boardPages();
+
 const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
   board,
   feed,
@@ -1821,13 +1823,24 @@ const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
     {
       text: "Play Pelican Ride",
       look: "accent",
-      onClick: () => (window.top ?? window).location.assign("./game.html"),
+      onClick: () => {
+        if (hostedPages) {
+          hostedPages("game", "");
+        } else {
+          (window.top ?? window).location.assign("./game.html");
+        }
+      },
     },
-    {
-      text: "Drawings in 3D",
-      onClick: () => (window.top ?? window).location.assign("./space.html"),
-    },
-    { text: "The board in 3D", onClick: () => viewIn3d() },
+    // A host that keeps the board shows only the pages it has.
+    ...(hostedPages
+      ? []
+      : [
+          {
+            text: "Drawings in 3D",
+            onClick: () => (window.top ?? window).location.assign("./space.html"),
+          },
+          { text: "The board in 3D", onClick: () => viewIn3d() },
+        ]),
     {
       text: "Vectorize image",
       onClick: vectorizeSelection,
