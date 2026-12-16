@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { openShellWorld } from "../src/world/shell-open";
+import { NEW_WORLD } from "../src/world/room-starter";
 import { ReleaseData } from "./release-data";
 import { BOARD_PAGE, EXPERIMENTS, experimentPage, shellPage } from "./shell-page";
 
@@ -127,10 +128,8 @@ const sourceCommit = gitCommit(import.meta.dir);
 const schema = JSON.stringify(shellWorldDefinition);
 
 // What Shell creates for a new World. A release that changes it cannot
-// replace an earlier one, so the editor furnishes it instead on first open.
-const seed = openWorldSource(
-  '<world id="new-world" version="3" space="3d"><entity id="stage" kind="table" position.x="0" position.y="0" /></world>',
-);
+// replace an earlier one.
+const seed = openWorldSource(NEW_WORLD);
 
 if (!seed.ok) {
   throw new Error("Invalid new World seed");

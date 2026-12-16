@@ -1,17 +1,52 @@
-// The Animanta editor's board script, `board.js`: the Playground itself,
-// keeping its board in the World document the editor is open on.
+// The Animanta editor's board: the Playground itself, keeping its board in
+// the World document the editor is open on. A World Animanta has just
+// created can instead become a 3D room, until the board is first touched.
 import { hostBoard } from "./board-host";
-import { ShellBoard } from "./shell-board";
+import { furnishStarter } from "./room-starter";
+import { ShellBoard, isUntouched } from "./shell-board";
 import { received } from "./shell-handoff";
-import { openPage } from "./shell-pages";
+import { leaveBoard, openPage } from "./shell-pages";
 
-hostBoard(
-  new ShellBoard(received().authoring, (problem) => {
-    console.error(`The board was not saved: ${problem}`);
-  }),
-  (name, mode) => {
-    void openPage(name, mode);
-  },
-);
+const { authoring } = received();
+
+const store = new ShellBoard(authoring, (problem) => {
+  console.error(`The board was not saved: ${problem}`);
+});
+
+hostBoard(store, (name, mode) => {
+  void openPage(name, mode);
+});
+
+/** Furnishes the starter room and opens it in place of the board. */
+async function becomeRoom(): Promise<void> {
+  store.stop();
+  await authoring.edit(furnishStarter);
+  leaveBoard();
+  await import("./shell-room");
+}
+
+const links = document.querySelector(".playground-links");
+
+const stage = document.getElementById("stage");
+
+if (links && stage && authoring.writable && isUntouched(authoring.world)) {
+  const link = document.createElement("a");
+  link.href = "?room";
+  link.textContent = "3D room";
+  link.title = "Turn this new World into a room to walk through";
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    void becomeRoom();
+  });
+  links.append(link);
+  // Once the board is touched it is this World's, and stays.
+  stage.addEventListener(
+    "pointerdown",
+    () => {
+      link.remove();
+    },
+    { capture: true, once: true },
+  );
+}
 
 await import("../main");

@@ -1,4 +1,4 @@
-// The Animanta editor's room script, `room.js`, for a 3D World: the room
+// The Animanta editor's 3D room, for a 3D World: the room
 // fills the frame, with Walk and Play over it, and Start here for a writer
 // while walking. Clicking a piece while playing pushes it. Nothing else
 // surrounds the room.

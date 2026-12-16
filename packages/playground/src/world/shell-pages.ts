@@ -125,3 +125,16 @@ export async function openPage(name: string, mode: string): Promise<void> {
   }
   await start(name, mode);
 }
+
+/** Sets the board aside for good, keeping the page's stylesheet, so another view can fill the page. */
+export function leaveBoard(): void {
+  if (shown !== "board") {
+    return;
+  }
+  setAside();
+  const board = screens.get("board");
+  if (board?.sheet) {
+    board.sheet.disabled = false;
+  }
+  shown = "left";
+}

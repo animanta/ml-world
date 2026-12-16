@@ -28,6 +28,13 @@ World (the `canvas-ir.board@2` profile) and, on every change, writes back only
 what changed, matched by element ID, so the document keeps its own root ID and
 anything outside the profile.
 
+A World Animanta has just created also shows a **3D room** link beside the
+board's other links, until the board is first touched. It turns the World into
+a small lit room (a floor, two walls, a table with a ball, a crate, a column
+and two lights) with a start view looking in, replacing what the board saved,
+and opens the room in place of the board. From then on the World opens as that
+room.
+
 The board's Rules, Breakable and Lighting links and its **Play Pelican Ride**
 card open those pages. The host closes an editor whose frame loads another
 page, and its frame may not embed one, so the page takes the board's place in

@@ -31,6 +31,9 @@ export class ShellBoard {
 
   private saving = false;
 
+  /** Set once the board hands the document over to the 3D room. */
+  private stopped = false;
+
   constructor(
     private readonly authoring: ShellWorldAuthoring,
     private readonly report: (problem: string) => void,
@@ -45,7 +48,7 @@ export class ShellBoard {
   }
 
   setItem(key: string, source: string): void {
-    if (key !== BOARD_KEY || !this.authoring.writable) {
+    if (key !== BOARD_KEY || !this.authoring.writable || this.stopped) {
       return;
     }
     const opened = openWorldSource(source);
@@ -57,6 +60,12 @@ export class ShellBoard {
     if (!this.saving) {
       void this.save();
     }
+  }
+
+  /** Stops saving the board, which goes on running set aside. */
+  stop(): void {
+    this.stopped = true;
+    this.waiting = undefined;
   }
 
   removeItem(key: string): void {
