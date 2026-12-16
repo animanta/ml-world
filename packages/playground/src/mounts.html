@@ -89,11 +89,16 @@
     <p>
       A board document mounted twice in a room: lying on the table and standing on the wall. Drag a
       card on the table board: the move is saved in the board, and the wall shows it too. Drag a
-      card off the board and it stays the board's card, placed by the room.
+      card off the board and it stays the board's card, placed by the room. Present shows the mounts
+      without editing, at the time of the page's playback.
     </p>
     <main>
       <div>
         <div id="view"></div>
+        <p class="controls">
+          <button id="mode" type="button">Present</button>
+          <button id="play" type="button" hidden>Play</button>
+        </p>
         <p id="status" role="status"></p>
       </div>
       <div>

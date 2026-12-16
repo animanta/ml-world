@@ -235,6 +235,21 @@ export type {
   MountedElement,
 } from "./mounts";
 
+export { itemView, mountPicture, turnOf } from "./mount-drawing";
+
+export { Playback, renderFrames } from "./playback";
+
+export type { FrameRange } from "./playback";
+
+export { loadElementPackage, manifestOf, readElementManifest, sha256Of } from "./element-packages";
+
+export type {
+  ElementManifest,
+  LoadResult,
+  ManifestResult,
+  PackageAccess,
+} from "./element-packages";
+
 export { ElementRegistry } from "./elements";
 
 export type { LiveDocumentSource, MountHost, MountResult } from "./elements";

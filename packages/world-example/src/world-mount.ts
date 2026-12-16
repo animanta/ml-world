@@ -80,16 +80,35 @@ function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
   };
 }
 
+/** Card colors, fill and edge, picked by an item's kind so items of one kind match. */
+const CARD_COLORS: readonly (readonly [string, string])[] = [
+  ["#fef3c7", "#d97706"],
+  ["#e0f2fe", "#0284c7"],
+  ["#ede9fe", "#7c3aed"],
+  ["#dcfce7", "#16a34a"],
+  ["#fce7f3", "#db2777"],
+];
+
+function colorsOf(kind = ""): readonly [string, string] {
+  let hash = 0;
+  for (let at = 0; at < kind.length; at += 1) {
+    hash = (hash * 31 + kind.charCodeAt(at)) >>> 0;
+  }
+  return CARD_COLORS[hash % CARD_COLORS.length] ?? ["#ffffff", "#64748b"];
+}
+
 /**
- * An item as a card of its size, drawn around its own origin. It carries no
- * text, so it draws the same wherever it is recorded; the host writes labels.
+ * An item as a card of its size, colored by its kind, drawn around its own
+ * origin. It carries no text, so it draws the same wherever it is recorded;
+ * the host writes labels.
  */
 function card(node: ElementNode): IRDocument {
   const { x: halfWidth, y: halfHeight } = node.extent;
+  const [fill, edge] = colorsOf(node.label);
   const context = new RecordingContext();
-  context.fillStyle = "#ffffff";
-  context.strokeStyle = "#64748b";
-  context.lineWidth = Math.max(halfWidth, halfHeight) / 40;
+  context.fillStyle = fill;
+  context.strokeStyle = edge;
+  context.lineWidth = Math.max(halfWidth, halfHeight) / 20;
   context.fillRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
   context.strokeRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
   return context.getDocument();

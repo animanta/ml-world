@@ -1,9 +1,13 @@
 // Mounted documents in the 3D room view: each mount is a panel the size of its
 // space, turned and placed as the World saves it, with the mounted document's
-// items standing on its front: the side toward -z in Babylon's left-handed view. Items can be dragged across the panel's plane; the drop
-// goes to the host, which routes it to the mounted document or the room.
+// items standing on its front: the side toward -z in Babylon's left-handed
+// view. An element that draws itself is painted on: its space on the panel and
+// each item it draws on its own on a card of the item's size; other items are
+// boxes. Items can be dragged across the panel's plane; the drop goes to the
+// host, which routes it to the mounted document or the room.
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
@@ -11,14 +15,18 @@ import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
-import { placedNodes } from "@canvas-ir/world-document";
+import { placedNodes, STILL } from "@canvas-ir/world-document";
 import type {
   ElementFrame,
   ElementNode,
+  ElementPicture,
+  ElementTime,
   Mount,
   MountedElement,
   WorldPosition,
 } from "@canvas-ir/world-document";
+import { replayDocument } from "canvas-ir";
+import type { IRDocument } from "canvas-ir";
 
 /** A mount to draw: mounted, or read-only with no element. */
 export interface ShownMount {
@@ -66,8 +74,46 @@ function vector({ x, y, z = 0 }: WorldPosition): Vector3 {
   return new Vector3(x, y, z);
 }
 
+/** Pixels along the longer side of a painted panel or card. */
+const PAINT_PIXELS = 1024;
+
+/** A drawing to paint: its half-size around its origin, with y down as Canvas IR draws. */
+interface Painting {
+  readonly name: string;
+  readonly drawing: IRDocument;
+  readonly half: WorldPosition;
+}
+
+/** One item of one mount, standing on the mount's panel. */
+interface Spot {
+  readonly root: TransformNode;
+  readonly mountId: string;
+  readonly node: ElementNode;
+}
+
+function paint({ name, drawing, half }: Painting, scene: Scene): DynamicTexture {
+  const perUnit = PAINT_PIXELS / 2 / Math.max(half.x, half.y, 1e-6);
+  const width = Math.max(Math.ceil(half.x * 2 * perUnit), 1);
+  const height = Math.max(Math.ceil(half.y * 2 * perUnit), 1);
+  const texture = new DynamicTexture(name, { width, height }, scene, true);
+  texture.hasAlpha = true;
+  const context = texture.getContext();
+  context.clearRect(0, 0, width, height);
+  replayDocument(context as unknown as CanvasRenderingContext2D, drawing, {
+    view: { a: perUnit, b: 0, c: 0, d: perUnit, e: width / 2, f: height / 2 },
+  });
+  texture.update();
+  return texture;
+}
+
 export class MountLayer {
-  private parts: (TransformNode | StandardMaterial)[] = [];
+  private parts: (TransformNode | StandardMaterial | DynamicTexture)[] = [];
+
+  /** Where the host's playback stands; mounts are drawn at this time. */
+  time: ElementTime = STILL;
+
+  /** Whether items can be dragged: on in edit mode, off when presenting. */
+  editable = true;
 
   private dragging: Dragging | null = null;
 
@@ -128,6 +174,20 @@ export class MountLayer {
     if (turn && "w" in turn) {
       root.rotationQuaternion = new Quaternion(turn.x, turn.y, turn.z, turn.w).normalize();
     }
+    const picture = element?.draw?.(this.time);
+    this.panel(root, { mount, ...(element ? { element } : {}) }, picture);
+    for (const node of element ? placedNodes(element.nodes(), mount.placements) : []) {
+      this.item({ root, mountId: entity.id, node }, picture);
+    }
+  }
+
+  /** The mount's panel: its space painted on when the element draws it; dimmed red when nothing mounted. */
+  private panel(
+    root: TransformNode,
+    { mount, element }: ShownMount,
+    picture?: ElementPicture,
+  ): void {
+    const { entity } = mount;
     const space = element?.space() ?? { x: 0.2, y: 0.15 };
     const panel = CreatePlane(
       entity.id,
@@ -136,18 +196,57 @@ export class MountLayer {
     );
     panel.parent = root;
     panel.position.z = 0.002;
-    const paint = element
+    const material = element
       ? this.material(`${entity.id}/panel`, new Color3(0.93, 0.94, 0.96))
       : this.material(`${entity.id}/panel`, new Color3(0.6, 0.25, 0.25), 0.6);
-    panel.setMaterialById(paint.id);
-    if (element) {
-      for (const node of placedNodes(element.nodes(), mount.placements)) {
-        this.item(root, entity.id, node);
-      }
+    if (picture?.space) {
+      this.painted(material, { name: `${entity.id}/space`, drawing: picture.space, half: space });
+    }
+    panel.setMaterialById(material.id);
+  }
+
+  /** Paints a drawing onto a material, keeping its own color where the drawing leaves it clear. */
+  private painted(material: StandardMaterial, painting: Painting): void {
+    const texture = paint(painting, this.scene);
+    this.parts.push(texture);
+    material.diffuseTexture = texture;
+    material.emissiveTexture = texture;
+    material.useAlphaFromDiffuseTexture = true;
+  }
+
+  private item(spot: Spot, picture?: ElementPicture): void {
+    const drawing = picture?.nodes?.get(spot.node.id);
+    const mesh = drawing ? this.card(spot, drawing) : this.box(spot);
+    if (spot.node.move === "fixed") {
+      mesh.isPickable = false;
+    } else {
+      this.items.set(mesh, { mountId: spot.mountId, node: spot.node });
     }
   }
 
-  private item(root: TransformNode, mountId: string, node: ElementNode): void {
+  /** An item the element draws on its own: a flat card of its size, just in front of the panel, turned with it. */
+  private card({ root, mountId, node }: Spot, drawing: IRDocument): AbstractMesh {
+    const plane = CreatePlane(
+      `${mountId}/${node.id}`,
+      { width: Math.max(node.extent.x * 2, 0.005), height: Math.max(node.extent.y * 2, 0.005) },
+      this.scene,
+    );
+    plane.parent = root;
+    plane.position.copyFrom(vector(node.position));
+    plane.position.z -= 0.004;
+    const turn = node.rotation;
+    if (turn && "w" in turn) {
+      plane.rotationQuaternion = new Quaternion(turn.x, turn.y, turn.z, turn.w).normalize();
+    } else if (turn) {
+      plane.rotation.z = turn.angle;
+    }
+    const material = this.material(`${mountId}/${node.id}/paint`, Color3.White());
+    this.painted(material, { name: `${mountId}/${node.id}/drawing`, drawing, half: node.extent });
+    plane.setMaterialById(material.id);
+    return plane;
+  }
+
+  private box({ root, mountId, node }: Spot): AbstractMesh {
     const box = CreateBox(
       `${mountId}/${node.id}`,
       {
@@ -161,11 +260,7 @@ export class MountLayer {
     box.position.copyFrom(vector(node.position));
     box.position.z -= 0.006;
     box.setMaterialById(this.material(`${mountId}/${node.id}/paint`, colorOf(node.id)).id);
-    if (node.move === "fixed") {
-      box.isPickable = false;
-    } else {
-      this.items.set(box, { mountId, node });
-    }
+    return box;
   }
 
   private point(event: PointerEvent): [number, number] {
@@ -175,6 +270,9 @@ export class MountLayer {
   }
 
   private start(event: PointerEvent): void {
+    if (!this.editable) {
+      return;
+    }
     const [x, y] = this.point(event);
     const hit = this.scene.pick(x, y, (mesh) => this.items.has(mesh));
     const mesh = hit.pickedMesh;

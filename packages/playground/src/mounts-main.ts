@@ -3,6 +3,7 @@
 // it with `moveItem`: inside the board it is saved in the board document; off
 // the board it is placed by the room.
 import {
+  Playback,
   applyWorldChanges,
   ElementRegistry,
   mountsOf,
@@ -11,7 +12,7 @@ import {
   projectWorld,
   worldToSource,
 } from "@canvas-ir/world-document";
-import type { Mount, MountResult, WorldSnapshot } from "@canvas-ir/world-document";
+import type { ElementMode, Mount, MountResult, WorldSnapshot } from "@canvas-ir/world-document";
 import { LocalWorlds, worldMountElement } from "@canvas-ir/world-example/mount";
 import { ChangeBuilder } from "ml-collab-codec";
 import type { Table } from "ml-collab-codec";
@@ -91,6 +92,15 @@ const layer = view.mounts((drop) => {
 
 const mounted = new Map<string, MountResult>();
 
+// The page's playback, for mounts shown in present mode.
+const playback = new Playback();
+
+let mode: ElementMode = "edit";
+
+const modeButton = document.getElementById("mode") as HTMLButtonElement;
+
+const playButton = document.getElementById("play") as HTMLButtonElement;
+
 function boardTable(): Table | undefined {
   const board = worlds.open("board");
   return typeof board === "string" ? undefined : board.table();
@@ -103,11 +113,16 @@ function render(): void {
   for (const [id, mount] of mountsOf(world)) {
     let result = mounted.get(id);
     if (!result) {
-      result = registry.mount(mount, worlds, { mode: "edit", changed: render });
+      result = registry.mount(mount, worlds, {
+        mode,
+        time: () => playback.time(),
+        changed: render,
+      });
       mounted.set(id, result);
     }
     shown.push(result.state === "mounted" ? { mount, element: result.element } : { mount });
   }
+  layer.time = playback.time();
   layer.show(shown);
   const board = boardTable();
   boardSource.textContent = board ? worldToSource(board) : "";
@@ -140,5 +155,48 @@ function outcomeText(id: string, wasPlaced: boolean, mount: Mount | undefined): 
   }
   return `Saved in the board: ${id} moved${wasPlaced ? " back onto the board" : ""}.`;
 }
+
+/** Mounts every element again in the new mode; presenting turns dragging off. */
+function switchMode(): void {
+  mode = mode === "edit" ? "present" : "edit";
+  for (const result of mounted.values()) {
+    if (result.state === "mounted") {
+      result.element.dispose();
+    }
+  }
+  mounted.clear();
+  layer.editable = mode === "edit";
+  modeButton.textContent = mode === "edit" ? "Present" : "Edit";
+  playButton.hidden = mode === "edit";
+  if (mode === "edit") {
+    playback.pause();
+    playButton.textContent = "Play";
+  }
+  status.textContent = mode === "edit" ? "Editing." : "Presenting: dragging is off.";
+  render();
+}
+
+/** Redraws while playing, a few times a second, so elements that change with time move. */
+function tick(): void {
+  if (!playback.time().playing) {
+    return;
+  }
+  render();
+  status.textContent = `Presenting at ${playback.time().seconds.toFixed(1)} s.`;
+  setTimeout(tick, 100);
+}
+
+modeButton.addEventListener("click", switchMode);
+
+playButton.addEventListener("click", () => {
+  if (playback.time().playing) {
+    playback.pause();
+    playButton.textContent = "Play";
+    return;
+  }
+  playback.play();
+  playButton.textContent = "Pause";
+  tick();
+});
 
 render();

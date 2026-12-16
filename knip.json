@@ -37,8 +37,8 @@
       "includeEntryExports": false
     },
     "packages/world-document": {
-      "entry": ["example/*.ts", "test/**/*.test.ts"],
-      "project": ["src/**/*.ts", "example/**/*.ts", "test/**/*.ts"],
+      "entry": ["example/*.ts", "scripts/*.ts", "test/**/*.test.ts", "test/sample-element.ts"],
+      "project": ["src/**/*.ts", "example/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
       "includeEntryExports": false
     },
     "packages/runtime": {

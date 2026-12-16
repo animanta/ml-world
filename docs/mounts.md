@@ -154,16 +154,27 @@ The host owns time. `context.time()` says where its playback stands (seconds, ra
 - `placedNodes(nodes, placements)` gives the frame the host draws for each item.
 - `moveItem(builder, {mount, element}, {node, to})` routes the end of a drag. Inside the space it calls `element.edit` and clears any placement; outside, it saves a placement for `free` items and refuses the others.
 - `placeItem(builder, mount, {item, position})` and `releaseItem` write or remove a placement directly, for example when an agent arranges a room.
+- `mountPicture(element, placements, time)` composes an element's drawing into one Canvas IR document, each item drawn on its own placed where the host shows it, for 2D hosts.
+- `Playback` is a host's clock for present mode (play, pause, seek, rate), read as an `ElementTime` and passed to the registry as `time`. `renderFrames(element, placements, {fps, count, start})` is a render host's frames: one picture per frame time, the same on every run.
+
+## Publishing an element
+
+An element package from another repository is published as a directory of two files:
+
+- `element.js`: one bundled ES module whose default export is the `ElementPackage`.
+- `element.json`: its manifest, with the element's `name`, `declaration` and `implementation` versions, `formats`, `modes`, the `entry` file name and the module's `sha256`.
+
+`bun packages/world-document/scripts/pack-element.ts <entry.ts> <export name> <out dir>` writes both from a module that exports the package. A host that may load code calls `loadElementPackage(<url of element.json>)`: it runs the module only if its bytes match the manifest's digest, returns the package only if it is the one the manifest describes, and otherwise says why. The host then installs it in its `ElementRegistry`, which picks the installed version that reads each World's pin. A host that may not load code at run time, such as the Animanta World editor, bundles the same module into its own release.
 
 ## The worked example
 
 `@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. Its `draw` gives each item as a card of its size, the same at any time. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
 
-The Playground page `mounts.html` shows it in 3D: a board mounted on a table and on a wall of the same room. Dragging a card on the table moves it in the board document, and the wall shows the move. Dragging a card off the board places it in the room, while the board keeps it where it was. Both documents are shown as text beside the view. The page is checked by `packages/playground/scripts/check-mounts.ts`. The room view draws mounts with `MountLayer` (`packages/playground/src/world/mount-layer.ts`). An item is drawn on the front of its mount's panel, the side toward −z in Babylon's left-handed view, and an element whose World has y pointing down turns y up for the mount.
+The Playground page `mounts.html` shows it in 3D: a board mounted on a table and on a wall of the same room. Dragging a card on the table moves it in the board document, and the wall shows the move. Dragging a card off the board places it in the room, while the board keeps it where it was. Both documents are shown as text beside the view. The page is checked by `packages/playground/scripts/check-mounts.ts`. The room view draws mounts with `MountLayer` (`packages/playground/src/world/mount-layer.ts`). An item is drawn on the front of its mount's panel, the side toward −z in Babylon's left-handed view, and an element whose World has y pointing down turns y up for the mount. When the element draws, the layer paints its space onto the panel and each item it draws on its own onto a card of the item's size; other items are boxes. **Present** on the page mounts the elements again in present mode, turns dragging off and shows **Play**, which runs the page's `Playback` and redraws the mounts at its time.
 
 ## Still to build
 
-1. **Element packages from other repositories.** A published package layout (declaration, code entry, assets, version) and installing one in the Animanta World editor by its pinned version. Until then, elements are bundled into the editor's release, which Animanta already verifies and approves as one release.
-2. **Live mounted documents in Animanta.** A `LiveDocumentSource` backed by the Animanta host, so a mounted document opens for editing under its own permissions and follows its changes live, keeping `edit` optimistic as above. This needs the host to open a referenced document from an open editor, and a document picker; both are requested from Animanta.
-3. **Hosts that draw elements and handle their nodes.** Compositing `draw` in the 2D board and rasterizing it onto surfaces in the 3D room and the AR table (`MountLayer` draws boxes today), with selection, handles and dragging all calling `moveItem`.
-4. **Modes in hosts.** Present and render hosts that drive `time`, including a host that mounts a World inside a timeline.
+1. **Live mounted documents in Animanta.** A `LiveDocumentSource` backed by the Animanta host, so a mounted document opens for editing under its own permissions and follows its changes live, keeping `edit` optimistic as above. This needs the host to open a referenced document from an open editor, and a document picker; both are requested from Animanta.
+2. **Element packages in the Animanta World editor.** Bundling packed elements into the editor's release, once an element from another repository is ready to ship.
+3. **The 2D board and the AR table as hosts.** Compositing `mountPicture` on the board and painting mounts on the AR table, with selection and handles calling `moveItem` as the 3D room does.
+4. **A timeline host.** A host that mounts a World inside a video timeline and records `renderFrames` into its frames.
