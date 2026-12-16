@@ -1831,9 +1831,16 @@ const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
         }
       },
     },
-    // A host that keeps the board shows only the pages it has.
+    // A host that keeps the board shows only the pages it has, and the board in 3D in place.
     ...(hostedPages
-      ? []
+      ? [
+          {
+            text: "The board in 3D",
+            onClick: () => {
+              hostedPages("board-3d", "");
+            },
+          },
+        ]
       : [
           {
             text: "Drawings in 3D",

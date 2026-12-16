@@ -1,5 +1,5 @@
 // The Babylon page's entry: the playground's board as the floor of a room, a switch between 2D and 3D, and the HUD line that shows each event's path.
-import { startBabylon } from "./babylon";
+import { framedBoard, startBabylon } from "./babylon";
 import type { BabylonRuntime } from "./babylon";
 import { saveWorldFile } from "./world/files";
 
@@ -24,7 +24,7 @@ const roomFile = document.getElementById("room-file") as HTMLInputElement;
 
 const running = startBabylon({
   canvas: document.getElementById("scene") as HTMLCanvasElement,
-  frame: document.getElementById("page") as HTMLIFrameElement,
+  frame: framedBoard(document.getElementById("page") as HTMLIFrameElement),
   toggle: document.getElementById("toggle") as HTMLButtonElement,
   fly: fly,
   head,

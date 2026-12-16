@@ -13,9 +13,29 @@ const store = new ShellBoard(authoring, (problem) => {
   console.error(`The board was not saved: ${problem}`);
 });
 
+const to3d = document.getElementById("to3d");
+
+/** Shows the board in 3D: the room loads on first use and then owns the switch. */
+function boardIn3d(): void {
+  if (to3d instanceof HTMLButtonElement) {
+    void import("./shell-board-3d").then(({ viewBoardIn3d }) => {
+      viewBoardIn3d(to3d);
+    });
+  }
+}
+
 hostBoard(store, (name, mode) => {
-  void openPage(name, mode);
+  if (name === "board-3d") {
+    boardIn3d();
+  } else {
+    void openPage(name, mode);
+  }
 });
+
+if (to3d instanceof HTMLButtonElement) {
+  to3d.hidden = false;
+  to3d.addEventListener("click", boardIn3d, { once: true });
+}
 
 /** Furnishes the starter room and opens it in place of the board. */
 async function becomeRoom(): Promise<void> {

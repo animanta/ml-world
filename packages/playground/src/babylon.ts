@@ -23,8 +23,7 @@ import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugi
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene as BabylonScene } from "@babylonjs/core/scene";
-import HavokPhysics from "@babylonjs/havok";
-import havokWasm from "@babylonjs/havok/lib/esm/HavokPhysics.wasm" with { type: "file" };
+import { loadHavok } from "./world/havok-source";
 import { Objects, Surface, World } from "@canvas-ir/babylon";
 import type { ObjectHandle } from "@canvas-ir/babylon";
 import { Gestures } from "@canvas-ir/toolkit";
@@ -69,12 +68,34 @@ export interface BabylonThing {
   readonly label: { readonly surface: Surface; readonly ui: Components } | undefined;
 }
 
-/** Loads the playground in a frame laid over the whole page, and resolves with its floor hook once its board is drawn. */
-const loadPage = (frame: HTMLIFrameElement): Promise<FloorPage> =>
+/**
+ * The page whose board becomes the table: the Playground in a frame laid over
+ * the whole page, or the board of this very page (as in the Animanta editor,
+ * which may not use frames). `element` is what fades out as the view tilts
+ * into 3D and stops taking presses there.
+ */
+export interface BoardPage {
+  readonly window: Window & typeof globalThis;
+  readonly document: Document;
+  readonly element: HTMLElement;
+}
+
+/** The Playground loaded in a frame, as a board page. */
+export const framedBoard = (frame: HTMLIFrameElement): BoardPage => ({
+  get window() {
+    return frame.contentWindow as Window & typeof globalThis;
+  },
+  get document() {
+    return frame.contentDocument as Document;
+  },
+  element: frame,
+});
+
+/** Resolves with the page's floor hook once its board is drawn. */
+const loadPage = (board: BoardPage): Promise<FloorPage> =>
   new Promise((resolve) => {
     const wait = (): void => {
-      const page = (frame.contentWindow as unknown as { canvasIrFloor?: FloorPage } | null)
-        ?.canvasIrFloor;
+      const page = (board.window as unknown as { canvasIrFloor?: FloorPage } | null)?.canvasIrFloor;
       if (page?.bounds()) {
         resolve(page);
       } else {
@@ -147,7 +168,7 @@ export interface BabylonRuntime {
 
 export const startBabylon = async (options: {
   canvas: HTMLCanvasElement;
-  frame: HTMLIFrameElement;
+  frame: BoardPage;
   toggle: HTMLButtonElement;
   fly: HTMLButtonElement;
   onEvent?: (text: string) => void;
@@ -168,7 +189,7 @@ export const startBabylon = async (options: {
   engine.setHardwareScalingLevel(1 / Math.min(2, window.devicePixelRatio || 1));
   const scene = new BabylonScene(engine);
   scene.clearColor = options.ar ? new Color4(0, 0, 0, 0) : new Color4(0.86, 0.89, 0.93, 1);
-  const hk = await HavokPhysics({ locateFile: () => havokWasm });
+  const hk = await loadHavok();
   const gravity = new Vector3(0, -9.81, 0);
   scene.enablePhysics(gravity, new HavokPlugin(true, hk));
   // Physics goes in fixed steps, whatever the frame rate, so the machine's runs can repeat.
@@ -784,11 +805,11 @@ export const startBabylon = async (options: {
   };
 
   // The board under the room: presses on what is drawn there go to the page, at the board point under the pointer.
-  const pageWindow = frame.contentWindow as Window & typeof globalThis;
+  const pageWindow = frame.window;
   const pageCanvas = (): HTMLCanvasElement | null =>
-    frame.contentDocument?.getElementById("board") as HTMLCanvasElement | null;
+    frame.document.getElementById("board") as HTMLCanvasElement | null;
   const stageRect = (): DOMRect =>
-    (frame.contentDocument?.getElementById("stage") ?? pageCanvas())!.getBoundingClientRect();
+    (frame.document.getElementById("stage") ?? pageCanvas())!.getBoundingClientRect();
   const sendToPage = (e: Press, type: string, at: Point): void => {
     const board = pageCanvas();
     if (!board) {
@@ -1336,13 +1357,13 @@ export const startBabylon = async (options: {
     });
   const fade = (page2d: boolean): Promise<void> =>
     new Promise((done) => {
-      frame.style.transition = "opacity 260ms ease";
-      frame.style.opacity = page2d ? "1" : "0";
+      frame.element.style.transition = "opacity 260ms ease";
+      frame.element.style.opacity = page2d ? "1" : "0";
       setTimeout(done, 280);
     });
   const show = (m: "2d" | "3d"): void => {
     mode = m;
-    frame.style.pointerEvents = m === "2d" ? "auto" : "none";
+    frame.element.style.pointerEvents = m === "2d" ? "auto" : "none";
     canvas.style.visibility = m === "3d" ? "visible" : "hidden";
     toggle.textContent = m === "2d" ? "View in 3D" : "Look from above";
     sticks.show(flying && m === "3d");
@@ -1376,7 +1397,7 @@ export const startBabylon = async (options: {
     camera.radius = radius;
     floor.drawNow();
     show("3d");
-    frame.style.opacity = "1";
+    frame.element.style.opacity = "1";
     scene.render();
     await fade(false);
     await glide({ alpha: SEEN.alpha - 0.35, beta: 1.0, radius: Math.min(radius, 9), target }, 1400);
@@ -1927,7 +1948,7 @@ export const startBabylon = async (options: {
   if (mode === "3d") {
     aim(new Vector3(0, 1.1, 0));
     floor.drawNow();
-    frame.style.opacity = "0";
+    frame.element.style.opacity = "0";
   }
   // Opened from the page's own View in 3D: the page shows where it was, then tilts down into the room.
   if (options.tilt && mode === "2d") {

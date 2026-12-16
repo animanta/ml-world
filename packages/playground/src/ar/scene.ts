@@ -5,7 +5,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
-import { startBabylon } from "../babylon";
+import { framedBoard, startBabylon } from "../babylon";
 import type { BabylonRuntime } from "../babylon";
 import { length, sub, rotate, transpose, toCamera } from "./geometry";
 import type { Intrinsics, Pose, V3 } from "./geometry";
@@ -246,7 +246,7 @@ export class ARScene {
   static async create(canvas: HTMLCanvasElement): Promise<ARScene> {
     const original = await startBabylon({
       canvas,
-      frame: document.getElementById("original-board") as HTMLIFrameElement,
+      frame: framedBoard(document.getElementById("original-board") as HTMLIFrameElement),
       toggle: document.createElement("button"),
       fly: document.createElement("button"),
       start: "3d",

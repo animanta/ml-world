@@ -2,7 +2,7 @@
 // stylesheet moved to a file and their script swapped for a bundled one,
 // because the editor's frame runs no inline styles or scripts. The board
 // page is the editor. Animanta closes an editor whose frame loads another
-// page, so the experiments (Lighting, Breakable, Rules) open inside the
+// page, so the experiments (Lighting, Breakable, Rules) and the board in 3D open inside the
 // board's page: each ships its stylesheet and `<name>-page.js`, which holds
 // the markup its script (part of `app.js`) expects to find.
 
@@ -54,7 +54,14 @@ export const BOARD_PAGE: PageSource = {
 const RELEASE_RULES = [
   // The spatial desk is another board, opened by loading the page again,
   // which closes an Animanta editor.
-  '#to-world,#to3d,.playground-links a[href="?desk"]{display:none!important}',
+  '#to-world,.playground-links a[href="?desk"]{display:none!important}',
+  // The board in 3D, over the board: the room's canvas, its Fly button and the last thing that happened.
+  ".board-3d{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:4;touch-action:none}",
+  ".board-3d-fly{position:fixed;left:16px;bottom:16px;z-index:5;font:600 15px/1 system-ui;padding:12px 20px;border-radius:999px;border:0;background:#fffe;color:#0f172a}",
+  '.board-3d-fly[aria-pressed="true"]{background:#2563eb;color:#fff}',
+  ".board-3d-event{position:fixed;left:16px;top:16px;z-index:5;margin:0;padding:6px 12px;border-radius:999px;background:#fffd;color:#0f172a;font:13px system-ui}",
+  ".board-3d-event:empty{display:none}",
+  ".board-in-3d .playground-links{display:none}",
   // Rules reads its mode once, when it starts, so it keeps the one it opened with.
   'a[href^="?mode="]{display:none!important}',
   ".room-view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}",
