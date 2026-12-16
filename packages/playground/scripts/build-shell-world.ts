@@ -72,7 +72,7 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
     const sdk = join(shell, "packages/core/src/editor-sdk.ts");
     await Bun.write(
       entrypoint,
-      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor);`,
+      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument);`,
     );
     const scripts = new Map([
       ["editor.js", await bundle(entrypoint)],

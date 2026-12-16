@@ -16,7 +16,7 @@ import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
-import type { WorldSnapshot } from "@canvas-ir/world-document";
+import type { WorldPosition, WorldRotation, WorldSnapshot } from "@canvas-ir/world-document";
 import { roomOf } from "@canvas-ir/world-example/room";
 import type { Room } from "@canvas-ir/world-example/room";
 import { buildRoom, disposeRoom, moveRoom, place } from "@canvas-ir/world-example/room-babylon";
@@ -117,6 +117,29 @@ export class RoomView {
   /** Where the walker stands and looks, while walking. */
   get eye(): RoomWalk["eye"] {
     return this.walker.eye;
+  }
+
+  /**
+   * Where to stand something new so the viewer faces it: two meters ahead
+   * while walking, else three ahead of the orbit camera; upright at 1.3 m, turned so
+   * its front (the side toward -z) faces the viewer.
+   */
+  facingSpot(): { position: WorldPosition; rotation: WorldRotation } {
+    const eye = this.walker.eye ?? {
+      position: this.camera.position.clone(),
+      forward: this.camera.getDirection(Vector3.Forward()),
+    };
+    const flat = new Vector3(eye.forward.x, 0, eye.forward.z);
+    if (flat.lengthSquared() < 1e-6) {
+      flat.set(0, 0, 1);
+    }
+    flat.normalize();
+    const at = eye.position.add(flat.scale(this.walker.walking ? 2 : 3));
+    const half = Math.atan2(flat.x, flat.z) / 2;
+    return {
+      position: { x: at.x, y: 1.3, z: at.z },
+      rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+    };
   }
 
   /** Starts or stops walking: from the World's start view if it has one, else from where the orbit looks. */

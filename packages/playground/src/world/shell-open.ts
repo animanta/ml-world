@@ -7,6 +7,7 @@ import { ShellWorldAuthoring } from "./shell-authoring";
 import type { WorldConnection } from "./shell-authoring";
 import { serveReleaseData } from "./release-data";
 import { handOff } from "./shell-handoff";
+import type { MountWorld } from "./shell-mounts";
 import type { Receive } from "./shell-handoff";
 
 type ConnectWorld = (options: {
@@ -15,9 +16,11 @@ type ConnectWorld = (options: {
 }) => Promise<WorldConnection>;
 
 /** Connects to the document Shell opened this editor on, replaying what arrives meanwhile. */
-async function connectWorld(
-  connect: ConnectWorld,
-): Promise<{ authoring: ShellWorldAuthoring; deliverTo: (receive: Receive) => void }> {
+async function connectWorld(connect: ConnectWorld): Promise<{
+  authoring: ShellWorldAuthoring;
+  deliverTo: (receive: Receive) => void;
+  parentOrigin: string;
+}> {
   const parentOrigin = document.querySelector<HTMLMetaElement>(
     'meta[name="shell-origin"]',
   )?.content;
@@ -46,13 +49,14 @@ async function connectWorld(
   deliverTo((events) => {
     authoring.receive(events);
   });
-  return { authoring, deliverTo };
+  return { authoring, deliverTo, parentOrigin };
 }
 
-export async function openShellWorld(connect: ConnectWorld): Promise<void> {
-  const { authoring, deliverTo } = await connectWorld(connect);
+/** Opens the World; `mount`, when Shell offers it, opens other documents live (boards in a room). */
+export async function openShellWorld(connect: ConnectWorld, mount?: MountWorld): Promise<void> {
+  const opened = await connectWorld(connect);
   serveReleaseData();
-  handOff({ authoring, deliverTo });
+  handOff(mount ? { ...opened, mount } : opened);
   // The rest of the editor, `app.js`, beside this script (shell-app.ts).
   await import(new URL("./app.js", import.meta.url).href);
 }

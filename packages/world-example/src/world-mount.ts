@@ -25,50 +25,76 @@ import type {
   MountedElement,
   WorldEntity,
   WorldPosition,
+  WorldSnapshot,
 } from "@canvas-ir/world-document";
 import { ChangeBuilder, DiagnosticError } from "ml-collab-codec";
 import type { JsonObject, Table } from "ml-collab-codec";
 
 const positive = { type: "number", exclusiveMinimum: 0 } as const;
 
-/** A mounted World: how many of the mount's units one unit of the mounted World is, and the size of its space in its own units. */
+const number = { type: "number" } as const;
+
+/**
+ * A mounted World: how many of the mount's units one unit of the mounted
+ * World is, and the size of its space in its own units. Since 1.1, `x` and
+ * `y` name the mounted World's point at the space's centre (else its origin),
+ * and `item` the size of an item whose own parameters give none.
+ */
 export const worldMountV1: ComponentDeclaration = {
   name: "canvas-ir.world-mount",
-  declaration: "1.0.0",
-  implementation: "1.0.0",
+  declaration: "1.1.0",
+  implementation: "1.1.0",
   properties: {
     type: "object",
-    properties: { scale: positive, width: positive, height: positive, depth: positive },
+    properties: {
+      scale: positive,
+      width: positive,
+      height: positive,
+      depth: positive,
+      x: number,
+      y: number,
+      item: positive,
+    },
     required: ["width", "height"],
     additionalProperties: false,
   },
 };
 
-/** The size of an item whose own parameters do not give one, in the mounted World's units. */
+/** The size of an item whose own parameters do not give one, in the mounted World's units, unless the mount says. */
 const ITEM_SIZE = 40;
 
 function numberOr(value: unknown, fallback: number): number {
   return typeof value === "number" && value > 0 ? value : fallback;
 }
 
-/** How one unit of the mounted World maps onto the mount's axes: scaled, and y turned up when the mounted World's y points down. */
-type Axes = WorldPosition & { readonly z: number };
-
-function axesOf(scale: number, down: boolean): Axes {
-  return { x: scale, y: down ? -scale : scale, z: scale };
+/**
+ * How the mounted World maps onto the mount's axes: from its point at the
+ * space's centre, scaled, with y turned up when the mounted World's y points
+ * down; and how big an item with no size of its own is.
+ */
+interface Axes {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly center: { readonly x: number; readonly y: number };
+  readonly item: number;
 }
 
 function mapped({ x, y, z = 0 }: WorldPosition, axes: Axes): WorldPosition {
-  return { x: x * axes.x, y: y * axes.y, z: z * axes.z };
+  return { x: (x - axes.center.x) * axes.x, y: (y - axes.center.y) * axes.y, z: z * axes.z };
 }
 
 function unmapped({ x, y, z = 0 }: WorldPosition, axes: Axes): WorldPosition & { z: number } {
-  return { x: x / axes.x, y: y / axes.y, z: z / axes.z };
+  return { x: x / axes.x + axes.center.x, y: y / axes.y + axes.center.y, z: z / axes.z };
+}
+
+function coordinate(value: unknown): number {
+  return typeof value === "number" ? value : 0;
 }
 
 function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
   const size = entity.parameters ?? {};
-  const half = (key: string) => (numberOr(size[key], ITEM_SIZE) * axes.x) / 2;
+  const half = (key: string) => (numberOr(size[key], axes.item) * axes.x) / 2;
   const { rotation } = entity;
   return {
     id: entity.id,
@@ -129,6 +155,17 @@ class MountedWorld implements MountedElement {
     return numberOr(this.parameters.scale, 1);
   }
 
+  private axes(down: boolean): Axes {
+    const { parameters, scale } = this;
+    return {
+      x: scale,
+      y: down ? -scale : scale,
+      z: scale,
+      center: { x: coordinate(parameters.x), y: coordinate(parameters.y) },
+      item: numberOr(parameters.item, ITEM_SIZE),
+    };
+  }
+
   space(): WorldPosition {
     const { parameters, scale } = this;
     const half = (key: string) => (numberOr(parameters[key], 0) * scale) / 2;
@@ -140,7 +177,7 @@ class MountedWorld implements MountedElement {
     if (!world.ok) {
       return [];
     }
-    const axes = axesOf(this.scale, world.value.y === "down");
+    const axes = this.axes(world.value.y === "down");
     return [...world.value.entities.values()]
       .filter((entity) => entity.parentId === undefined)
       .map((entity) => nodeOf(entity, axes));
@@ -159,7 +196,7 @@ class MountedWorld implements MountedElement {
     if (!world.ok) {
       return { ok: false, reason: "The mounted World does not open" };
     }
-    const { x, y, z } = unmapped(edit.to.position, axesOf(this.scale, world.value.y === "down"));
+    const { x, y, z } = unmapped(edit.to.position, this.axes(world.value.y === "down"));
     const to = world.value.space === "2d" ? { x, y } : { x, y, z };
     return this.document.edit((builder) => {
       moveEntity(builder, edit.node, to);
@@ -169,6 +206,39 @@ class MountedWorld implements MountedElement {
   dispose(): void {
     this.stop();
   }
+}
+
+/**
+ * Mount parameters that show all of a World's top-level entities, with a
+ * margin, on a space whose longer side is `longest` of the mount's units.
+ */
+export function fitWorldMount(world: WorldSnapshot, longest: number): JsonObject {
+  const at = [...world.entities.values()]
+    .filter((entity) => entity.parentId === undefined)
+    .map(({ position }) => position);
+  if (!at.length) {
+    return { width: 640, height: 400, scale: longest / 640 };
+  }
+  const across = at.map(({ x }) => x);
+  const down = at.map(({ y }) => y);
+  const [left, right, top, bottom] = [
+    Math.min(...across),
+    Math.max(...across),
+    Math.min(...down),
+    Math.max(...down),
+  ];
+  // Room around the outermost items, and a floor so a lone item is not huge.
+  const margin = Math.max(right - left, bottom - top, ITEM_SIZE * 4) * 0.1;
+  const width = right - left + margin * 2;
+  const height = bottom - top + margin * 2;
+  return {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width,
+    height,
+    scale: longest / Math.max(width, height),
+    item: Math.max(width, height) / 20,
+  };
 }
 
 /** The element package for `canvas-ir.world-mount`. */

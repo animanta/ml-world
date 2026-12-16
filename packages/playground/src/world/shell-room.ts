@@ -7,6 +7,8 @@ import { startHere, toggleWalk, togglePlay } from "./room-play";
 import { RoomView } from "./room-view";
 import type { ShellWorldAuthoring } from "./shell-authoring";
 import { received } from "./shell-handoff";
+import { ShellDocuments } from "./shell-mounts";
+import { RoomMounts } from "./shell-room-mounts";
 
 function control(text: string, run: () => void): HTMLButtonElement {
   const made = document.createElement("button");
@@ -39,12 +41,28 @@ class ShellRoom {
     }
   });
 
-  constructor(private readonly authoring: ShellWorldAuthoring) {
+  private readonly mounts: RoomMounts | undefined;
+
+  private readonly boardButton = control("Add board", () => {
+    this.status.textContent = "Choose a World in Animanta to stand here as a board.";
+    void this.mounts?.add(this.view.facingSpot()).catch((error: unknown) => {
+      this.status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`;
+    });
+  });
+
+  constructor(
+    private readonly authoring: ShellWorldAuthoring,
+    documents: ShellDocuments | undefined,
+  ) {
     const bar = document.createElement("div");
     bar.className = "room-bar";
     bar.append(this.walkButton, this.playButton);
     if (authoring.writable) {
       bar.append(this.startButton);
+    }
+    this.mounts = documents && this.mountsIn(documents);
+    if (this.mounts && authoring.writable) {
+      bar.append(this.boardButton);
     }
     this.status.className = "room-status";
     this.status.setAttribute("role", "status");
@@ -72,18 +90,32 @@ class ShellRoom {
     return { world: this.authoring.world, button, status: this.status };
   }
 
+  /** Boards in this room, opened through Shell; they redraw the room when one opens or changes. */
+  private mountsIn(documents: ShellDocuments): RoomMounts {
+    const redraw = () => {
+      this.draw();
+    };
+    documents.changed = redraw;
+    const say = (message: string) => {
+      this.status.textContent = message;
+    };
+    return new RoomMounts({ view: this.view, authoring: this.authoring, documents }, say, redraw);
+  }
+
   private draw(): void {
     try {
-      this.view.show(this.authoring.world, "");
+      const { world } = this.authoring;
+      this.view.show(world, "");
+      this.mounts?.show(world);
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : String(error);
     }
   }
 }
 
-const { authoring, deliverTo } = received();
+const { authoring, deliverTo, mount, parentOrigin } = received();
 
-const room = new ShellRoom(authoring);
+const room = new ShellRoom(authoring, mount && new ShellDocuments(mount, parentOrigin));
 deliverTo((events) => {
   room.receive(events);
 });

@@ -19,7 +19,7 @@ import type {
 } from "@canvas-ir/world-document";
 import { ChangeBuilder } from "ml-collab-codec";
 import type { Table } from "ml-collab-codec";
-import { LocalWorlds, worldMountElement } from "../src/world-mount";
+import { fitWorldMount, LocalWorlds, worldMountElement } from "../src/world-mount";
 
 // A board on a table: 400 by 300 pixels shown at 1 mm a pixel, with two cards.
 const board = `<world id="board" version="3" space="2d" units="px" y="down"><entity id="note" kind="note"><script type="application/json">{"position":{"x":-100,"y":-50},"parameters":{"width":80,"height":60}}</script></entity><entity id="chart" kind="chart"><script type="application/json">{"position":{"x":100,"y":50}}</script></entity></world>`;
@@ -206,4 +206,21 @@ test("a live document says a change was made here", () => {
   document.subscribe((change) => heard.push(change));
   document.edit(() => undefined);
   expect(heard).toEqual([{ from: "here" }]);
+});
+
+test("fitWorldMount centres a board's items on the mount and sizes unsized items to it", () => {
+  const board = projectWorld(
+    opened(`<world id="b" version="3" space="2d" units="px" y="down">
+  <entity id="left" kind="note"><script type="application/json">{"position":{"x":1000,"y":200}}</script></entity>
+  <entity id="right" kind="note"><script type="application/json">{"position":{"x":3000,"y":1200}}</script></entity>
+</world>`),
+  );
+  if (!board.ok) {
+    throw new Error("board does not project");
+  }
+  const fitted = fitWorldMount(board.value, 1.6);
+  expect(fitted.x).toBe(2000);
+  expect(fitted.y).toBe(700);
+  expect(fitted.width).toBe(2400);
+  expect(fitted.scale).toBeCloseTo(1.6 / 2400);
 });
