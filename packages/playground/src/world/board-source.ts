@@ -100,6 +100,7 @@ function rootParameters(layout: Layout) {
     ...(layout.inventory ? { inventory: true } : {}),
     ...(layout.drawings ? { drawings: true } : {}),
     ...(layout.removed.length ? { removed: layout.removed } : {}),
+    ...(layout.room === undefined ? {} : { room: layout.room }),
   };
   return Object.keys(parameters).length ? { parameters } : {};
 }

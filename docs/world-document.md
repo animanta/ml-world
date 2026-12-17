@@ -34,6 +34,9 @@ If unavailable, Play reports the limitation.
 New and 2D Worlds open on the Playground board. Each edit updates changed elements
 by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
 **View in 3D** tilts the board into a room. **Look from above** returns to the board.
+The board saves the room with itself as its root `room` parameter: where each crate and
+ball rests and which windows stand as tablets. Reopening the board and choosing **View in 3D**
+shows the room as it was left.
 
 Rules, Breakable, Lighting and Play Pelican Ride replace the board in the same frame.
 **Back to the board** restores it. Rules remembers its initial mode. Shell closes

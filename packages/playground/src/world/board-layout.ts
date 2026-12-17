@@ -131,6 +131,8 @@ class BoardReader {
       this.readFlag(key, value);
     } else if (key === "removed") {
       this.readRemoved(value);
+    } else if (key === "room") {
+      this.layout.room = value;
     } else {
       (this.preserved.parameters ??= {})[key] = value;
       this.notes.push({ tag: "world", reason: `the board does not read the ${key} parameter` });

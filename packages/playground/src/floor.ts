@@ -43,6 +43,10 @@ export interface FloorPage {
   moveWindow(id: string, dx: number, dy: number): void;
   /** Offers a wheel at a board point to what is drawn there; false when nothing keeps it. */
   wheel(point: Point, deltaX: number, deltaY: number): boolean;
+  /** The room around the board as the board last saved it, if the page keeps one. */
+  room?(): unknown;
+  /** Saves the room around the board with the board. */
+  keepRoom?(room: unknown): void;
 }
 
 /** An open demo window on the board: its group, its title and its box in board units, title bar included. */

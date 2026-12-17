@@ -35,6 +35,9 @@ import { Hands, meshHandSurface } from "./hands";
 import type { HandOptions, HandSurface } from "./hands";
 import { Tablet } from "./tablet";
 import { readRoom, roomSource } from "./room-scene";
+import type { TabletRecord } from "./room-scene";
+import { readKeptRoom, rounded } from "./room-keep";
+import type { KeptRoom } from "./room-keep";
 import { addBodies, buildRoom } from "@canvas-ir/world-example/room-babylon";
 import { FaceTracker } from "./face";
 import { LAPTOP_DEFAULTS, setUpLaptop } from "./laptop-setup";
@@ -60,6 +63,19 @@ const PALETTE = [
 const W = 480;
 
 const H = 300;
+
+/** Where a crate or ball is dropped: over a point of the floor, or exactly where it was kept. */
+interface Place {
+  readonly x: number;
+  readonly z: number;
+  readonly y?: number;
+  readonly turn?: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+  };
+}
 
 export interface BabylonThing {
   readonly mesh: Mesh;
@@ -342,7 +358,7 @@ export const startBabylon = async (options: {
       held = null;
     },
   });
-  const drop = (kind: "crate" | "ball", place?: { x: number; z: number }): void => {
+  const drop = (kind: "crate" | "ball", place?: Place): void => {
     const n = ++count;
     const id = `${kind}-${n}`;
     const color = PALETTE[n % PALETTE.length]!;
@@ -358,7 +374,7 @@ export const startBabylon = async (options: {
         area.center.z + (n <= 3 ? -0.08 : 0.12) * area.depth,
       );
     } else if (place) {
-      mesh.position.set(place.x, 1.2, place.z);
+      mesh.position.set(place.x, place.y ?? 1.2, place.z);
     } else {
       mesh.position.set(
         (Math.random() - 0.5) * 3,
@@ -367,7 +383,10 @@ export const startBabylon = async (options: {
       );
     }
     // The first few fall the same way every time, so they don't change how the machine's runs go.
-    if (place) {
+    if (place?.turn) {
+      const { x, y, z, w } = place.turn;
+      mesh.rotationQuaternion = new Quaternion(x, y, z, w);
+    } else if (place) {
       mesh.rotation.set(0.4 * n, 0.7 * n, 0);
     } else {
       mesh.rotation.set(Math.random() * 3, Math.random() * 3, 0);
@@ -904,8 +923,9 @@ export const startBabylon = async (options: {
       })),
     );
   /** Opens a room file's tablets: windows it lists are lifted where it says, the others laid down. Returns the windows not open on the board. */
-  const openRoom = async (source: string): Promise<string[]> => {
-    const wanted = readRoom(source).tablets;
+  const openRoom = (source: string): Promise<string[]> => standTablets(readRoom(source).tablets);
+  /** Lifts the listed windows where they say and lays the others down; returns the listed windows not open on the board. */
+  const standTablets = async (wanted: readonly TabletRecord[]): Promise<string[]> => {
     const listed = new Set(wanted.map(({ window }) => window));
     await Promise.all(
       [...tablets.values()].filter(({ id }) => !listed.has(id)).map((t) => layDown(t)),
@@ -1311,6 +1331,8 @@ export const startBabylon = async (options: {
   // 2D and 3D. In 2D the page is on top, live, and the room only runs its physics; the things show as footprints on the board.
   // The switch tilts between them: the 3D camera starts straight above the part of the board the page shows, at the size it shows it.
   let mode: "2d" | "3d" = options.start ?? "2d";
+  /** Saves the room with the board when it has changed; set once the room is built. */
+  let keepRoom = (): void => undefined;
   let moving = false;
   const overhead = (): { target: Vector3; radius: number } => {
     const v = page.view();
@@ -1367,6 +1389,9 @@ export const startBabylon = async (options: {
       setTimeout(done, 280);
     });
   const show = (m: "2d" | "3d"): void => {
+    if (m === "2d" && mode === "3d") {
+      keepRoom();
+    }
     mode = m;
     frame.element.style.pointerEvents = m === "2d" ? "auto" : "none";
     canvas.style.visibility = m === "3d" ? "visible" : "hidden";
@@ -1889,8 +1914,16 @@ export const startBabylon = async (options: {
     { x: -2.6, z: -1.2 },
     { x: 2.6, z: -1.4 },
   ];
-  for (let i = 0; i < 5; i++) {
-    drop(i % 2 === 0 ? "crate" : "ball", options.ar ? undefined : START[i]);
+  // A board that kept its room gets it back as it was left; otherwise the room starts as new.
+  const keptRoom = options.ar ? undefined : readKeptRoom(page.room?.());
+  if (keptRoom) {
+    for (const { kind, at, turn } of keptRoom.things) {
+      drop(kind, { ...at, turn });
+    }
+  } else {
+    for (let i = 0; i < 5; i++) {
+      drop(i % 2 === 0 ? "crate" : "ball", options.ar ? undefined : START[i]);
+    }
   }
   if (!options.ar) {
     const icon = page.cards().bounds("feature-physics");
@@ -1948,6 +1981,42 @@ export const startBabylon = async (options: {
         sendToPage({ ...e, buttons: 0 }, "pointerup", aimAt);
       },
     });
+  }
+  // The room as it stands, saved with the board whenever it changes: on the way back to 2D and every few seconds in 3D.
+  const keptNow = (): KeptRoom => ({
+    things: [...things.values()].map(({ mesh }) => {
+      const turn = mesh.rotationQuaternion ?? Quaternion.FromEulerVector(mesh.rotation);
+      return {
+        kind: mesh.name.startsWith("ball") ? ("ball" as const) : ("crate" as const),
+        at: {
+          x: rounded(mesh.position.x),
+          y: rounded(mesh.position.y),
+          z: rounded(mesh.position.z),
+        },
+        turn: { x: rounded(turn.x), y: rounded(turn.y), z: rounded(turn.z), w: rounded(turn.w) },
+      };
+    }),
+    tablets: readRoom(saveRoom()).tablets,
+  });
+  let lastKept = JSON.stringify(keptRoom ?? null);
+  keepRoom = () => {
+    if (options.ar || !page.keepRoom) {
+      return;
+    }
+    const now = keptNow();
+    const text = JSON.stringify(now);
+    if (text !== lastKept) {
+      lastKept = text;
+      page.keepRoom(now);
+    }
+  };
+  setInterval(() => {
+    if (mode === "3d" && !moving) {
+      keepRoom();
+    }
+  }, 3000);
+  if (keptRoom?.tablets.length) {
+    void standTablets(keptRoom.tablets);
   }
   show(mode);
   if (mode === "3d") {

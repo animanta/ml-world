@@ -403,6 +403,8 @@ const floorHost = window as unknown as {
     windows(): FloorWindow[];
     moveWindow(id: string, dx: number, dy: number): void;
     wheel(point: Point, deltaX: number, deltaY: number): boolean;
+    room(): unknown;
+    keepRoom(room: unknown): void;
   };
 };
 
@@ -439,6 +441,12 @@ floorHost.canvasIrFloor = {
     remember();
   },
   // A wheel at a board point, for what keeps one there (the map, the stars, the million rows); false when nothing does.
+  // The room around the board in 3D, saved with the board.
+  room: () => layout.room,
+  keepRoom: (room) => {
+    layout.room = room;
+    remember();
+  },
   wheel: (at, deltaX, deltaY) => {
     const p = {
       x: view.a * at.x + view.c * at.y + view.e,

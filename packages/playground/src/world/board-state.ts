@@ -54,6 +54,8 @@ export interface Layout {
   windows: Record<string, Point>;
   icons: Record<string, Point>;
   removed: string[];
+  /** The 3D room around the board, as the room last left it (see room-keep.ts); kept as saved. */
+  room?: unknown;
   drawings: IRDocument[] | null;
   preserved?: PreservedBoard;
 }
