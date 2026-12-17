@@ -42,13 +42,7 @@ export function observationAgent<Request, Position = never>(scope: Scope<Request
   }
 
   return {
-    capabilities: {
-      ...sceneObservationCapabilities,
-      inspect: scope.inputs,
-      move: edit ? ["stateToken", "picked authored ID", "position"] : false,
-      audio: false,
-      media: false,
-    },
+    capabilities: capabilities(scope),
     context,
     inspect,
     move,
@@ -73,4 +67,14 @@ function picked(result: Extract<Observation, { status: "ready" }>, documentId: s
       object.source.documentId === documentId &&
       object.source.objectId === id,
   );
+}
+
+function capabilities<Request, Position>({ inputs, edit }: Scope<Request, Position>) {
+  return {
+    ...sceneObservationCapabilities,
+    inspect: inputs,
+    move: edit ? ["stateToken", "picked authored ID", "position"] : false,
+    audio: false,
+    media: false,
+  };
 }
