@@ -71,3 +71,32 @@ test("reports pending when the host has no established state", async () => {
   expect(await observer.capture(request)).toMatchObject({ status: "pending" });
   observer.dispose();
 });
+
+test("the agent reports pending hosts and unmapped objects without granting edits", async () => {
+  const { observationAgent } = await import("../src/agent");
+  const { createProgrammaticObservation } = await import("../src/programmatic");
+  const scene = createProgrammaticObservation();
+  let available = false;
+  const agent = observationAgent<undefined>({
+    inputs: [],
+    context: () =>
+      available
+        ? {
+            instanceId: "programmatic-demo",
+            coordinateSpace: "canvas",
+            revision: 0,
+            clocks: [{ clockId: "world", seconds: 0 }],
+          }
+        : null,
+    capture: scene.capture,
+  });
+  expect(await agent.inspect(undefined)).toMatchObject({ status: "pending" });
+  available = true;
+  const result = await agent.inspect(undefined);
+  if (result.status !== "ready") {
+    throw new Error("Expected programmatic capture");
+  }
+  expect(result.answers[0]?.object?.source.kind).toBe("programmatic");
+  expect(agent.capabilities.move).toBe(false);
+  scene.dispose();
+});

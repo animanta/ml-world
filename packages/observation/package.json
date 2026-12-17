@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./agent": "./src/agent.ts",
     "./programmatic": "./src/programmatic.ts"
   },
   "dependencies": {

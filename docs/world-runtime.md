@@ -229,6 +229,15 @@ regions.
 
 ## Observation contract
 
+A local host can grant `createInterview(source, sequence).agent("read" | "author")`.
+Read `capabilities` and call `context()` to discover inputs and the established
+clock, then `inspect({ occurrenceId, parentSeconds, entityId })` for a camera pick
+and bounds. Only the author grant accepts `move(stateToken, pickedId, position)`
+from a current pick. Inspect the reverse shot at the same source time to see the edit.
+The shared `@canvas-ir/observation/agent` adapter also accepts a programmatic
+capture without edit rights. It provides no isolated trial, media or audio.
+See the [saved interview regression](../packages/world-example/test/world-example.test.ts).
+
 Register the scene's source identities when it is built. The observer resolves a
 picked operation to its authored source, including through its parent groups.
 An unmapped operation has an explicit programmatic source. The result includes

@@ -1,3 +1,4 @@
+import { observationAgent } from "@canvas-ir/observation/agent";
 import { SceneObserver } from "@canvas-ir/observation";
 import type { Observation, ObservationRequest, TemporaryView } from "@canvas-ir/observation";
 import { Execution } from "@canvas-ir/runtime";
@@ -105,13 +106,31 @@ class Interview {
     }
     return new SceneObserver(this.scene, {
       sources: sources(world),
-      readState: () => ({
-        instanceId: this.execution.id,
-        occurrenceId,
-        coordinateSpace: "interview-elevation",
-        clocks: [this.execution.readClock()],
-        revision: this.document.revision,
-      }),
+      readState: () => ({ ...this.context(), occurrenceId }),
+    });
+  }
+
+  private context() {
+    return {
+      instanceId: this.execution.id,
+      coordinateSpace: "interview-elevation",
+      clocks: [this.execution.readClock()],
+      revision: this.document.revision,
+    };
+  }
+
+  agent(access: "read" | "author") {
+    const edit = {
+      documentId: this.world.id,
+      move: (id: string, position: WorldPosition) => {
+        this.move(id, position);
+      },
+    };
+    return observationAgent<ShotRequest, WorldPosition>({
+      inputs: ["occurrenceId", "parentSeconds", "entityId", "optional temporary crops"],
+      context: () => this.context(),
+      capture: (request) => this.capture(request),
+      ...(access === "author" ? { edit } : {}),
     });
   }
 

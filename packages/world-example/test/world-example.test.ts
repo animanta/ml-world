@@ -144,3 +144,35 @@ test("the screen clock pauses and seeks while the visitor advances, and cuts sam
   expect(cinema.save()).toEqual(original);
   cinema.dispose();
 });
+
+test("a scoped interview agent can move only a freshly picked authored entity", async () => {
+  const interview = createInterview(interviewSource, sequence);
+  interview.reopen(structuredClone(interview.save()));
+  interview.execution.advanceTo(1);
+  const agent = interview.agent("author");
+  expect(agent.capabilities.inspect).toContain("parentSeconds");
+  const before = interview.save();
+  const context = agent.context();
+  const view = captured(await agent.inspect(shot));
+  expect(interview.save()).toEqual(before);
+  expect(agent.context()).toEqual(context);
+  const identity = view.answers[0]?.object?.source;
+  assert(identity?.kind === "authored");
+  const position = { x: 1.2, y: 1.2, z: 0 };
+  expect(interview.agent("read").move(view.stateToken, identity.objectId, position)).toBe(
+    "unsupported",
+  );
+  expect(agent.move(view.stateToken, "table", position)).toBe("forbidden");
+  expect(agent.move(view.stateToken, identity.objectId, position)).toBe("applied");
+  expect(agent.move(view.stateToken, identity.objectId, position)).toBe("stale");
+  const other = captured(await agent.inspect(reverse));
+  expect(other.answers[1]).toMatchObject({ bounds: { x: 227 } });
+  const inFlight = agent.inspect(shot);
+  interview.undo();
+  expect(await inFlight).toMatchObject({ status: "stale" });
+  expect(await agent.inspect({ ...shot, parentSeconds: 0 })).toMatchObject({
+    status: "unsupported",
+  });
+  expect(agent.trial()).toMatchObject({ status: "unsupported" });
+  interview.execution.dispose();
+});
