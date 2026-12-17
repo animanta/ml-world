@@ -31,10 +31,18 @@ const PIN = "pin:world-mount";
 const BOARD_METERS = 1.6;
 
 const REFUSALS: Record<MountFailure, string> = {
-  missing: "There is no other World to put here yet.",
-  forbidden: "Access to that World was denied.",
-  unsupported: "That World cannot be shown here.",
-  unavailable: "Animanta could not open another board now (it shows up to four).",
+  missing: "No matching document found.",
+  forbidden: "No document added. Selection cancelled or access unavailable.",
+  unsupported: "This document format is not supported here.",
+  unavailable: "Animanta could not open another document now (it shows up to four).",
+};
+
+const problems = {
+  missing: "Document missing",
+  incompatible: "Incompatible element · read-only",
+  unsupported: "Unsupported document · read-only",
+  forbidden: "Document access not granted",
+  unavailable: "Document unavailable",
 };
 
 function reference(mount: Mount) {
@@ -71,6 +79,10 @@ export class RoomMounts {
 
   private readonly layer: Surface;
 
+  private readonly viewIsDesk: boolean;
+
+  private lastProblem = "";
+
   private readonly width: () => number;
 
   private readonly prepare: RoomParts["prepare"];
@@ -85,6 +97,7 @@ export class RoomMounts {
     private readonly redraw: () => void,
   ) {
     this.prepare = prepare;
+    this.viewIsDesk = !!view.width;
     this.width = view.width ?? (() => BOARD_METERS);
     this.authoring = authoring;
     this.documents = documents;
@@ -105,7 +118,7 @@ export class RoomMounts {
     const shown: ShownMount[] = [];
     for (const [id, mount] of mounts) {
       if (!reference(mount).length) {
-        shown.push({ mount });
+        shown.push({ mount, problem: "Element unavailable · read-only" });
         continue;
       }
       let result = this.mounted.get(id);
@@ -117,9 +130,25 @@ export class RoomMounts {
         this.targets.set(id, mount.ref.target);
         this.mounted.set(id, result);
       }
-      shown.push(result.state === "mounted" ? { mount, element: result.element } : { mount });
+      shown.push(
+        result.state === "mounted"
+          ? { mount, element: result.element }
+          : { mount, problem: problems[result.state] },
+      );
     }
     this.layer.show(shown);
+    this.reportProblems(shown);
+  }
+
+  private reportProblems(shown: readonly ShownMount[]) {
+    if (this.viewIsDesk) {
+      return;
+    }
+    const problem = shown.find((item) => item.problem)?.problem ?? "";
+    if (problem !== this.lastProblem) {
+      this.lastProblem = problem;
+      this.say(problem);
+    }
   }
 
   /** Parameters that show all of the chosen World on a board in host units. */

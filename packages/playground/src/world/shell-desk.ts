@@ -1,3 +1,4 @@
+import { deskControls, refreshControls } from "./desk-transform";
 import { providers } from "./shell-formats";
 import { moveEntity } from "@canvas-ir/world-document";
 import type { Board } from "@canvas-ir/toolkit";
@@ -15,25 +16,12 @@ export function deskMounts(board: Board, prepare: () => Promise<void>) {
   const documents = new ShellDocuments(mount, parentOrigin);
   const messages = feedback();
 
-  const view = {
-    width: () =>
-      Math.min(420, innerWidth * 0.65, innerHeight * 0.65) / Math.hypot(board.view.a, board.view.b),
-    mounts: (drop: (event: MountDrop) => void) =>
-      new DeskLayer(board, {
-        drop,
-        move: (entity, position) => {
-          void authoring
-            .edit((builder) => {
-              moveEntity(builder, entity.id, position);
-            })
-            .catch(messages.report)
-            .finally(redraw);
-        },
-      }),
-  };
+  const view = deskView(board, redraw, messages.report);
   const host = new RoomMounts({ view, authoring, documents, prepare }, messages.say, redraw);
+  const controls = deskControls(authoring, redraw, messages.report);
   function redraw() {
     host.show(authoring.world);
+    refreshControls(controls, authoring);
   }
   documents.changed = redraw;
   deliverTo((events) => {
@@ -44,7 +32,10 @@ export function deskMounts(board: Board, prepare: () => Promise<void>) {
     addControl(board, host, messages);
   }
   redraw();
-  const dispose = host.dispose.bind(host);
+  const dispose = () => {
+    controls.remove();
+    host.dispose();
+  };
   window.addEventListener("pagehide", dispose, { once: true });
   return dispose;
 }
@@ -81,4 +72,24 @@ function feedback() {
     say(error instanceof Error ? error.message : String(error));
   };
   return { status, say, report };
+}
+
+function deskView(board: Board, redraw: () => void, report: (error: unknown) => void) {
+  const { authoring } = received();
+  return {
+    width: () =>
+      Math.min(420, innerWidth * 0.65, innerHeight * 0.65) / Math.hypot(board.view.a, board.view.b),
+    mounts: (drop: (event: MountDrop) => void) =>
+      new DeskLayer(board, {
+        drop,
+        move: (entity, position) => {
+          void authoring
+            .edit((builder) => {
+              moveEntity(builder, entity.id, position);
+            })
+            .catch(report)
+            .finally(redraw);
+        },
+      }),
+  };
 }

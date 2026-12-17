@@ -1,3 +1,4 @@
+import { deskScale } from "./desk-transform";
 import { mountPicture, placedNodes, turnOf } from "@canvas-ir/world-document";
 import type { ElementNode, WorldEntity } from "@canvas-ir/world-document";
 import type { Board } from "@canvas-ir/toolkit";
@@ -7,14 +8,15 @@ import type { MountDrop, ShownMount } from "./mount-layer";
 
 type Panel = ReturnType<typeof panel>;
 
-function panel({ mount, element }: ShownMount) {
+function panel({ mount, element, problem }: ShownMount) {
   return {
     entity: mount.entity,
-    units: element && mount.ref.format === "harmony.score" ? 400 : 1,
+    units: (element && mount.ref.format === "harmony.score" ? 400 : 1) * deskScale(mount.entity),
     size: element?.space() ?? { x: 110, y: 32 },
     picture: element && mountPicture(element, mount.placements),
     nodes: element ? placedNodes(element.nodes(), mount.placements) : [],
     available: !!element,
+    problem,
   };
 }
 
@@ -57,7 +59,7 @@ function draw(ctx: CanvasRenderingContext2D, device: Matrix2D, entry: Panel) {
     ctx.fillStyle = "#334155";
     ctx.font = "14px system-ui";
     ctx.textAlign = "center";
-    ctx.fillText("Board unavailable", 0, 5);
+    ctx.fillText(entry.problem ?? "Document unavailable", 0, 5, size.x * 1.9);
   }
   ctx.restore();
   if (picture) {

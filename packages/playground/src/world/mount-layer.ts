@@ -32,6 +32,7 @@ import type { IRDocument } from "canvas-ir";
 export interface ShownMount {
   readonly mount: Mount;
   readonly element?: MountedElement;
+  readonly problem?: string;
 }
 
 /** An item dropped after a drag, in its mount's frame. */

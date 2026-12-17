@@ -180,3 +180,16 @@ test("Contents and Search share jumps, keep duplicate labels distinct and reject
   expect(contents.select(first)).toBe(false);
   navigation.dispose();
 });
+
+test("declining one saved reference leaves the next mount usable", async () => {
+  const { calls, documents } = host();
+  documents.request(["first", "second"]);
+  calls[0]?.finish({ status: "forbidden" });
+  calls[1]?.finish(mounted("second", true));
+  await Bun.sleep(0);
+  expect(documents.open("first")).toBe("forbidden");
+  expect(documents.open("second")).toMatchObject({ writable: true });
+  documents.request(["first", "second"]);
+  expect(calls).toHaveLength(2);
+  documents.dispose();
+});

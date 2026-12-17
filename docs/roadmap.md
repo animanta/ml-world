@@ -5,9 +5,9 @@ A workflow counts as available once someone has verified it end to end in the pu
 
 ## Available now
 
-The [Animanta format catalog](https://animanta.com/formats) lists World. The native editor can
-open and edit supported scenes. No full workflow below has been verified yet. The first check is
-to [make a scene and reopen it in Animanta](https://github.com/animanta/ml-world/issues/44).
+[Open Animanta](https://animanta.com/), sign in and choose **Create material → Canvas IR World**.
+Name the board, create it and drag a card to rearrange the scene. Reopen the World from
+Materials to find the card and its connected arrows where you left them.
 The full authoring and sharing check also requires real assets and interaction after reopening.
 The [standalone editor](https://animanta.github.io/ml-world/world/) and demos test individual
 tools. Verify each [complete workflow](quality.md#product-verification) in Animanta itself.
