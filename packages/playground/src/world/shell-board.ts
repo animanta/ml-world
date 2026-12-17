@@ -29,7 +29,7 @@ export class ShellBoard {
   /** The latest board waiting to be saved; saving takes the newest only. */
   private waiting: Table | undefined;
 
-  private saving = false;
+  private saving: Promise<void> | undefined;
 
   /** Set once the board hands the document over to the 3D room. */
   private stopped = false;
@@ -58,7 +58,7 @@ export class ShellBoard {
     }
     this.waiting = opened.value;
     if (!this.saving) {
-      void this.save();
+      this.saving = this.save();
     }
   }
 
@@ -72,19 +72,25 @@ export class ShellBoard {
     this.setItem(key, EMPTY_BOARD);
   }
 
+  async flush(): Promise<void> {
+    await this.saving;
+    if (this.stopped || isUntouched(this.authoring.world)) {
+      throw new Error("Save the desk before adding a board.");
+    }
+  }
+
   private async save(): Promise<void> {
-    this.saving = true;
     while (this.waiting) {
       const target = this.waiting;
       this.waiting = undefined;
       try {
         await this.authoring.edit((builder) => {
-          syncWorld(builder, target);
+          syncWorld(builder, target, { keepMounts: true });
         });
       } catch (error) {
         this.report(error instanceof Error ? error.message : String(error));
       }
     }
-    this.saving = false;
+    this.saving = undefined;
   }
 }

@@ -33,8 +33,8 @@ function vector(position: WorldPosition): Vector3 {
 }
 
 /** The World's start view: its default camera and the entity that camera looks at. */
-export function startOf(world: WorldSnapshot): Eye | undefined {
-  const camera = world.cameras.get(world.defaultCameraId ?? "");
+export function startOf(world: WorldSnapshot, cameraId = world.defaultCameraId): Eye | undefined {
+  const camera = world.cameras.get(cameraId ?? "");
   const target = world.entities.get(camera?.targetId ?? "");
   if (!camera || !target) {
     return undefined;

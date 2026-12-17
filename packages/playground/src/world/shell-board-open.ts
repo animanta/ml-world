@@ -1,6 +1,8 @@
 // The Animanta editor's board: the Playground itself, keeping its board in
 // the World document the editor is open on. A World Animanta has just
 // created can instead become a 3D room, until the board is first touched.
+import { deskMounts } from "./shell-desk";
+import { boardLocations } from "./shell-locations";
 import { hostBoard } from "./board-host";
 import { furnishStarter } from "./room-starter";
 import { ShellBoard, isUntouched } from "./shell-board";
@@ -39,8 +41,10 @@ if (to3d instanceof HTMLButtonElement) {
 
 /** Furnishes the starter room and opens it in place of the board. */
 async function becomeRoom(): Promise<void> {
+  closeDesk();
   store.stop();
   await authoring.edit(furnishStarter);
+  detach();
   leaveBoard();
   await import("./shell-room");
 }
@@ -69,4 +73,14 @@ if (links && stage && authoring.writable && isUntouched(authoring.world)) {
   );
 }
 
-await import("../main");
+const { board, remember } = await import("../main");
+
+const detach = boardLocations(board);
+
+const closeDesk = deskMounts(board, async () => {
+  if (isUntouched(authoring.world)) {
+    remember();
+  }
+  await store.flush();
+  links?.querySelector('a[href="?room"]')?.remove();
+});

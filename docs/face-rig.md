@@ -19,7 +19,7 @@ MediaPipe's face landmarker, run on a square cut around the head where the body 
 (`playground/src/motion/face-tracker.ts`). It runs only while the face is big enough to be read: from 56 px ear to ear
 in the camera's image, until it shrinks below 44 px, about 2.5 m from a 720p camera. Each frame it gives:
 
-- **51 tracked expression weights**, 0 to 1. CanvasIR exposes 52 ARKit channels (`FACE_SHAPES` in
+- **51 tracked expression weights**, 0 to 1. `@canvas-ir/motion` exposes 52 ARKit channels (`FACE_SHAPES` in
   `packages/motion/src/face.ts`). The live adapter sets `tongueOut` to 0 because MediaPipe supplies no value for it.
   An authored or synthetic pose can set it. `cheekPuff` and `jawForward` are weak in live tracking.
 - **The head's turn**, from the face's points: more exact than the body tracker's ears and nose. It turns the
@@ -88,10 +88,10 @@ matter: the lab turns them in the character's own rest space (y up, facing +Z).
 ### 4. Bundled mannequin jaw controls
 
 The mannequin stores its authored settings in the `jaw` node's `extras.faceControls`. The Blender rig is the
-authoring source. CanvasIR reads these values when it loads the asset, including when the GLB is uploaded to the
+authoring source. The motion lab reads these values when it loads the asset, including when the GLB is uploaded to the
 diagnostic page.
 
-| Field                       | How CanvasIR applies it                                                                                                                                                                                                     |
+| Field                       | How the lab applies it                                                                                                                                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `slideLeft`, `slideForward` | Add `slideLeft × (jawLeft − jawRight) + slideForward × jawForward` to the jaw's rest position. Both vectors use the jaw parent's local axes in metres. The bundled rig moves 8 mm sideways and 6 mm forward at full weight. |
 | `mouthCloseWithJawOpen`     | If true, apply `mouthClose × jawOpen` to the lip morph. This models closing the lips while the jaw is open. It has no effect on an already closed jaw.                                                                      |

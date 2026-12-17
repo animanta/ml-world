@@ -98,9 +98,33 @@ function syncElement(builder: ChangeBuilder, change: Change): void {
   syncChildren(builder, change);
 }
 
+function mountPart(node: unknown) {
+  return (
+    isElement(node) &&
+    (node.tag === "document" ||
+      (node.tag === "component" &&
+        (node.props.name === "canvas-ir.world-mount" || node.props.name === "harmony.stage")) ||
+      (node.tag === "entity" && node.props.document !== undefined))
+  );
+}
+
+/** Mounts have their own live writes. A queued layout save can contain an older copy. */
+function withLiveMounts(from: Element, to: Element): Element {
+  const ordinary = (to.content ?? []).filter((node) => !mountPart(node));
+  return { ...to, content: [...ordinary, ...(from.content ?? []).filter(mountPart)] };
+}
+
 /** Writes what makes the builder's World match `target`. The root keeps its own ID. */
-export function syncWorld(builder: ChangeBuilder, target: Table): void {
+export function syncWorld(
+  builder: ChangeBuilder,
+  target: Table,
+  options?: { keepMounts: boolean },
+): void {
   const from = worldToJson(builder.current()).root as Element;
   const to = worldToJson(target).root as Element;
-  syncElement(builder, { row: ROOT_ID, from, to });
+  syncElement(builder, {
+    row: ROOT_ID,
+    from,
+    to: options?.keepMounts ? withLiveMounts(from, to) : to,
+  });
 }

@@ -237,6 +237,8 @@ export type {
 
 export { itemView, mountPicture, turnOf } from "./mount-drawing";
 
+export { mountClip } from "./mount-clip";
+
 export { Playback, renderFrames } from "./playback";
 
 export type { FrameRange } from "./playback";

@@ -172,9 +172,21 @@ An element package from another repository is published as a directory of two fi
 
 The Playground page `mounts.html` shows it in 3D: a board mounted on a table and on a wall of the same room. Dragging a card on the table moves it in the board document, and the wall shows the move. Dragging a card off the board places it in the room, while the board keeps it where it was. Both documents are shown as text beside the view. The page is checked by `packages/playground/scripts/check-mounts.ts`. The room view draws mounts with `MountLayer` (`packages/playground/src/world/mount-layer.ts`). An item is drawn on the front of its mount's panel, the side toward −z in Babylon's left-handed view, and an element whose World has y pointing down turns y up for the mount. When the element draws, the layer paints its space onto the panel and each item it draws on its own onto a card of the item's size; other items are boxes. **Present** on the page mounts the elements again in present mode, turns dragging off and shows **Play**, which runs the page's `Playback` and redraws the mounts at its time.
 
+## Shell picker
+
+The desk or room offers Shell one list of supported format and schema pairs. The default build bundles World. With the optional Harmony package, **Add board or score** also offers `harmony.score` version 1. A selection uses one slot and opens a separate live connection. For World targets the host saves the target and schema version under the portable World format (`canvas-ir.world`). On reopen it maps that format back to Shell's `runtime-canvas-ir-world` and requests the exact pair directly. Older references without a version use the current World schema. Unsupported formats, incompatible versions and pinned revisions stay unopened.
+
+To include Harmony, install its pinned dependencies in a trusted checkout and run `bun run stage:build` there. Pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts` after the output directory. The build checks the packed module against the manifest digest, bundles it with the score schema, and records the checkout commit. The desk draws the stage at 400 board pixels per metre. The room uses metres directly. Drag a note within its score, or take an instrument off the stage and return it.
+
+## Desk and timeline hosts
+
+In the Shell editor build, **Add board** places a live World at the centre of the 2D view. Drag its background to move the panel, or drag a card inside, outside and back. The desk draws `mountPicture` in its overlay. Layout saves preserve live references and placements. Mounted Worlds currently show cards, so their original drawings and controls still need work.
+
+`mountClip(mount, { registry, source, group }, { fps, count, start })` renders a read-only snapshot into a Canvas IR clip. The caller must resolve the authorized revision first. The clip starts at zero and holds each drawing for one frame, sampling the element from `start` seconds. Changes to the source do not update an existing clip.
+
 ## Still to build
 
-1. **Live mounted documents in Animanta.** A `LiveDocumentSource` backed by the Animanta host, so a mounted document opens for editing under its own permissions and follows its changes live, keeping `edit` optimistic as above. This needs the host to open a referenced document from an open editor, and a document picker; both are requested from Animanta.
-2. **Element packages in the Animanta World editor.** Bundling packed elements into the editor's release, once an element from another repository is ready to ship.
-3. **The 2D board and the AR table as hosts.** Compositing `mountPicture` on the board and painting mounts on the AR table, with selection and handles calling `moveItem` as the 3D room does.
-4. **A timeline host.** A host that mounts a World inside a video timeline and records `renderFrames` into its frames.
+1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits, denied access and revocation. Confirm that a card dragged inside a board changes only that board's history and a placement outside changes only the room. Verify score editing with the published editor and a second viewer.
+2. **Element packages in the Animanta World editor.** Extend the build to additional elements as their packages and schemas become available.
+3. **Desk and AR controls.** Add selection, sizing and turning on the desk. Paint mounts on the AR table and route gestures through `moveItem`.
+4. **Animatic integration.** Connect the clip renderer to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.

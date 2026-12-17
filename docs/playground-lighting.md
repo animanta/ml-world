@@ -25,6 +25,6 @@ profile. One local run measured a median of 23.3 ms and a p95 of 58.2 ms.
 
 ```sh
 bun test packages/playground/test/lighting.test.ts
-bun run --cwd packages/playground build
-bun run --cwd packages/playground scripts/check-world-review.ts
 ```
+
+[Run the browser checks](world-runtime.md#check-the-browser-demos).

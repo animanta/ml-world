@@ -70,6 +70,8 @@ the row comes with the package.
 
 ## The gate
 
+Run individual checks with `bun run typecheck`, `bun run lint` or `bun run format:check`. Use `bun run format` to apply formatting.
+
 `bun run check` runs, in order, stopping at the first failure with its exit code: frozen install, type check, lint,
 architecture, unused code, format check, native tests (`unit` and `tooling` scopes), browser checks, production build.
 `bun run check:core` is the same without the browser stage. Each run writes `local-artifacts/check-report.json`

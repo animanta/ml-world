@@ -1,0 +1,84 @@
+import { providers } from "./shell-formats";
+import { moveEntity } from "@canvas-ir/world-document";
+import type { Board } from "@canvas-ir/toolkit";
+import { DeskLayer } from "./desk-layer";
+import { received } from "./shell-handoff";
+import { ShellDocuments } from "./shell-mounts";
+import { RoomMounts } from "./shell-room-mounts";
+import type { MountDrop } from "./mount-layer";
+
+export function deskMounts(board: Board, prepare: () => Promise<void>) {
+  const { authoring, mount, parentOrigin, deliverTo } = received();
+  if (!mount) {
+    return () => {};
+  }
+  const documents = new ShellDocuments(mount, parentOrigin);
+  const messages = feedback();
+
+  const view = {
+    width: () =>
+      Math.min(420, innerWidth * 0.65, innerHeight * 0.65) / Math.hypot(board.view.a, board.view.b),
+    mounts: (drop: (event: MountDrop) => void) =>
+      new DeskLayer(board, {
+        drop,
+        move: (entity, position) => {
+          void authoring
+            .edit((builder) => {
+              moveEntity(builder, entity.id, position);
+            })
+            .catch(messages.report)
+            .finally(redraw);
+        },
+      }),
+  };
+  const host = new RoomMounts({ view, authoring, documents, prepare }, messages.say, redraw);
+  function redraw() {
+    host.show(authoring.world);
+  }
+  documents.changed = redraw;
+  deliverTo((events) => {
+    authoring.receive(events);
+    redraw();
+  });
+  if (authoring.writable) {
+    addControl(board, host, messages);
+  }
+  redraw();
+  const dispose = host.dispose.bind(host);
+  window.addEventListener("pagehide", dispose, { once: true });
+  return dispose;
+}
+
+function addControl(
+  board: Board,
+  host: RoomMounts,
+  { status, say, report }: ReturnType<typeof feedback>,
+) {
+  const add = document.createElement("button");
+  add.type = "button";
+  add.textContent = providers.length > 1 ? "Add board or score" : "Add board";
+  add.addEventListener("click", () => {
+    const position = board.router.toWorld({ x: innerWidth / 2, y: innerHeight / 2 });
+    add.disabled = true;
+    say("Choose a document");
+    void host
+      .add({ position, rotation: { angle: 0 } })
+      .catch(report)
+      .finally(() => {
+        add.disabled = false;
+      });
+  });
+  document.querySelector(".playground-links")?.append(add, status);
+}
+
+function feedback() {
+  const status = document.createElement("span");
+  status.setAttribute("role", "status");
+  const say = (message: string) => {
+    status.textContent = message;
+  };
+  const report = (error: unknown) => {
+    say(error instanceof Error ? error.message : String(error));
+  };
+  return { status, say, report };
+}

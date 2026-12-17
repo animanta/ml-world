@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { openWorldSource, worldToJson } from "@canvas-ir/world-document";
+import { readElementManifest, openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
+import { installStage } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
 import { NEW_WORLD } from "../src/world/room-starter";
 import { ReleaseData } from "./release-data";
@@ -13,15 +14,21 @@ function hash(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function readArguments([shell, version, address, output]: readonly string[]) {
+function readArguments([shell, version, address, output, harmony]: readonly string[]) {
   if (!shell || !version || !address || !output || !/^\d+\.\d+\.\d+$/u.test(version)) {
-    throw new Error("Pass SHELL_CHECKOUT VERSION SHELL_ORIGIN OUTPUT_DIRECTORY");
+    throw new Error("Pass SHELL_CHECKOUT VERSION SHELL_ORIGIN OUTPUT_DIRECTORY [HARMONY_CHECKOUT]");
   }
   const origin = new URL(address);
   if (origin.origin !== address || !["http:", "https:"].includes(origin.protocol)) {
     throw new Error("Pass the exact Shell origin");
   }
-  return { shell: resolve(shell), version, origin: origin.origin, output: resolve(output) };
+  return {
+    harmony,
+    shell: resolve(shell),
+    version,
+    origin: origin.origin,
+    output: resolve(output),
+  };
 }
 
 const input = readArguments(process.argv.slice(2));
@@ -43,6 +50,40 @@ function gitCommit(cwd: string) {
  * WebAssembly.
  */
 const data = new ReleaseData();
+
+/** Only the explicitly selected checkout is trusted. No module fetches at runtime. */
+async function appEntry(scratch: string, world: (name: string) => string) {
+  const app = world("shell-app.ts");
+  if (!input.harmony) {
+    return app;
+  }
+  const folder = resolve(input.harmony, "dist/harmony-stage-package");
+  const read = readElementManifest(await Bun.file(join(folder, "element.json")).json());
+  const bytes = await Bun.file(join(folder, "element.js")).bytes();
+  if (
+    !read.ok ||
+    read.manifest.entry !== "element.js" ||
+    read.manifest.sha256 !== hash(bytes) ||
+    read.manifest.name !== "harmony.stage"
+  ) {
+    throw new Error("Invalid Harmony stage package or digest");
+  }
+  const stage = join(scratch, "stage.js");
+  await Bun.write(stage, bytes);
+  const entry = join(scratch, "app.ts");
+  const definition = resolve(input.harmony, "src/collab/harmonyScoreSchema.ts");
+  await Bun.write(
+    entry,
+    `
+    import stage from ${JSON.stringify(stage)};
+    import {HARMONY_SCORE_SCHEMA_DEFINITION as schema} from ${JSON.stringify(definition)};
+    import {${installStage.name} as installStage} from ${JSON.stringify(world("shell-formats.ts"))};
+    installStage(schema,stage);
+    await import(${JSON.stringify(app)});
+  `,
+  );
+  return entry;
+}
 
 /** One script of the editor, bundled with everything it imports. */
 async function bundle(entrypoint: string): Promise<Uint8Array> {
@@ -72,11 +113,11 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
     const sdk = join(shell, "packages/core/src/editor-sdk.ts");
     await Bun.write(
       entrypoint,
-      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument);`,
+      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument, {connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile});`,
     );
     const scripts = new Map([
       ["editor.js", await bundle(entrypoint)],
-      ["app.js", await bundle(world("shell-app.ts"))],
+      ["app.js", await bundle(await appEntry(scratch, world))],
     ]);
     return scripts;
   } finally {
@@ -166,6 +207,7 @@ await Promise.all([
       {
         sourceCommit,
         shellCommit: gitCommit(input.shell),
+        ...(input.harmony ? { harmonyCommit: gitCommit(input.harmony) } : {}),
         version: input.version,
         origin: input.origin,
         sha256: hash(descriptor),

@@ -26,6 +26,6 @@ The browser review checks the visible segments and tile position.
 
 ```sh
 bun test packages/world-example/test/breakable.test.ts
-bun run --cwd packages/playground build
-bun run --cwd packages/playground scripts/check-world-review.ts
 ```
+
+[Run the browser checks](world-runtime.md#check-the-browser-demos).

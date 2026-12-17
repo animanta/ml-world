@@ -2,6 +2,7 @@
 // arrived while connecting. A 3D World opens in the room view; any other
 // World, including a new one, opens as the Playground board, which then
 // saves into the document.
+import type { WorldSdk } from "./shell-sdk";
 import type { ServerEvent } from "ml-collab-codec";
 import { ShellWorldAuthoring } from "./shell-authoring";
 import type { WorldConnection } from "./shell-authoring";
@@ -17,6 +18,7 @@ type ConnectWorld = (options: {
 
 /** Connects to the document Shell opened this editor on, replaying what arrives meanwhile. */
 async function connectWorld(connect: ConnectWorld): Promise<{
+  connection: WorldConnection;
   authoring: ShellWorldAuthoring;
   deliverTo: (receive: Receive) => void;
   parentOrigin: string;
@@ -49,14 +51,18 @@ async function connectWorld(connect: ConnectWorld): Promise<{
   deliverTo((events) => {
     authoring.receive(events);
   });
-  return { authoring, deliverTo, parentOrigin };
+  return { connection, authoring, deliverTo, parentOrigin };
 }
 
 /** Opens the World; `mount`, when Shell offers it, opens other documents live (boards in a room). */
-export async function openShellWorld(connect: ConnectWorld, mount?: MountWorld): Promise<void> {
+export async function openShellWorld(
+  connect: ConnectWorld,
+  mount: MountWorld,
+  sdk: WorldSdk,
+): Promise<void> {
   const opened = await connectWorld(connect);
   serveReleaseData();
-  handOff(mount ? { ...opened, mount } : opened);
+  handOff({ ...opened, mount, sdk });
   // The rest of the editor, `app.js`, beside this script (shell-app.ts).
   await import(new URL("./app.js", import.meta.url).href);
 }

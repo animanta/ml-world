@@ -72,6 +72,8 @@ JSON for other tools, like **Export SVG**. It does not reopen as a board.
 | Drawings and connectors        | Native groups and operations under their scene IDs; connectors as `link` elements | Share more component operations through the document API |
 | Live demos                     | Existing hosts restore interaction when their controls are opened                 | Record authored settings for more demos                  |
 
+## Drawings and widgets
+
 For authored drawing groups, `window.playgroundWorld` exposes `list()`,
 `read(id)`, `add(irDocument)`, `move(id, { x, y })` and `remove(id)`.
 The coordinates passed to `move` place the top-left of the drawing's geometry
@@ -88,6 +90,8 @@ Pass the instance ID as the second argument to `setMorphBlend` or use
 `removeWidget(id)` to delete it. An existing Morph keeps its `icons:morph` ID
 on migration. Play animation, viewport and selection belong to their browser
 hosts.
+
+## Simulation and room profiles
 
 The physics sandbox saves its scene as its own World file (profile
 `canvas-ir.sandbox@1`, pixels with y down). Each crate, ball and star is an
@@ -128,6 +132,8 @@ room** writes the room with its tablets, and **Open room** lifts the windows
 it lists where it says and lays the others down; a window not open on the
 board is reported. `roomSource(tablets)` and `readRoom(source)` write and read
 it. The bundled example with one tablet is `fixtures/room.world`.
+
+## Editing samples
 
 **Add sample** opens the same catalog that `listSampleComponents()` returns.
 The chooser uses the same authoring operation as
@@ -192,6 +198,8 @@ Use `listBoardSamples(layout)` and `readBoardComponent(layout, id)` to
 inspect the inventory. Use `writeSamplePosition(layout, id, position)` to
 move an instance or `removeBoardSample(layout, id)` to remove it.
 
+## Inspecting and testing files
+
 From the repository root, inspect a saved Playground file without opening
 the browser:
 
@@ -212,10 +220,7 @@ writes the fixture again.
 The browser check exercises migration, programmatic edits, reload, .world
 export and import, and a live demo on the main Playground.
 
-```sh
-bun run --cwd packages/playground build
-bun run --cwd packages/playground scripts/check-world-review.ts
-```
+[Run the browser checks](world-runtime.md#check-the-browser-demos).
 
 ## Spatial desk
 
@@ -228,8 +233,11 @@ card, choose **Focus** if needed, then choose **Open** to use its native viewer.
 position. **Overview** fits both work areas again. Shift-click another card
 to add it to the selection, then use **Focus** to frame both.
 
-In the [public desk](https://animanta.github.io/ml-world/?desk), choose
-**Find work** and enter part of a title. Choose the result with the intended
+Reloading the sample desk in the same tab restores its selection and view when session storage is available. Navigation stays out of the exported World.
+
+For the phone viewing experiment, open the local Playground with `?desk&pose`. Press **Next pose** to step from the overview to Motion studies, lose tracking, recover on Scene studies and return to the overview. **Return to 2D** restores the starting view. The built-in sequence is simulated. Choose an AR trace JSON file to step through its recorded frames instead. The prototype keeps text upright and assumes a 60° horizontal field of view and one millimetre per desk pixel. It holds the last view while tracking is lost. A device comparison is still needed to judge whether this helps orientation.
+
+Choose **Find work** and enter part of a title. Choose the result with the intended
 coordinates to select and zoom to that placement. Use **Open** to enter its
 viewer. Unavailable works do not appear in search.
 

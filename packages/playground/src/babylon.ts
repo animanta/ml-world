@@ -175,6 +175,7 @@ export const startBabylon = async (options: {
   onMode?: (mode: "2d" | "3d") => void;
   start?: "2d" | "3d";
   tilt?: boolean;
+  preserveDrawingBuffer?: boolean;
   ar?: boolean;
   hands?: Partial<HandOptions>;
   head?: HTMLButtonElement;
@@ -183,7 +184,11 @@ export const startBabylon = async (options: {
   const engine = new Engine(
     canvas,
     true,
-    { alpha: !!options.ar, stencil: true, preserveDrawingBuffer: false },
+    {
+      alpha: !!options.ar,
+      stencil: true,
+      preserveDrawingBuffer: options.preserveDrawingBuffer ?? false,
+    },
     true,
   );
   engine.setHardwareScalingLevel(1 / Math.min(2, window.devicePixelRatio || 1));

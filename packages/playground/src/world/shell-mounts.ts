@@ -3,42 +3,42 @@
 // connection, with the viewer's own rights to it, and shown on its mount's
 // panel. An edit through a mount (dragging a card on a board) is saved in
 // that document; a card dragged off its board is placed by the room.
-import {
-  defineDocumentSchema,
-  DiagnosticError,
-  joinClient,
-  SequenceAllocator,
-} from "ml-collab-codec";
-import type { ChangeBuilder, ServerEvent, Table } from "ml-collab-codec";
-import { projectWorld, worldSchema } from "@canvas-ir/world-document";
-import type {
-  EditOutcome,
-  LiveChange,
-  LiveDocument,
-  LiveDocumentSource,
-} from "@canvas-ir/world-document";
-import { shellWorldDefinition } from "./shell-authoring";
+import type { LiveDocument, LiveDocumentSource } from "@canvas-ir/world-document";
+import { boards, providers } from "./shell-formats";
+import type { Provider } from "./shell-formats";
 import type { WorldConnection } from "./shell-authoring";
+import { ShellLiveWorld } from "./shell-live-world";
 
 /** Why Shell did not open, or stopped, a mounted document. */
 export type MountFailure = "missing" | "forbidden" | "unavailable" | "unsupported";
 
-/** What the room asks Shell for: a target it references, or none for Shell's picker. */
-export interface MountRequest {
-  readonly parentOrigin: string;
+interface MountFormat {
   readonly formatId: string;
   readonly schemaVersion: string;
-  readonly target?: string;
-  readonly onEvents: (events: unknown) => void;
-  readonly onClosed?: (reason: MountFailure) => void;
 }
 
-export type MountOutcome =
+export type MountReference = MountFormat & { readonly target: string };
+
+type Selection = MountReference | { failure: MountFailure };
+
+export type MountRequest = (
+  | MountReference
   | {
-      readonly status: "opened";
-      readonly target: string;
-      readonly connection: WorldConnection & { dispose(): void };
+      readonly formats: readonly MountFormat[];
+      readonly target?: never;
     }
+) & {
+  readonly parentOrigin: string;
+  readonly signal?: AbortSignal;
+  readonly onEvents: (events: unknown) => void;
+  readonly onClosed?: (reason: MountFailure) => void;
+};
+
+export type MountOutcome =
+  | (MountReference & {
+      readonly status: "opened";
+      readonly connection: WorldConnection & { dispose(): void };
+    })
   | { readonly status: MountFailure };
 
 /** Shell's `mountDocument`, from the editor SDK. */
@@ -47,115 +47,18 @@ export type MountWorld = (request: MountRequest) => Promise<MountOutcome>;
 /** Shell keeps at most this many documents mounted for one editor at a time. */
 const MOUNT_LIMIT = 4;
 
-const schema = defineDocumentSchema(shellWorldDefinition);
-
-function applied(events: unknown): boolean {
-  return (
-    Array.isArray(events) &&
-    (events as ServerEvent[]).some(
-      (event) => event.type === "receipt" && event.outcome === "applied",
-    )
+function selected(ref: MountReference, known?: MountReference) {
+  if (
+    known &&
+    (ref.target !== known.target ||
+      ref.formatId !== known.formatId ||
+      ref.schemaVersion !== known.schemaVersion)
+  ) {
+    return undefined;
+  }
+  return providers.find(
+    ({ pair }) => ref.formatId === pair.formatId && ref.schemaVersion === pair.schemaVersion,
   );
-}
-
-function failure(error: unknown): EditOutcome {
-  if (error instanceof DiagnosticError || error instanceof Error) {
-    return { ok: false, reason: error.message };
-  }
-  throw error;
-}
-
-/**
- * One World open live through Shell. An edit is applied at once and sent;
- * if Shell refuses it, the replica rolls it back and listeners hear why.
- */
-class ShellLiveWorld implements LiveDocument {
-  readonly format = worldSchema.id;
-
-  readonly formatVersion = worldSchema.version;
-
-  private readonly listeners = new Set<(change: LiveChange) => void>();
-
-  private readonly replica: ReturnType<typeof joinClient>;
-
-  constructor(private readonly connection: WorldConnection & { dispose(): void }) {
-    const { bootstrap } = connection;
-    this.replica = joinClient({
-      bootstrap: bootstrap.document,
-      actor: bootstrap.actor,
-      schema,
-      allocator: SequenceAllocator.ephemeral(bootstrap.replica),
-    });
-  }
-
-  get writable(): boolean {
-    return this.connection.bootstrap.writable;
-  }
-
-  table(): Table {
-    return this.replica.getSnapshot().table;
-  }
-
-  edit(write: (builder: ChangeBuilder) => void): EditOutcome {
-    if (!this.writable) {
-      return { ok: false, reason: "This document is read-only for you" };
-    }
-    try {
-      this.replica.transact((builder) => {
-        write(builder);
-        if (!projectWorld(builder.current()).ok) {
-          throw new Error("The edit would leave an invalid World");
-        }
-      });
-    } catch (error) {
-      return failure(error);
-    }
-    const request = this.replica.nextRequest();
-    this.tell({ from: "here" });
-    if (request) {
-      void this.connection.submit(request).then(
-        (events) => {
-          this.receive(events, "here");
-          if (!applied(events)) {
-            this.tell({ from: "here", refused: "Animanta did not save the change" });
-          }
-        },
-        () => {
-          this.tell({ from: "here", refused: "The change could not be sent" });
-        },
-      );
-    }
-    return { ok: true };
-  }
-
-  receive(events: unknown, from: LiveChange["from"] = "elsewhere"): void {
-    if (!Array.isArray(events)) {
-      return;
-    }
-    this.replica.receive(events as ServerEvent[]);
-    if (from === "elsewhere") {
-      this.tell({ from });
-    }
-  }
-
-  subscribe(listener: (change: LiveChange) => void): () => void {
-    const entry = (change: LiveChange) => {
-      listener(change);
-    };
-    this.listeners.add(entry);
-    return () => this.listeners.delete(entry);
-  }
-
-  dispose(): void {
-    this.listeners.clear();
-    this.connection.dispose();
-  }
-
-  private tell(change: LiveChange): void {
-    for (const listener of this.listeners) {
-      listener(change);
-    }
-  }
 }
 
 /** Holds what Shell sends while a World is still connecting, then passes everything on. */
@@ -192,12 +95,21 @@ const AS_SOURCE = {
 
 /**
  * The Worlds this room has mounted through Shell, by target. A target is
- * asked for once, in turn, since Shell opens one at a time.
+ * requested once. Shell orders the confirmations and owns their deadlines.
  */
 export class ShellDocuments implements LiveDocumentSource {
   private readonly opened = new Map<string, Opening>();
 
-  private queue: Promise<unknown> = Promise.resolve();
+  private readonly pending = new Map<AbortController, string | undefined>();
+
+  private targets = new Map<string, MountFormat>();
+
+  private disposed = false;
+
+  private get full() {
+    const live = [...this.opened.values()].filter((value) => value instanceof ShellLiveWorld);
+    return this.disposed || live.length + this.pending.size >= MOUNT_LIMIT;
+  }
 
   /** Runs when a World opens, closes or changes elsewhere. */
   changed: () => void = () => undefined;
@@ -215,69 +127,128 @@ export class ShellDocuments implements LiveDocumentSource {
     return found === undefined || found === "opening" ? "unavailable" : AS_SOURCE[found];
   }
 
-  /** Whether the target has been asked for (opened, opening, or refused). */
-  asked(target: string): boolean {
-    return this.opened.has(target);
-  }
-
-  /** Asks Shell for each target not yet asked for, as far as Shell's limit allows. */
-  request(targets: Iterable<string>): void {
-    for (const target of targets) {
-      if (this.opened.has(target)) {
-        continue;
+  /** Reconcile saved references. Removed targets release their own slots immediately. */
+  request(targets: Iterable<string | MountReference>): void {
+    const next = byTarget(targets);
+    for (const [target, pair] of this.targets) {
+      const replacement = next.get(target);
+      if (
+        replacement?.formatId !== pair.formatId ||
+        replacement.schemaVersion !== pair.schemaVersion
+      ) {
+        this.remove(target);
       }
-      if (this.opened.size >= MOUNT_LIMIT) {
-        this.opened.set(target, "unavailable");
-        continue;
+    }
+    this.targets = next;
+    for (const [target, pair] of next) {
+      if (this.full) {
+        break;
       }
-      this.opened.set(target, "opening");
-      this.queue = this.queue.then(() => this.connect(target));
+      if (!this.opened.has(target)) {
+        this.opened.set(target, "opening");
+        void this.connect({ ...pair, target });
+      }
     }
   }
 
-  /** Lets the viewer choose a World in Shell's picker; resolves with its target, or why not. */
-  choose(): Promise<{ target: string } | { failure: MountFailure }> {
-    if (this.opened.size >= MOUNT_LIMIT) {
+  releaseUnused(target: string) {
+    if (!this.targets.has(target)) {
+      this.remove(target);
+    }
+  }
+
+  private remove(target: string) {
+    for (const [controller, key] of this.pending) {
+      if (key === target) {
+        this.pending.delete(controller);
+        controller.abort();
+      }
+    }
+    const found = this.opened.get(target);
+    if (found instanceof ShellLiveWorld) {
+      found.dispose();
+    }
+    this.opened.delete(target);
+  }
+
+  choose(): Promise<Selection> {
+    if (this.full) {
       return Promise.resolve({ failure: "unavailable" });
     }
-    const chosen = this.queue.then(() => this.connect());
-    this.queue = chosen;
-    return chosen;
+    return this.connect();
   }
 
-  dispose(): void {
-    for (const found of this.opened.values()) {
-      if (found instanceof ShellLiveWorld) {
-        found.dispose();
-      }
+  dispose() {
+    this.disposed = true;
+    for (const controller of this.pending.keys()) {
+      controller.abort();
     }
-    this.opened.clear();
+    this.pending.clear();
+    for (const key of this.opened.keys()) {
+      this.remove(key);
+    }
   }
 
-  private async connect(target?: string): Promise<{ target: string } | { failure: MountFailure }> {
+  private async connect(known?: MountReference): Promise<Selection> {
+    const target = known?.target;
+    const controller = new AbortController();
+    this.pending.set(controller, target);
     const inbox = new Inbox();
+    const session: { world?: ShellLiveWorld | undefined; key?: string } = {};
     const outcome = await this.mount({
       parentOrigin: this.parentOrigin,
-      formatId: shellWorldDefinition.id,
-      schemaVersion: shellWorldDefinition.version,
-      ...(target === undefined ? {} : { target }),
+      ...(known ?? { formats: providers.map(({ pair }) => pair) }),
+      signal: controller.signal,
       onEvents: (events) => {
         inbox.take(events);
       },
       onClosed: (reason) => {
-        if (outcome.status === "opened") {
-          this.close(outcome.target, reason);
+        if (session.key && session.world && this.opened.get(session.key) === session.world) {
+          this.close(session.key, reason);
         }
       },
-    });
-    if (outcome.status !== "opened") {
-      if (target !== undefined) {
-        this.opened.set(target, outcome.status);
-        this.changed();
+    }).catch(() => ({ status: "unavailable" as const }));
+    this.pending.delete(controller);
+    if (controller.signal.aborted) {
+      if (outcome.status === "opened") {
+        outcome.connection.dispose();
       }
-      return { failure: outcome.status };
+      return { failure: "unavailable" };
     }
-    const world = new ShellLiveWorld(outcome.connection);
+    if (outcome.status !== "opened") {
+      return this.refuse(target, outcome.status);
+    }
+    const { formatId, schemaVersion } = outcome;
+    const provider = selected(outcome, known);
+    if (!provider) {
+      outcome.connection.dispose();
+      return this.refuse(target, "unsupported");
+    }
+    session.key = outcome.target;
+    session.world = this.accept(outcome, inbox, provider);
+    this.changed();
+    return { target: outcome.target, formatId, schemaVersion };
+  }
+
+  private refuse(target: string | undefined, failure: MountFailure) {
+    if (target !== undefined && this.opened.get(target) === "opening") {
+      this.opened.set(target, failure);
+    }
+    this.changed();
+    return { failure };
+  }
+
+  private accept(
+    outcome: Extract<MountOutcome, { status: "opened" }>,
+    inbox: Inbox,
+    provider: Provider,
+  ) {
+    const current = this.opened.get(outcome.target);
+    if (current instanceof ShellLiveWorld) {
+      outcome.connection.dispose();
+      return undefined;
+    }
+    const world = new ShellLiveWorld(outcome.connection, provider);
     inbox.deliverTo((events) => {
       world.receive(events);
     });
@@ -287,8 +258,7 @@ export class ShellDocuments implements LiveDocumentSource {
       }
     });
     this.opened.set(outcome.target, world);
-    this.changed();
-    return { target: outcome.target };
+    return world;
   }
 
   private close(target: string, reason: MountFailure): void {
@@ -299,4 +269,14 @@ export class ShellDocuments implements LiveDocumentSource {
     this.opened.set(target, reason);
     this.changed();
   }
+}
+
+function byTarget(targets: Iterable<string | MountReference>) {
+  const next = new Map<string, MountFormat>();
+  for (const entry of targets) {
+    const { target, formatId, schemaVersion } =
+      typeof entry === "string" ? { target: entry, ...boards.pair } : entry;
+    next.set(target, { formatId, schemaVersion });
+  }
+  return next;
 }

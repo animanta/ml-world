@@ -44,6 +44,7 @@ export function viewBoardIn3d(toggle: HTMLButtonElement): void {
     fly,
     start: "2d",
     tilt: true,
+    preserveDrawingBuffer: true,
     onEvent: (text) => {
       event.textContent = text;
     },

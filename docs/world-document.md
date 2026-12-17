@@ -10,131 +10,99 @@ package. See the [product design](design.md) for the workflows this format suppo
 ## Build the isolated Animanta editor
 
 Use the repository's pinned Bun and Codec, with the target Shell checkout
-prepared using its frozen dependencies. Run this from the Canvas IR root.
+prepared using its frozen dependencies. Run this from the `ml-world` root.
 
 ```sh
 bun packages/playground/scripts/build-shell-world.ts "$shell_checkout" \
   1.0.0 https://animanta.com /absolute/path/world-1.0.0
 ```
 
-Build the second release with version `1.0.1` and a separate output directory.
-Supply `release.json` and each exact asset listed in its manifest to Shell.
-The editor saves every change through the Shell document authority.
+Build a second version in a separate directory. Supply each `release.json` and its
+manifest assets to Shell. The builder imports the shared editor SDK from the supplied
+Shell checkout. Use a revision that exports Contents, document search, entry names,
+Materials, file downloads and document mounts.
 
-A 2D World, and a new World (Animanta creates one holding a single placeholder
-table), opens as the Playground itself: the same board, cards, samples and
-gestures as the Playground page. The board reads the document as its saved
-World (the `canvas-ir.board@2` profile) and, on every change, writes back only
-what changed, matched by element ID, so the document keeps its own root ID and
-anything outside the profile.
+`editor.js` connects to Shell and loads `app.js`, which starts the board or room.
+The isolated frame cannot fetch external data. Maps, books and Havok WebAssembly
+ship as gzipped, Z85-encoded scripts under `data/`, loaded on demand in parts up to
+4 MiB each. Shell allows up to 64 MiB across 64 assets. Check the target host before publishing.
+Play, Breakable and Rules require `'wasm-unsafe-eval'` in the frame's `script-src`.
+If unavailable, Play reports the limitation.
 
-A World Animanta has just created also shows a **3D room** link beside the
-board's other links, until the board is first touched. It turns the World into
-a small lit room (a floor, two walls, a table with a ball, a crate, a column
-and two lights) with a start view looking in, replacing what the board saved,
-and opens the room in place of the board. From then on the World opens as that
-room.
+### Board and room
 
-The board's Rules, Breakable and Lighting links and its **Play Pelican Ride**
-card open those pages. The host closes an editor whose frame loads another
-page, and its frame may not embed one, so the page takes the board's place in
-the same frame, and **Back to the board** (or the page's own link back to the
-Playground) brings the board back as it was; other links on those pages do
-nothing there. Rules keeps the mode it opened with. The Spatial desk, Drawings
-in 3D and the board in 3D open by loading other pages, so they are left out,
-as are the links to the World editor page.
+New and 2D Worlds open on the Playground board. Each edit updates changed elements
+by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
+**View in 3D** tilts the board into a room. **Look from above** returns to the board.
 
-The release loads in two scripts: `editor.js` connects to the host, then loads
-`app.js`, which holds the board, the room and the pages above so they share
-their code; each part runs only when opened, a 3D World starting the room and
-any other World the board. The editor's frame may not
-fetch, so the data the Playground fetches (the world map, the books, Havok's
-WebAssembly) ships as release data: gzipped, encoded as Z85 text in script
-assets under `data/`, split so no asset passes 4 MiB, and served to the
-Playground's own `fetch` only when a demo asks for it. The build sets no size
-limit of its own; a host may refuse a release over its limit (Animanta takes
-16 MiB and 64 assets today).
+Rules, Breakable, Lighting and Play Pelican Ride replace the board in the same frame.
+**Back to the board** restores it. Rules remembers its initial mode. Shell closes
+frames on page navigation and disallows nested frames, so links to separate pages
+like Spatial desk, Drawings in 3D and the standalone World editor are omitted.
 
-A 3D World with room components (`canvas-ir.mesh`, `canvas-ir.light`,
-`canvas-ir.surface`) fills the frame, with Walk and Play over it. Walk goes into
-the room at eye height (1.6 m): arrow keys or WASD move, dragging looks around,
-and the walker stands on the view's floor and bumps into pieces. It uses
-Babylon's own collisions, so it needs no WebAssembly, and readers can walk too.
-A writer can choose **Start here** while walking to save where people start:
-the World's default camera at the walker's eye, targeting the piece most nearly
-ahead. The room opens from that camera. Play runs the room under Havok physics:
-pieces with a `canvas-ir.body` child fall onto the view's floor and onto each
-other, and a click pushes a piece. Nothing is saved while the room plays. The
-host must allow editors to run WebAssembly (`'wasm-unsafe-eval'` in the editor
-frame's `script-src`); where it does not, Play says so. Breakable and Rules
-need it too.
+Before touching a new board, a writer can choose **3D room** to replace the initial
+table with a furnished room and starting camera. It reopens as a room.
 
-Shell owns import, sharing, revision history and renderer
-selection.
+- **Walk** at eye height (1.6 m) with arrows or WASD and drag to look.
+  Babylon handles floor and obstacle collisions without WebAssembly. Readers can walk.
+  Writers can save **Start here** to aim the default camera at the piece most directly ahead.
+- **Play** simulates bodies with Havok. Click to push a piece. **Stop** restores the authored scene.
+- **Add board** places another World in the room. See [mounts](mounts.md).
+
+### Shell tools in the SDK build
+
+These changes still need verification on Animanta. Use **Contents** or **Search**
+to jump to board items, room objects, mounted boards, views and cameras.
+Search also finds drawn text. Return to the flat board or stop Walk or Play before jumping.
+
+Open **World** to see the Materials name and rename it where permitted.
+Writers can choose **Preview texture** or drop a PNG, JPEG or WebP from Materials
+on desktop. Select a room mesh first to see the image on it. **Clear preview**
+restores its material. Selection grants temporary access and saves no reference.
+
+**Capture PNG** prepares the current canvas, excluding HTML controls and overlays.
+Readers can export too. Choose **Download PNG** and confirm in Shell.
+Shell manages access, sharing, history, import and renderer selection.
 
 ## Edit a local world in the Playground
 
-Open the [World editor](https://animanta.github.io/ml-world/world/) or try
-the scripted [World document demo](https://animanta.github.io/ml-world/world-demos/document.html).
-The other scenarios are on the [World demos index](https://animanta.github.io/ml-world/world-demos/).
+Open the [World editor](https://animanta.github.io/ml-world/world/) or [run locally](../README.md#development)
+at `/world`. See the [scripted demo](https://animanta.github.io/ml-world/world-demos/document.html)
+and [other examples](https://animanta.github.io/ml-world/world-demos/).
 
-```sh
-bun run bootstrap:codec
-bun install --frozen-lockfile
-bun run --cwd packages/playground dev
-```
+1. Choose **Interview template** or **Open .world** for any supported tagged version.
+   Select an entity in the preview or by ID. Enter coordinates in World units relative
+   to the origin shown in the inspector for nested entities and choose **Apply position**.
+2. In **Virtual view**, choose an occurrence and its **Camera**. **World default**
+   clears the override if a default exists. **Overview** fits supported geometry
+   even without authored views. **Undo** reverts the last position or camera edit.
+3. **Save .world** downloads reopenable tagged source. Invalid files show a diagnostic
+   and leave the scene intact. Before replacing unsaved edits, **Save and open**
+   downloads them, **Discard changes** switches immediately and **Cancel** retains
+   edits and undo history.
 
-Open **World editor** from the Playground, or go directly to `/world`.
-Choose **Interview template** or **Open .world** for a local tagged file of
-either schema version. Click an entity in the preview or select its ID in the
-inspector. Enter local coordinates in the world's units and choose **Apply
-position**. For a nested entity, the
-inspector names its coordinate origin.
+Pixel Worlds use a fixed orthographic XY frame centered on the target. Native drawings
+render from operations. Other entities appear as movable ID markers. Files from
+**Save Playground .world** reopen on the [board](playground-world.md).
+3D previews use authored camera positions and targets with simple `person`, `table`,
+`movable`, `destination` and `obstacle` geometry. The last three support
+[World actions](world-runtime.md#tick-indexed-world-actions).
 
-In **Virtual view**, select an occurrence, then set its **Camera**. **World
-default** clears the override when the document defines a default. **Overview**
-fits the supported geometry and works for documents without authored views.
-**Undo** reverts the last applied position or camera assignment. **Save .world**
-downloads tagged source that you can reopen to continue editing. If a file
-fails validation, the editor shows the diagnostic and keeps the current scene.
-When a valid file or the interview template would replace unsaved edits,
-**Save and open** downloads the current world before switching. **Discard
-changes** switches immediately. **Cancel** keeps both the edits and undo history.
-
-A world in pixels, such as a Playground board saved with **Save Playground
-.world**, gets a 2D preview: native drawings are drawn from their operations
-and every other entity is a labeled marker at its position, so any of them can
-be moved by ID. The board opens the result again (see
-[Playground world](playground-world.md)). Other worlds use the 3D preview,
-which renders `person`, `table`, `movable`, `destination`, and `obstacle`
-with simple geometry. The last three kinds are also supported in the
-[World actions demo](https://animanta.github.io/ml-world/world-demos/play.html).
-3D views use
-authored camera positions and targets. 2D views use a fixed orthographic frame
-centered on the target in the XY plane. Other component kinds, parameters,
-external resource references and elements with undeclared tags stay in the
-file. The editor reports them without running component behavior or loading
-assets. All file operations are local.
-
-Run the browser regression with
-`bun run --cwd packages/playground scripts/check-world.ts` after installing the
-repository's Playwright Chromium.
-
-Share live, with a room name, edits the open World together with whoever joins the same room: see
-[Editing a World together](rooms.md#editing-a-world-together).
+File operations are local. The editor reports and preserves unknown kinds, parameters,
+references and undeclared tags without running behaviors or fetching assets.
+For collaboration, use [Share live](rooms.md#editing-a-world-together).
+Test with `bun run --cwd packages/playground scripts/check-world.ts` after installing Playwright Chromium.
 
 ## Run the interview example
 
-From the workspace root, with Bun and Git installed:
+After [workspace setup](../README.md#development), run these commands from the repository root.
 
 ```sh
-bun run bootstrap:codec
-bun install --frozen-lockfile
 bun run packages/world-document/example/interview.ts
 bun test packages/world-document
 ```
 
-The bootstrap builds the pinned Codec checkout. The [interview fixture](../packages/world-document/fixtures/interview.world)
+The [interview fixture](../packages/world-document/fixtures/interview.world)
 defines a table, two people, two cameras, and two shot occurrences that share the
 world. Its asset URIs illustrate external references. The example opens the tagged source, saves JSON, reopens it, moves the
 table, changes the reverse-shot camera, then undoes both edits.

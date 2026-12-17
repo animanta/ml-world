@@ -57,3 +57,23 @@ test("elements that are gone are removed and new ones are added", () => {
   const { table } = synced(opened(BOARD), next);
   expect(content(table)).toEqual(content(next));
 });
+
+const MOUNT =
+  '<component id="pin" name="canvas-ir.world-mount" declaration="1.1.0" />' +
+  '<document id="ref" format="canvas-ir.world" target="child" />' +
+  '<entity id="panel" component="pin" kind="board" document="ref" position.x="10" position.y="20">' +
+  '<entity id="panel~item" kind="placement" position.x="40" position.y="10"><script type="application/json">{"parameters":{"item":"item"}}</script></entity></entity>';
+
+test("queued desk saves preserve live mounts and placements without resurrecting removed mounts", () => {
+  const live = opened(BOARD.replace("</world>", MOUNT + "</world>"));
+  const plain = opened(BOARD);
+  const builder = new ChangeBuilder(live, { replica: "desk", seq: 1 });
+  const moved = BOARD.replace('position.x="3"', 'position.x="55"');
+  syncWorld(builder, opened(moved), { keepMounts: true });
+  expect(content(applyWorldChanges(live, builder.changes))).toEqual(
+    content(opened(moved.replace("</world>", MOUNT + "</world>"))),
+  );
+  const after = new ChangeBuilder(plain, { replica: "desk", seq: 2 });
+  syncWorld(after, live, { keepMounts: true });
+  expect(after.changes).toHaveLength(0);
+});

@@ -99,6 +99,8 @@ import { supportsSampleText } from "./world/sample-instance";
 import { element } from "./world/controls";
 import { recordSvgSample } from "./svg-sample";
 import { BoardWorks } from "./world/board-works";
+import { deskReplay } from "./world/desk-replay";
+import { resumeDesk } from "./world/desk-session";
 import { bindDeskFind } from "./world/desk-find";
 import { bindWorkPicker } from "./world/desk-work-picker";
 import { resolveFixtureWork, spatialDesk } from "./world/spatial-desk";
@@ -155,7 +157,7 @@ const cards = new CardLayer(cardCanvas, stage, {
 
 // The board (the toolkit's): picking, outlines, dragging with snapping, the lasso, the tools, connectors, the cards'
 // pointers, pinch and wheel zoom, and the frame loop. What is on it, and what a change means, is this page's.
-const board: Board = new Board({
+export const board: Board = new Board({
   stage,
   canvas,
   overlay,
@@ -1212,7 +1214,7 @@ function rememberWidgetPositions(): void {
 }
 
 /** Notes the board as it is now, and keeps it. */
-function remember(): void {
+export function remember(): void {
   if (!remembering) {
     return;
   }
@@ -1945,7 +1947,9 @@ theme.subscribe(() => {
 });
 
 remembering = true;
-remember();
+if (!hostedPages) {
+  remember();
+}
 Object.defineProperty(window, "playgroundWorld", {
   value: Object.assign(drawings, {
     readComponent: (id: string) => readBoardComponent(layout, id),
@@ -1993,3 +1997,9 @@ const kept = ((): Matrix2D | null => {
 })();
 
 setView(kept ?? board.home());
+
+if (deskFixture && new URLSearchParams(location.search).has("pose")) {
+  deskReplay(board);
+} else if (deskFixture) {
+  resumeDesk(board);
+}

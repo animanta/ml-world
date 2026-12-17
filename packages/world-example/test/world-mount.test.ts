@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   ElementRegistry,
   mountsOf,
+  mountClip,
   moveItem,
   openWorldSource,
   placedNodes,
@@ -223,4 +224,27 @@ test("fitWorldMount centres a board's items on the mount and sizes unsized items
   expect(fitted.y).toBe(700);
   expect(fitted.width).toBe(2400);
   expect(fitted.scale).toBeCloseTo(1.6 / 2400);
+});
+
+test("a timeline clip keeps its chosen board snapshot and refuses inaccessible sources", () => {
+  const { table, worlds } = setup();
+  const mount = mountsIn(table).get("table-board");
+  if (!mount) {
+    throw new Error("Missing board");
+  }
+  const registry = new ElementRegistry();
+  registry.install(worldMountElement);
+  const range = { fps: 24, count: 3, start: 2 };
+  const host = { registry, source: worlds, group: "shot" };
+  const clip = mountClip(mount, host, range);
+  expect(clip.duration).toBe(3 / 24);
+  expect(clip.frame(0).ops.length).toBeGreaterThan(0);
+  expect(clip.frame(0.03)).toBe(clip.frame(0));
+  worlds.add("board", opened('<world id="board" version="3" space="2d" />'));
+  expect(mountClip(mount, host, range).frame(0).ops).toHaveLength(0);
+  expect(clip.frame(2 / 24).ops.length).toBeGreaterThan(0);
+  expect(() => mountClip(mount, { ...host, source: { open: () => "forbidden" } }, range)).toThrow(
+    "forbidden",
+  );
+  expect(() => mountClip(mount, host, { fps: 0, count: 2 })).toThrow(RangeError);
 });

@@ -5,6 +5,11 @@ clocks, fixed-step providers and scheduled events. The observation API can
 capture and query a Canvas IR Scene at an established state. The examples use
 these APIs together with Codec-backed world documents.
 
+The [original project index](https://github.com/animanta/ml-world/issues/8) links the work on
+[document schema and Codec](https://github.com/animanta/ml-world/issues/4),
+[clocks and simulation](https://github.com/animanta/ml-world/issues/5) and
+[observation and source identity](https://github.com/animanta/ml-world/issues/6).
+
 ## Open the browser demos
 
 [World demos](https://animanta.github.io/ml-world/world-demos/) includes
@@ -15,40 +20,38 @@ these APIs together with Codec-backed world documents.
 [World actions](https://animanta.github.io/ml-world/world-demos/play.html),
 and the [World editor](https://animanta.github.io/ml-world/world/).
 
-After building the Playground, run
-`bun run --cwd packages/playground scripts/check-world-review.ts` to test the
-production files under `/canvas-ir/` locally. Pass an HTTPS base URL to run the
-same browser checks against a deployment.
+### Check the browser demos
+
+```sh
+bun run --cwd packages/playground build
+bun run --cwd packages/playground scripts/check-world-review.ts
+```
+
+The script serves production files locally under `/canvas-ir/`. Pass an HTTPS base URL
+as an argument to check a deployment instead.
 
 ## Run the examples
 
-From the repository root, with Bun and the workspace dependencies installed:
+After [workspace setup](../README.md#development), run these commands from the repository root.
 
 ```sh
-bun run bootstrap:codec
-bun install --frozen-lockfile
 bun run packages/runtime/example/physics.ts
 bun run packages/observation/example/scene.ts
 bun run packages/world-example/example/run.ts /tmp/canvas-ir-world-demo
 bun test packages/runtime packages/observation packages/world-document packages/world-example
 ```
 
-The last example prints observation metadata and writes SVGs to the supplied
-directory. The interview uses the authoring fixture with a front-elevation
-projection and simple shapes. The two shots reuse the scene at overlapping
-source times. They have individual camera crops and another crop for temporary
-inspection.
+The last example prints observation metadata and writes SVGs. Two overlapping shots
+share the front-elevation [interview scene](world-document.md#run-the-interview-example)
+with separate camera crops and a temporary inspection crop. Cinema uses a Planck visitor
+and procedural color reel as sampled media.
 
-The shot ranges live in a host document,
 [`interview.sequence`](../packages/world-example/fixtures/interview.sequence)
-(schema `canvas-ir.sequence` version 1). It names the World it cuts by
-document ID, and each `shot` places one of the World's views (an occurrence)
-with a parent start, source start, duration and optional rate. The World does
-not reference the sequence. Opening it against a World reports a different
-World, a missing view, or a view placed twice. A reprise is a second view in
-the World. The sequence reopens from its JSON or tagged source with the same
-shot and occurrence IDs, and captures keep their authored sources. The cinema uses a Planck-driven visitor and a procedural color reel
-as the sampled media provider.
+(`canvas-ir.sequence` v1) references the World by ID in one direction only.
+Each `shot` places a World view with parent start, source start, duration and optional
+rate. A different World, missing view or duplicate placement produces a diagnostic.
+Create a second view for a reprise. JSON and tagged round trips preserve shot and
+occurrence IDs. Captures retain authored sources.
 
 ### Interview cameras in 3D
 
@@ -75,67 +78,46 @@ reading in the result. Other source instants require historical state.
 
 ### Tick-indexed world actions
 
-The [World actions demo](https://animanta.github.io/ml-world/world-demos/play.html)
-loads a Codec fixture with a token, a destination and a static obstacle. A
-browser button and a programmatic host both submit a typed `move-to` command
-with a correlation ID and the same stable authored IDs. `ActionSession` in
-`@canvas-ir/runtime/actions` queues commands for a positive future tick.
-Submissions outside that range reject immediately. At the start of each tick,
-host rules decide queued commands in submission order before stepping the
-backend. The outcome records whether the intent was accepted, while the
-terminal event records completion, replacement by a newer move, or a stop
-after 30 ticks without measurable progress. The host sets that policy. Moves
-complete within 1 mm of the target. Each play session has its own execution
-and clock identity, even when they use the same authored document.
+In [World actions](https://animanta.github.io/ml-world/world-demos/play.html), try the bundled
+board or edit a 3D `.world` with a `movable`, `destination` and optional `obstacle`.
+Move the obstacle, save, then choose **Open play board**. Both selectors use authored IDs.
 
-Action payloads are captured as JSON values at submission. They support
-finite numbers, acyclic records, and dense arrays without extra properties.
-Unsupported payloads reject as `invalid-intent`. The snapshot follows JSON
-semantics, so negative zero becomes zero and repeated references become
-independent values. The rule and the callers reading outcomes receive
-independent copies, and the tick rate is fixed when the session is created.
-If a rule disposes its own session, its returned decision is still recorded.
-Later commands are discarded and the backend does not step for that tick.
+**Phone input.** Open the [tabletop check](https://animanta.github.io/ml-world/world-demos/play.html?tabletop)
+with either board. Print the DICT_4X4_50 sheet, fix anchors 0–3 clockwise from the rectangle's
+top left and attach marker 10 to the piece. Choose **Object** for 10 and **Destination**
+for the goal. Start the rear camera and slide the piece into the outlined right-center goal.
 
-The prototype binds each entity that has a `body` to a Babylon/Havok body by
-authored ID (see [bodies](world-document.md#bodies)). Files without bodies keep
-the physics their kind implied before: `movable` is a box of mass 1 and
-`obstacle` a static box. Its host rules reject non-movable sources and non-destination
-targets. The engine interface lives in the adapter. Codec is used to load the
-initial document, while actions, outcomes and body transforms live in one
-disposable session. The observation provider draws detached top-down views
-and reports the same authored IDs. Switching the crop leaves the session
-clock and physics state intact.
+- **Confirm marked move** requires a fresh in-goal detection after selection or board changes.
+  Losing the piece hides its marker and disables confirmation. Losing calibration or
+  250 ms without a frame clears all marks and disables confirmation.
+- Reacquisition restores eligible proposals. After confirmation, observe the piece outside
+  the goal before reentry can trigger another move.
 
-For an author-to-play round trip, use a 3D `.world` containing `movable`,
-`destination`, and optional `obstacle` entities. Move an obstacle in the
-World editor and save the file, then use **Open play board** in World actions.
-The object and destination lists use IDs from the imported board.
+**Command semantics.** Phone, desktop and programmatic hosts submit `move-to` with correlation
+and authored IDs. `ActionSession` (`@canvas-ir/runtime/actions`) fixes tick rate at creation
+and queues commands only for future ticks. Submission immediately rejects any tick that
+isn’t a positive safe integer (`invalid-tick`) or has already been reached (`past-tick`).
 
-Open the [phone tabletop check](https://animanta.github.io/ml-world/world-demos/play.html?tabletop)
-for a second input path with the bundled board or a supported imported
-`.world`. Choose **Object** for marker 10 and **Destination** for the goal
-zone. Changing the selection or replacing the board requires a new camera
-frame before confirmation. Print the DICT_4X4_50 marker
-sheet and arrange anchors 0, 1, 2, and 3 clockwise from the top-left corner
-of a rectangle. Keep them fixed and attach marker 10 to the movable piece.
-Start the rear camera and slide the piece to the right-center goal zone.
-The four anchors calibrate the goal outline and piece marker drawn on the
-video. A fresh detection inside that outline enables **Confirm marked move**,
-which submits the same `move-to` as the desktop button. Losing calibration
-or going 250 ms without a current frame clears the marks and disables
-confirmation. Losing only the piece hides its marker and disables confirmation.
-Reacquisition
-can restore an unconfirmed proposal. After confirmation, the piece must
-be observed outside the goal before returning to submit another move.
+1. Submission snapshots JSON values, including null, booleans, strings, finite numbers,
+   acyclic records and dense arrays without extra properties. Other inputs return
+   `invalid-intent`. Negative zero becomes zero and repeated references become independent
+   values. Rules and callers reading outcomes each receive a separate copy.
+2. At tick start, decide commands in submission order before stepping. If a rule disposes
+   the session, record its decision, discard later commands and skip the backend step.
+3. The demo accepts only movable-to-destination requests. Outcomes report acceptance.
+   Terminal events report arrival within 1 mm, replacement by a newer move or a stop
+   after 30 ticks without beating the best distance by more than 1 mm. The host sets
+   these policies.
 
-The headless comparison replays the same tick-indexed commands into fresh
-instances with the same initial document and Havok build. Advancing one tick
-at a time yields the same ordered decisions and reported state as advancing
-the whole interval. This checks independence from advance boundaries for the
-fixture. It makes no guarantee about different backends or Havok versions,
-cross-device floating-point equality, timed input capture, or replay without
-the original command trace.
+Codec loads initial state. The Babylon/Havok adapter binds [bodies](world-document.md#bodies)
+by ID. Legacy defaults are a mass-1 movable box and static obstacle box. Each disposable
+session owns execution, clock, commands, outcomes and transforms. Detached top-down
+observations retain IDs and leave time and physics unchanged across crops.
+
+**Replay check.** With identical document, Havok build and command trace, single ticks
+and whole-interval advances yield matching ordered decisions and state for this fixture.
+This excludes cross-backend, cross-version or cross-device equivalence, timed input capture
+and replay without the trace.
 
 ```sh
 bun test packages/world-example/test/play.test.ts
@@ -143,44 +125,28 @@ bun test packages/world-example/test/play.test.ts
 
 ### World clocks and events
 
-- Use seconds for clock values, intervals and provider steps. Each execution
-  has a caller-supplied instance ID, a root clock starting at zero and its own
-  providers. Register providers on an instance when the host has finished
-  initializing them.
-- `advanceTo(t)` executes all fixed steps and events through the inclusive
-  endpoint `t`. The next step time is registration time plus the tick index
-  divided by the provider frequency. Callers can advance at render time or
-  advance headlessly to the same absolute endpoint. Comparisons use ordinary
-  JavaScript numbers. Use a common calculated timestamp when an event must
-  coincide exactly with a particular tick.
-- At a shared timestamp, simulation steps run in registration order before
-  events. Events at that timestamp run in insertion order. A callback can
-  enqueue more work at the current time, behind events already queued for that
-  time. A request earlier than the current time returns the current clock and
-  a late status. The host decides how to reconcile late input.
-- Cancel a queued event with its handle. Disposal clears pending events and
-  releases registered providers. Failure in a step or event stops the instance
-  because its providers may have advanced partially. To bound recursive
-  scheduling, attempting to deliver more than 10,000 events at the same root
-  timestamp stops the instance with `Event delivery limit exceeded`. The count
-  carries across advance calls and resets when the root clock moves forward.
-  Cleanup is still available after either failure.
-- `advanceRealtime(elapsed, limit)` advances at most the supplied limit,
-  defaulting to 0.1 seconds, and returns the discarded wall time. For offline
-  playback use `advanceTo`, which processes every step through the target.
-- A child clock uses an anchored rate relative to its parent. Pause freezes its
-  current reading, seek moves its anchor, and resume continues from the new
-  reading. Running descendants follow their parents. Scheduling and fixed
-  steps use the root clock. Sample providers can use any clock, report pending
-  with a reason, and sample explicitly requested times without changing clocks
-  or delivering events. Sample functions must be side-effect free.
-- A placement has a half-open parent range and a source start and rate.
-  `sourceTime` maps a parent instant to a source instant before sampling.
-  A repeated placement can map to the same source instant and will yield the
-  same sample from a deterministic provider. Rewind of a live simulation is
-  unsupported. Reset by creating a new instance. Replaying a previous run
-  requires matching initial state or a checkpoint, inputs, and compatible
-  provider and resource versions.
+Each execution has a caller-supplied ID, root clock starting at zero and its own providers.
+Register initialized providers on the instance. All times and intervals use seconds.
+
+- **Advance.** `advanceTo(t)` processes every step and event through `t` inclusive, rendered
+  or headless. Step time = registration time + tick index / frequency. Use the same
+  computed JavaScript number for exact ties. `advanceRealtime(elapsed, limit)` caps
+  progress (default 0.1 s) and returns discarded wall time.
+- **Order.** At equal root time, run steps in registration order, then events in insertion
+  order, including callbacks appended during delivery. Earlier requests return current
+  time and late status for host reconciliation. Cancel events by handle.
+- **Failure.** A step or event error stops the instance because providers may have partially
+  advanced. Over 10,000 events at one timestamp stops it with `Event delivery limit exceeded`.
+  Count across calls until root time advances. Disposal clears events and releases providers
+  even after failure.
+- **Clocks.** Child rates anchor to parents. Pause holds local time, seek moves the anchor,
+  resume continues there. Running descendants follow. Root time controls scheduling and
+  fixed steps. Pure sample providers may use any clock, report pending with a reason or
+  sample explicit times without advancing clocks or delivering events.
+- **Placement.** `sourceTime` maps a half-open parent range using source start and rate.
+  Deterministic providers repeat samples at identical source instants. Live simulations
+  cannot rewind. Reset with a new instance. Replay requires matching initial state or
+  checkpoint, inputs and compatible provider and resource versions.
 
 ### Design decisions
 
@@ -194,7 +160,7 @@ Animations. Harmonica's `PracticeTransport` anchors wall time to musical beat
 position and converts elapsed milliseconds using its tempo. Its playback engine
 also schedules against a separate audio clock. The runtime supplies local
 seconds, while each music provider owns the beat, tempo and audio clock mapping.
-[Web Animations timing model](https://www.w3.org/TR/web-animations-1/#timing-model) · [Harmonica transport](https://github.com/alexandr-panchenko/harmonica/blob/8ef45d73f3a113a70092153f1a659abc6f50f5dd/src/practice/PracticeTransport.ts#L48-L119) · [Harmonica audio playback](https://github.com/alexandr-panchenko/harmonica/blob/8ef45d73f3a113a70092153f1a659abc6f50f5dd/src/audio/PlaybackEngine.ts#L166-L221)
+[Web Animations timing model](https://www.w3.org/TR/web-animations-1/#timing-model) · [Harmony transport](https://github.com/animanta/ml-harmony/blob/8ef45d73f3a113a70092153f1a659abc6f50f5dd/src/practice/PracticeTransport.ts#L48-L119) · [Harmony audio playback](https://github.com/animanta/ml-harmony/blob/8ef45d73f3a113a70092153f1a659abc6f50f5dd/src/audio/PlaybackEngine.ts#L166-L221)
 
 Godot separates physics ticks from rendered frames. This API uses the same
 separation and leaves interpolation to the renderer. Canvas IR's `Player.seek`

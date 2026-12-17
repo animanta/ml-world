@@ -52,6 +52,7 @@ export const BOARD_PAGE: PageSource = {
  * and places the way back to the board on experiment pages.
  */
 const RELEASE_RULES = [
+  ".world-tools{position:fixed;z-index:20;right:12px;bottom:12px;max-width:min(280px,85vw);max-height:70vh;overflow:auto;border-radius:12px;padding:10px;background:#fff;color:#182136;box-shadow:0 2px 12px #0003;font:14px system-ui}.world-tools summary{cursor:pointer;font-weight:600}.world-tools button,.world-tools input{max-width:100%;padding:7px;margin:4px 2px}.world-tools img{display:block;width:100%;max-height:35vh;object-fit:contain}.world-tools output{display:block}",
   // The spatial desk is another board, opened by loading the page again,
   // which closes an Animanta editor.
   '#to-world,.playground-links a[href="?desk"]{display:none!important}',

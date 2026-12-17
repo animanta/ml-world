@@ -1,7 +1,5 @@
-// The boards a 3D room shows in Animanta: every mount in the room World is
-// opened through Shell (ShellDocuments) and drawn by its element on the
-// mount's panel. A writer can add a board: Shell's picker chooses the World,
-// and the room saves a mount of it where the viewer is looking.
+// Live boards on a 2D desk or in a 3D room share document access and edit routing.
+// The host supplies the display layer and the size of a new panel.
 import {
   ElementRegistry,
   insertEntity,
@@ -9,7 +7,6 @@ import {
   moveItem,
   pinComponent,
   projectWorld,
-  worldSchema,
 } from "@canvas-ir/world-document";
 import type {
   Mount,
@@ -18,12 +15,15 @@ import type {
   WorldRotation,
   WorldSnapshot,
 } from "@canvas-ir/world-document";
-import { fitWorldMount, worldMountElement, worldMountV1 } from "@canvas-ir/world-example/mount";
+import { fitWorldMount } from "@canvas-ir/world-example/mount";
+import { boards, providers, providerFor } from "./shell-formats";
 import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
 import type { MountDrop, MountLayer, ShownMount } from "./mount-layer";
-import type { RoomView } from "./room-view";
+
 import type { ShellWorldAuthoring } from "./shell-authoring";
-import type { MountFailure, ShellDocuments } from "./shell-mounts";
+import type { MountFailure, MountReference, ShellDocuments } from "./shell-mounts";
+
+type Surface = Pick<MountLayer, "show" | "editable">;
 
 const PIN = "pin:world-mount";
 
@@ -32,10 +32,18 @@ const BOARD_METERS = 1.6;
 
 const REFUSALS: Record<MountFailure, string> = {
   missing: "There is no other World to put here yet.",
-  forbidden: "That World was not shared with this room.",
+  forbidden: "Access to that World was denied.",
   unsupported: "That World cannot be shown here.",
   unavailable: "Animanta could not open another board now (it shows up to four).",
 };
+
+function reference(mount: Mount) {
+  const provider = providerFor(mount.ref);
+  if (!provider || provider.element.declaration.name !== mount.element.name) {
+    return [];
+  }
+  return [{ target: mount.ref.target, ...provider.pair }];
+}
 
 function unused(world: WorldSnapshot, stem: string): string {
   let n = 1;
@@ -48,7 +56,8 @@ function unused(world: WorldSnapshot, stem: string): string {
 
 /** The room these mounts are in: its view, its World, and the documents Shell opens for it. */
 export interface RoomParts {
-  readonly view: RoomView;
+  readonly view: { width?: () => number; mounts(drop: (event: MountDrop) => void): Surface };
+  readonly prepare?: () => Promise<void>;
   readonly authoring: ShellWorldAuthoring;
   readonly documents: ShellDocuments;
 }
@@ -58,20 +67,30 @@ export class RoomMounts {
 
   private readonly mounted = new Map<string, MountResult>();
 
-  private readonly layer: MountLayer;
+  private readonly targets = new Map<string, string>();
+
+  private readonly layer: Surface;
+
+  private readonly width: () => number;
+
+  private readonly prepare: RoomParts["prepare"];
 
   private readonly authoring: ShellWorldAuthoring;
 
   private readonly documents: ShellDocuments;
 
   constructor(
-    { view, authoring, documents }: RoomParts,
+    { view, authoring, documents, prepare }: RoomParts,
     private readonly say: (message: string) => void,
     private readonly redraw: () => void,
   ) {
+    this.prepare = prepare;
+    this.width = view.width ?? (() => BOARD_METERS);
     this.authoring = authoring;
     this.documents = documents;
-    this.registry.install(worldMountElement);
+    for (const provider of providers) {
+      this.registry.install(provider.element);
+    }
     this.layer = view.mounts((drop) => {
       this.dropped(drop);
     });
@@ -81,16 +100,21 @@ export class RoomMounts {
   /** Opens what the room mounts and draws each mount: its board when open, else an empty panel. */
   show(world: WorldSnapshot): void {
     const mounts = mountsOf(world);
-    this.documents.request([...mounts.values()].map(({ ref }) => ref.target));
+    this.documents.request([...mounts.values()].flatMap(reference));
     this.release(mounts);
     const shown: ShownMount[] = [];
     for (const [id, mount] of mounts) {
+      if (!reference(mount).length) {
+        shown.push({ mount });
+        continue;
+      }
       let result = this.mounted.get(id);
       if (result?.state !== "mounted") {
         result = this.registry.mount(mount, this.documents, {
           mode: "edit",
           changed: this.redraw,
         });
+        this.targets.set(id, mount.ref.target);
         this.mounted.set(id, result);
       }
       shown.push(result.state === "mounted" ? { mount, element: result.element } : { mount });
@@ -98,24 +122,33 @@ export class RoomMounts {
     this.layer.show(shown);
   }
 
-  /** Parameters that show all of the chosen World on a board of BOARD_METERS. */
+  /** Parameters that show all of the chosen World on a board in host units. */
   private fit(target: string): JsonObject {
+    const longest = this.width();
     const opened = this.documents.open(target);
     const world = typeof opened === "string" ? undefined : projectWorld(opened.table());
     return world?.ok
-      ? fitWorldMount(world.value, BOARD_METERS)
-      : { width: 640, height: 400, scale: BOARD_METERS / 640 };
+      ? fitWorldMount(world.value, longest)
+      : { width: 640, height: 400, scale: longest / 640 };
   }
 
   /** Lets go of mounts gone from the room, or whose document closed (rights changed, or Shell disconnected). */
   private release(mounts: ReadonlyMap<string, Mount>): void {
     for (const [id, result] of this.mounted) {
       const mount = mounts.get(id);
-      const stale = !mount || typeof this.documents.open(mount.ref.target) === "string";
-      if (stale && result.state === "mounted") {
-        result.element.dispose();
-        this.mounted.delete(id);
+      const stale =
+        !mount ||
+        !reference(mount).length ||
+        this.targets.get(id) !== mount.ref.target ||
+        typeof this.documents.open(mount.ref.target) === "string";
+      if (!stale) {
+        continue;
       }
+      if (result.state === "mounted") {
+        result.element.dispose();
+      }
+      this.mounted.delete(id);
+      this.targets.delete(id);
     }
   }
 
@@ -132,32 +165,57 @@ export class RoomMounts {
       this.say(REFUSALS[chosen.failure]);
       return;
     }
+    try {
+      await this.prepare?.();
+      await this.saveBoard(chosen, position, rotation);
+    } catch (error) {
+      this.documents.releaseUnused(chosen.target);
+      throw error;
+    }
+    this.redraw();
+    this.say(
+      chosen.formatId === boards.pair.formatId
+        ? "Board added. Drag its cards to move them on the board, or off it into the World."
+        : "Stage added. Drag an instrument onto the desk or into the room.",
+    );
+  }
+
+  private saveBoard(
+    { target, schemaVersion, formatId }: MountReference,
+    position: WorldPosition,
+    rotation: WorldRotation,
+  ) {
     const { world } = this.authoring;
-    const ref = [...world.documents.values()].find(({ target }) => target === chosen.target)?.id;
+    const provider = providers.find(({ pair }) => pair.formatId === formatId);
+    if (!provider) {
+      throw new Error("Unsupported document format");
+    }
+    const pin = provider === boards ? PIN : "pin:harmony-stage";
+    const ref = [...world.documents.values()].find(
+      (entry) => providerFor(entry) === provider && entry.target === target,
+    )?.id;
     const write = (builder: ChangeBuilder) => {
-      pinComponent(builder, PIN, worldMountV1);
+      pinComponent(builder, pin, provider.element.declaration);
       const document = ref ?? unused(world, "board-ref");
       if (!ref) {
         const root = builder.read("$root");
         builder.insertNode("$root", root?.children.length ?? 0, {
           tag: "document",
           id: document,
-          props: { format: worldSchema.id, target: chosen.target },
+          props: { format: provider.format, formatVersion: schemaVersion, target },
         });
       }
       insertEntity(builder, {
-        id: unused(world, "board"),
-        kind: "board",
-        component: PIN,
+        id: unused(world, provider.kind),
+        kind: provider.kind,
+        component: pin,
         document,
         position,
         rotation,
-        parameters: this.fit(chosen.target),
+        parameters: provider === boards ? this.fit(target) : {},
       });
     };
-    await this.authoring.edit(write);
-    this.redraw();
-    this.say("Board added. Drag its cards to move them on the board, or off it into the room.");
+    return this.authoring.edit(write);
   }
 
   dispose(): void {

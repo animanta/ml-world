@@ -320,7 +320,31 @@ export class RoomView {
     this.camera.setTarget(sum.scale(1 / centers.length));
   }
 
-  private select(id: string): void {
+  jump(world: WorldSnapshot, key: string): boolean {
+    if (this.walking || this.playing) {
+      return false;
+    }
+    return this.focusLocation(world, key);
+  }
+
+  private focusLocation(world: WorldSnapshot, key: string) {
+    const view = world.views.get(key);
+    const eye = startOf(world, view ? (view.cameraOverrideId ?? view.cameraId) : key);
+    if (eye) {
+      this.frame(eye);
+      this.select("");
+      return true;
+    }
+    const point = world.entities.get(key)?.worldPosition;
+    if (!point) {
+      return false;
+    }
+    this.camera.setTarget(new Vector3(point.x, point.y, point.z ?? 0));
+    this.select(key);
+    return true;
+  }
+
+  select(id: string): void {
     this.highlight.removeAllMeshes();
     const mesh = this.meshes.get(id);
     if (mesh) {

@@ -1,0 +1,166 @@
+import { mountPicture, placedNodes, turnOf } from "@canvas-ir/world-document";
+import type { ElementNode, WorldEntity } from "@canvas-ir/world-document";
+import type { Board } from "@canvas-ir/toolkit";
+import { multiply, replayDocument } from "canvas-ir";
+import type { Matrix2D, Point } from "canvas-ir";
+import type { MountDrop, ShownMount } from "./mount-layer";
+
+type Panel = ReturnType<typeof panel>;
+
+function panel({ mount, element }: ShownMount) {
+  return {
+    entity: mount.entity,
+    units: element && mount.ref.format === "harmony.score" ? 400 : 1,
+    size: element?.space() ?? { x: 110, y: 32 },
+    picture: element && mountPicture(element, mount.placements),
+    nodes: element ? placedNodes(element.nodes(), mount.placements) : [],
+    available: !!element,
+  };
+}
+
+/** Board coordinates point down, mounted item positions point up. */
+function localPoint({ entity, units }: Panel, point: Point) {
+  const angle = turnOf(entity.worldRotation);
+  const x = (point.x - entity.worldPosition.x) / units;
+  const y = (point.y - entity.worldPosition.y) / units;
+  return {
+    x: x * Math.cos(angle) + y * Math.sin(angle),
+    y: x * Math.sin(angle) - y * Math.cos(angle),
+  };
+}
+
+function hit(node: ElementNode, point: Point) {
+  const x = point.x - node.position.x;
+  const y = point.y - node.position.y;
+  const turn = turnOf(node.rotation);
+  return (
+    Math.abs(x * Math.cos(turn) + y * Math.sin(turn)) <= node.extent.x &&
+    Math.abs(y * Math.cos(turn) - x * Math.sin(turn)) <= node.extent.y
+  );
+}
+
+function draw(ctx: CanvasRenderingContext2D, device: Matrix2D, entry: Panel) {
+  const { entity, size, picture, available } = entry;
+  const { x, y } = entity.worldPosition;
+  const angle = turnOf(entity.worldRotation);
+  const cosine = Math.cos(angle) * entry.units;
+  const sine = Math.sin(angle) * entry.units;
+  const view = multiply(device, { a: cosine, b: sine, c: -sine, d: cosine, e: x, f: y });
+  ctx.save();
+  ctx.setTransform(view);
+  ctx.fillStyle = available ? "#f1f5f9" : "#e2e8f0";
+  ctx.fillRect(-size.x, -size.y, 2 * size.x, 2 * size.y);
+  ctx.strokeStyle = "#64748b";
+  ctx.lineWidth = 1 / entry.units;
+  ctx.strokeRect(-size.x, -size.y, 2 * size.x, 2 * size.y);
+  if (!available) {
+    ctx.fillStyle = "#334155";
+    ctx.font = "14px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("Board unavailable", 0, 5);
+  }
+  ctx.restore();
+  if (picture) {
+    replayDocument(ctx, picture, { view });
+  }
+}
+
+interface Actions {
+  drop(event: MountDrop): void;
+  move(entity: WorldEntity, position: Point): void;
+}
+
+export class DeskLayer {
+  editable = false;
+
+  private entries: Panel[] = [];
+
+  private preview: Point | undefined;
+
+  constructor(
+    private readonly board: Board,
+    private readonly actions: Actions,
+  ) {
+    const overlay = board.hooks.overlay?.bind(board.hooks);
+    const grab = board.hooks.grab?.bind(board.hooks);
+    board.hooks.overlay = (ctx, device, scale) => {
+      overlay?.(ctx, device, scale);
+      for (const entry of this.entries) {
+        draw(ctx, device, entry);
+      }
+      if (this.preview) {
+        ctx.save();
+        ctx.setTransform(device);
+        ctx.fillStyle = "#0284c7";
+        ctx.beginPath();
+        ctx.arc(this.preview.x, this.preview.y, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+    board.hooks.grab = (event) =>
+      this.pick({
+        x: event.point.x - (event.total?.x ?? 0),
+        y: event.point.y - (event.total?.y ?? 0),
+      }) ??
+      grab?.(event) ??
+      null;
+  }
+
+  show(mounts: readonly ShownMount[]) {
+    this.entries = mounts.map(panel);
+    this.board.render();
+  }
+
+  private pick(start: Point) {
+    for (const entry of [...this.entries].reverse()) {
+      const point = localPoint(entry, start);
+      const node = [...entry.nodes].reverse().find((item) => hit(item, point));
+      if (node || (Math.abs(point.x) <= entry.size.x && Math.abs(point.y) <= entry.size.y)) {
+        return this.drag(entry, start, node);
+      }
+    }
+    return null;
+  }
+
+  private drag(entry: Panel, start: Point, node?: ElementNode) {
+    const { entity } = entry;
+    return {
+      drag: (point: Point) => {
+        if (this.editable) {
+          this.preview = point;
+        }
+        this.board.render();
+      },
+      end: () => {
+        const point = this.preview;
+        this.preview = undefined;
+        this.board.render();
+        if (!point || !this.entries.includes(entry)) {
+          return;
+        }
+        if (node) {
+          const before = localPoint(entry, start);
+          const after = localPoint(entry, point);
+          const position = {
+            x: node.position.x + after.x - before.x,
+            y: node.position.y + after.y - before.y,
+          };
+          this.actions.drop({
+            mountId: entity.id,
+            node,
+            to: {
+              position,
+              ...(node.rotation ? { rotation: { angle: turnOf(node.rotation) } } : {}),
+            },
+          });
+        } else if (!entity.parentId && !entity.relativeTo) {
+          this.actions.move(entity, {
+            x: entity.position.x + point.x - start.x,
+            y: entity.position.y + point.y - start.y,
+          });
+        }
+      },
+    };
+  }
+}

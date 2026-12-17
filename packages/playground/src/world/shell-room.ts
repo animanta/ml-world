@@ -1,7 +1,7 @@
-// The Animanta editor's 3D room, for a 3D World: the room
-// fills the frame, with Walk and Play over it, and Start here for a writer
-// while walking. Clicking a piece while playing pushes it. Nothing else
-// surrounds the room.
+import { providers } from "./shell-formats";
+import { tools } from "./shell-tools";
+import { roomLocations } from "./shell-locations";
+import { previewTexture } from "./shell-texture";
 import type { ServerEvent } from "ml-collab-codec";
 import { startHere, toggleWalk, togglePlay } from "./room-play";
 import { RoomView } from "./room-view";
@@ -19,6 +19,8 @@ function control(text: string, run: () => void): HTMLButtonElement {
 }
 
 class ShellRoom {
+  private selected = "";
+
   private readonly view = new RoomView();
 
   private readonly status = document.createElement("p");
@@ -28,7 +30,7 @@ class ShellRoom {
   });
 
   private readonly playButton = control("Play", () => {
-    void togglePlay(this.view, { ...this.controls(this.playButton), selected: "" });
+    void togglePlay(this.view, { ...this.controls(this.playButton), selected: this.selected });
   });
 
   private readonly startButton = control("Start here", () => {
@@ -43,12 +45,15 @@ class ShellRoom {
 
   private readonly mounts: RoomMounts | undefined;
 
-  private readonly boardButton = control("Add board", () => {
-    this.status.textContent = "Choose a World in Animanta to stand here as a board.";
-    void this.mounts?.add(this.view.facingSpot()).catch((error: unknown) => {
-      this.status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`;
-    });
-  });
+  private readonly boardButton = control(
+    providers.length > 1 ? "Add board or score" : "Add board",
+    () => {
+      this.status.textContent = "Choose a document in Animanta.";
+      void this.mounts?.add(this.view.facingSpot()).catch((error: unknown) => {
+        this.status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`;
+      });
+    },
+  );
 
   constructor(
     private readonly authoring: ShellWorldAuthoring,
@@ -70,15 +75,35 @@ class ShellRoom {
     this.view.element.addEventListener("click", (event) => {
       if (this.view.playing) {
         this.view.push(event);
+      } else {
+        this.selected = this.view.pick(event);
+        this.view.select(this.selected);
+        tools.navigation.activate(this.selected);
       }
     });
     document.body.replaceChildren(this.view.element, bar, this.status);
+    this.connectTools();
+    window.addEventListener("pagehide", () => this.mounts?.dispose(), { once: true });
     const fit = () => {
       this.view.resize();
     };
     window.addEventListener("resize", fit);
     fit();
     this.draw();
+  }
+
+  private connectTools() {
+    const navigation = tools.attach({
+      canvas: () => this.view.element,
+      preview: (image) => previewTexture(this.view.meshes.get(this.selected), image),
+    });
+    navigation.jump = (key) => {
+      if (!this.view.jump(this.authoring.world, key)) {
+        return false;
+      }
+      this.selected = key;
+      return true;
+    };
   }
 
   receive(events: ServerEvent[]): void {
@@ -105,7 +130,8 @@ class ShellRoom {
   private draw(): void {
     try {
       const { world } = this.authoring;
-      this.view.show(world, "");
+      this.view.show(world, this.selected);
+      tools.navigation.update(roomLocations(world));
       this.mounts?.show(world);
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : String(error);
