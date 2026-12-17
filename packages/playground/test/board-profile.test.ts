@@ -229,3 +229,17 @@ test("an unsupported rotation retains its pin and geometry when another instance
   expect(saved.entities.get("content:Badge")?.rotation).toEqual({ angle: 0.7 });
   expect(saved.components.has("pin:badge")).toBe(true);
 });
+
+test("opaque subtrees keep nested pins and views retain the default camera", () => {
+  const source = fixture
+    .replace('space="2d"', 'space="2d" default-camera="lens"')
+    .replace(
+      '<entity id="content:Badge"',
+      '<camera id="lens" target="content:Badge"><script type="application/json">{"position":{"x":5,"y":9}}</script></camera><view id="wide"/><entity id="parent" kind="foreign"><script type="application/json">{"position":{"x":1,"y":2}}</script><entity id="content:Badge"',
+    )
+    .replace('<entity id="sample:visits"', '</entity><entity id="sample:visits"');
+  const saved = new AuthoringDocument(saveBoardLayout(openBoardLayout(source))).world;
+  expect(saved.views.get("wide")?.cameraId).toBe("lens");
+  expect(saved.entities.get("content:Badge")?.parentId).toBe("parent");
+  expect(saved.components.has("pin:badge")).toBe(true);
+});

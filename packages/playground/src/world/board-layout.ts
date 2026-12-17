@@ -91,6 +91,8 @@ class BoardReader {
 
   readonly preserved: PreservedBoard = { nodes: [] };
 
+  private readonly consumed = new Set<string>();
+
   private readonly statuses: ReadonlyMap<string, ComponentStatus>;
 
   constructor(private readonly world: WorldSnapshot) {
@@ -153,9 +155,12 @@ class BoardReader {
     this.layout.removed.push(...value);
   }
 
+  private readonly boardPins: WorldNode[] = [];
+
   readNode(node: WorldNode): void {
     // The board writes the pins of the components it saves again.
     if (node.tag === "component" && isBoardPin(node)) {
+      this.boardPins.push(node);
       return;
     }
     const reason = this.read(node);
@@ -179,6 +184,7 @@ class BoardReader {
     const reason = outsideProfile(read.entity, node);
     if (reason === undefined) {
       const position = boardPoint(read.entity.position, this.layout.axis);
+      this.consumed.add(entity.id);
       restoreEntry(this.layout, { ...read.entity, position }, read.drawing);
     }
     return reason;
@@ -200,7 +206,20 @@ class BoardReader {
     return readTyped(entity, status?.pin.name, drawing);
   }
 
+  /** Keep canonical pins referenced only inside opaque subtrees as well. */
+  private retainPins(): void {
+    const kinds = new Set<string>();
+    for (const entity of this.world.entities.values()) {
+      if (!this.consumed.has(entity.id) && entity.componentId) {
+        kinds.add(entity.componentId);
+      }
+    }
+    const required = this.boardPins.filter((node) => node.id && kinds.has(node.id));
+    this.preserved.nodes.unshift(...required);
+  }
+
   finish(): OpenedBoard {
+    this.retainPins();
     const { layout, preserved } = this;
     validateDrawingIds(layout.drawings ?? [], [
       ...Object.keys(layout.samples),
@@ -224,7 +243,7 @@ function isNode(item: unknown): item is WorldNode {
 }
 
 /**
- * Open any 2D World file as a board. Content of the board profile is read;
+ * Open a pixel World or a legacy board. Content of the board profile is read;
  * anything else is kept as it is, reported in `notes` and written back on
  * save. A 3D World or invalid board content is refused.
  */

@@ -12,7 +12,7 @@ import {
 } from "./board-state";
 import type { Layout, WorldNode } from "./board-state";
 import { drawingId, validateDrawingIds } from "./drawing-root";
-import { boardPin, isBoardPin, pinId, sampleKind } from "./board-components";
+import { boardPin, pinId, sampleKind } from "./board-components";
 import { connectorOf, toLink } from "./board-links";
 import type { LinkParameters } from "./board-links";
 import { placedKind } from "./board-typed";
@@ -140,18 +140,11 @@ function componentEntries(layout: Layout) {
 /** One pin for each component the saved elements use, before them. */
 function pins(entries: readonly { props: { kind: string } }[], nodes: readonly WorldNode[]) {
   const kinds = new Set(entries.map(({ props }) => props.kind));
-  for (const node of nodes) {
-    const pin = node.props.component;
-    if (
-      typeof pin === "string" &&
-      pin.startsWith("pin:") &&
-      !nodes.some((item) => item.id === pin) &&
-      isBoardPin(boardPin(pin.slice(4)))
-    ) {
-      kinds.add(pin.slice(4));
-    }
-  }
-  return [...kinds].sort().map(boardPin);
+  const kept = new Set(nodes.filter((node) => node.tag === "component").map((node) => node.id));
+  return [...kinds]
+    .sort()
+    .map(boardPin)
+    .filter((pin) => !kept.has(pin.id));
 }
 
 export function saveBoardLayout(layout: Layout): string {
