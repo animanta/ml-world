@@ -1,5 +1,6 @@
 import type { IRDocument, JsonValue } from "canvas-ir";
 import type { WorldEntity } from "@canvas-ir/world-document";
+import { FIELD_SAMPLE } from "../sample";
 import { componentName, sampleKind, sampleName } from "./board-components";
 import { fromLink } from "./board-links";
 import type { LinkParameters } from "./board-links";
@@ -39,6 +40,9 @@ const KINDS: Readonly<Record<string, string>> = {
 
 /** The kind a placed element of this category and name is saved under. */
 export function placedKind(category: string, name: string): string | undefined {
+  if (category === "content" && name === FIELD_SAMPLE) {
+    return "card";
+  }
   return category === "content" ? (sampleKind(name) ?? "card") : KINDS[category];
 }
 

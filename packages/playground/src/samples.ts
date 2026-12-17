@@ -3,7 +3,7 @@ import type { RichText, TextRun } from "@canvas-ir/text";
 import { chartJs, d3Chart } from "./charts";
 import { embedSample } from "./embeds";
 import type { LiveSpec, Sample } from "./sample";
-import { CIRCLE_SAMPLE, SHAPES_SAMPLE, TEXT_BLOCK_SAMPLE } from "./sample";
+import { FIELD_SAMPLE, CIRCLE_SAMPLE, SHAPES_SAMPLE, TEXT_BLOCK_SAMPLE } from "./sample";
 import { applyToPoint, invert } from "canvas-ir";
 import type { ComponentHandle, ComponentSpec, RecordingContext } from "canvas-ir";
 import {
@@ -61,46 +61,44 @@ const sticker = (): OffscreenCanvas => {
 
 const wrap: Sample = {
   name: WRAPPED_SAMPLE,
-  draw: (ctx, hooks) => {
-    const { fontSize, margin } = hooks.textFlow();
-    const column = ctx.beginGroup({ meta: { source: "text column" } });
-    ctx.strokeStyle = "#a1a1aa";
-    ctx.setLineDash([4, 4]);
-    ctx.strokeRect(30.5, 250.5, 290, 300);
-    ctx.endGroup();
-    const shape = ctx.beginGroup({ meta: { source: "obstacle" } });
-    ctx.fillStyle = "#a78bfa";
-    ctx.beginPath();
-    ctx.ellipse(160, 370, 52, 40, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.endGroup();
-    const image = ctx.beginGroup({ meta: { source: "sticker image" } });
-    ctx.save();
-    ctx.translate(196, 448);
-    ctx.rotate(-0.25);
-    ctx.drawImage(sticker() as unknown as CanvasImageSource, 0, 0, 110, 85);
-    ctx.restore();
-    ctx.endGroup();
-    return {
-      live: [
-        {
-          id: `${column}-text`,
-          parent: column,
-          text: {
-            blocks: [
-              { type: "heading", level: 4, content: ["Wrapping around"] },
-              { type: "paragraph", content: [prose] },
-            ],
-          },
-          theme: { fontSize },
-          container: { x: 40, y: 258, width: 272, height: 286 },
-          obstacles: [shape, image],
-          obstacleMargin: margin,
-        },
-      ],
-    };
-  },
+  draw: (ctx, hooks) => recordWrap(ctx, hooks.textFlow()),
 };
+
+export function recordWrap(
+  ctx: RecordingContext,
+  { fontSize, margin } = DEFAULT_TEXT_FLOW,
+): { live: readonly LiveSpec[] } {
+  const column = ctx.beginGroup({ meta: { source: "text column" } });
+  ctx.strokeStyle = "#a1a1aa";
+  ctx.setLineDash([4, 4]);
+  ctx.strokeRect(30.5, 250.5, 290, 300);
+  ctx.endGroup();
+  const shape = ctx.beginGroup({ meta: { source: "obstacle" } });
+  ctx.fillStyle = "#a78bfa";
+  ctx.beginPath();
+  ctx.ellipse(160, 370, 52, 40, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.endGroup();
+  const image = drawSticker(ctx);
+  return {
+    live: [
+      {
+        id: `${column}-text`,
+        parent: column,
+        text: {
+          blocks: [
+            { type: "heading", level: 4, content: ["Wrapping around"] },
+            { type: "paragraph", content: [prose] },
+          ],
+        },
+        theme: { fontSize },
+        container: { x: 40, y: 258, width: 272, height: 286 },
+        obstacles: [shape, image],
+        obstacleMargin: margin,
+      },
+    ],
+  };
+}
 
 export function recordCircle(
   ctx: RecordingContext,
@@ -498,9 +496,9 @@ export const shapesSample = {
 } satisfies Sample;
 
 /** A stress test: 10,000 small shapes, each its own object. Zoom out to see them all. */
-const field: Sample = {
-  name: "10,000 shapes",
-  draw: (ctx) => {
+const field = {
+  name: FIELD_SAMPLE,
+  draw: (ctx: RecordingContext) => {
     let seed = 7;
     const random = (): number => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;
@@ -538,6 +536,8 @@ const field: Sample = {
   },
 };
 
+export const recordField = field.draw;
+
 export const samples: readonly Sample[] = [
   { name: "Badge", svg: badge, at: { x: 40, y: 40 } },
   { name: "Chart", svg: chart, at: { x: 600, y: 60 } },
@@ -552,3 +552,14 @@ export const samples: readonly Sample[] = [
   embedSample,
   field,
 ];
+
+function drawSticker(ctx: RecordingContext) {
+  const image = ctx.beginGroup({ meta: { source: "sticker image" } });
+  ctx.save();
+  ctx.translate(196, 448);
+  ctx.rotate(-0.25);
+  ctx.drawImage(sticker() as unknown as CanvasImageSource, 0, 0, 110, 85);
+  ctx.restore();
+  ctx.endGroup();
+  return image;
+}

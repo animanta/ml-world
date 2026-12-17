@@ -8,7 +8,13 @@ import { validateSample } from "./sample-instance";
 import type { SampleInstance } from "./sample-instance";
 import { drawingRoot } from "./drawing-root";
 import { workPlacement } from "./work-placement";
-import { PLAYGROUND_BOARD_ID, componentId, placementKinds, writeMorphBlend } from "./board-state";
+import {
+  PLAYGROUND_BOARD_ID,
+  componentId,
+  placementKinds,
+  writePelicanAutoplay,
+  writeMorphBlend,
+} from "./board-state";
 import type { Layout, PlacementKind, WorldNode } from "./board-state";
 
 function layoutName(entity: WorldEntity): string {
@@ -40,15 +46,24 @@ function restoreDrawing(entity: WorldEntity, name: string, native?: IRDocument):
   return drawing;
 }
 
-function allowedParameters({ id, kind }: WorldEntity): string[] {
-  if (kind === "work") {
-    return ["name", "target"];
+function allowedParameters({ id, kind, parameters }: WorldEntity): string[] {
+  const entityFlow = parameters?.component === WRAPPED_SAMPLE;
+  if (id === "icons:pelican") {
+    return ["name", "component", "autoplay"];
   }
+
   if (id === "icons:morph" || kind === "widget") {
     return ["name", "component", "blend"];
   }
-  if (id === componentId("content", WRAPPED_SAMPLE)) {
+  if (id === componentId("content", WRAPPED_SAMPLE) || (kind === "sample" && entityFlow)) {
     return ["name", "component", "margin", "fontSize"];
+  }
+  return commonParameters(kind);
+}
+
+function commonParameters(kind: string): string[] {
+  if (kind === "work") {
+    return ["name", "target"];
   }
   if (kind === "sample") {
     return ["name", "component", "text", "visits"];
@@ -132,7 +147,15 @@ function readSample(entity: WorldEntity): SampleInstance {
     component,
     text: entity.parameters?.text,
     visits: entity.parameters?.visits,
+    ...restoredFlow(entity),
   });
+}
+
+function restoredFlow(entity: WorldEntity) {
+  const { margin, fontSize } = entity.parameters ?? {};
+  return margin === undefined && fontSize === undefined
+    ? {}
+    : { flow: validateTextFlow({ margin, fontSize }) };
 }
 
 function restorePlacement(layout: Layout, kind: PlacementKind, entity: WorldEntity): void {
@@ -146,12 +169,16 @@ function restorePlacement(layout: Layout, kind: PlacementKind, entity: WorldEnti
     writable: true,
     configurable: true,
   });
-  const { blend, margin, fontSize } = parameters ?? {};
+  const { blend, autoplay } = parameters ?? {};
+  if (autoplay !== undefined) {
+    writePelicanAutoplay(layout, autoplay);
+  }
   if (blend !== undefined) {
     writeMorphBlend(layout, blend);
   }
-  if (margin !== undefined || fontSize !== undefined) {
-    layout.textFlow = validateTextFlow({ margin, fontSize });
+  const { flow } = restoredFlow(entity);
+  if (flow) {
+    layout.textFlow = flow;
   }
 }
 

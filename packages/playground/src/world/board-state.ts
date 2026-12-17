@@ -45,6 +45,7 @@ export interface Layout {
   axis?: "up";
   inventory: boolean;
   morphBlend?: number;
+  pelicanAutoplay?: boolean;
   textFlow?: TextFlow;
   widgets: Record<string, MorphWidget>;
   samples: Record<string, SampleInstance>;
@@ -120,6 +121,8 @@ interface BoardComponent {
   component: string;
   position: Point;
   blend?: number;
+  autoplay?: boolean;
+  flow?: TextFlow;
   margin?: number;
   fontSize?: number;
   text?: string;
@@ -149,9 +152,10 @@ function readPlacement(layout: Layout, id: string): BoardComponent | undefined {
 export function readBoardComponent(layout: Layout, id: string): BoardComponent | undefined {
   const sample = Object.hasOwn(layout.samples, id) ? layout.samples[id] : undefined;
   if (sample) {
-    const { visits, ...rest } = sample;
+    const { visits, flow, ...rest } = sample;
     return {
       ...rest,
+      ...(flow ? { flow: { ...flow } } : {}),
       kind: "sample",
       position: { ...sample.position },
       ...(visits ? { visits: [...visits] } : {}),
@@ -220,8 +224,18 @@ export function writeMorphBlend(layout: Layout, blend: unknown, id = "icons:morp
   layout.morphBlend = value;
 }
 
+export function writePelicanAutoplay(layout: Layout, autoplay: unknown): void {
+  if (typeof autoplay !== "boolean" || !Object.hasOwn(layout.icons, "pelican")) {
+    throw new Error("Pelican autoplay requires its icon and a boolean");
+  }
+  layout.pelicanAutoplay = autoplay;
+}
+
 export function placementSettings(layout: Layout, kind: PlacementKind, name: string) {
-  const blend = kind === "icons" && name === "morph" ? layout.morphBlend : undefined;
+  if (componentId(kind, name) === "icons:pelican" && layout.pelicanAutoplay !== undefined) {
+    return { autoplay: layout.pelicanAutoplay };
+  }
+  const blend = componentId(kind, name) === "icons:morph" ? layout.morphBlend : undefined;
   const flow = kind === "content" && name === WRAPPED_SAMPLE ? layout.textFlow : undefined;
   return { ...(blend === undefined ? {} : { blend }), ...flow };
 }

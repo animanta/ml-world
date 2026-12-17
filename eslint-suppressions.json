@@ -2405,7 +2405,7 @@
       "count": 44
     },
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 42
+      "count": 41
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 20

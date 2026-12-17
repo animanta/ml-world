@@ -3,6 +3,8 @@ import type { LiveTextOptions } from "@canvas-ir/text";
 import type { ComponentSpec, RecordingContext } from "canvas-ir";
 import type { TextFlow } from "./text-flow";
 
+export const FIELD_SAMPLE = "10,000 shapes";
+
 export const D3_SAMPLE = "D3 chart";
 
 export const CHART_JS_SAMPLE = "Chart.js chart";

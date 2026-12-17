@@ -17,16 +17,16 @@ names the component and its `component` attribute names the pin
 once per kind before the elements. The ID's prefix says where the element sits
 on the board:
 
-| ID prefix  | `kind`                                                               | Parameters                                                      |
-| ---------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `content:` | the sample's component, such as `badge` or `text-block`, else `card` | `margin` and `fontSize` for text flow                           |
-| `sample:`  | the sample's component, such as `d3-chart`                           | `text` (`text-circle`), `visits` (`d3-chart`)                   |
-| `windows:` | `window`                                                             | `demo`                                                          |
-| `icons:`   | `icon`                                                               | `demo`, and `blend` for Morph's icon                            |
-| `widget:`  | `morph`                                                              | `blend`                                                         |
-| `work:`    | `work`                                                               | `target`                                                        |
-| `drawing:` | `drawing`                                                            | none                                                            |
-| `link:`    | `link`                                                               | `shape`, `from`, `to`, `bend`, `color`, `word`, `seed`, `style` |
+| ID prefix  | `kind`                                                               | Parameters                                                                            |
+| ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `content:` | the sample's component, such as `badge` or `text-block`, else `card` | `margin` and `fontSize` for text flow                                                 |
+| `sample:`  | the sample's component, such as `d3-chart`                           | `text` (`text-circle`), `visits` (`d3-chart`), `margin` and `fontSize` (wrapped text) |
+| `windows:` | `window`                                                             | `demo`                                                                                |
+| `icons:`   | `icon`                                                               | `demo`, `blend` for Morph, `autoplay` for Pelican                                     |
+| `widget:`  | `morph`                                                              | `blend`                                                                               |
+| `work:`    | `work`                                                               | `target`                                                                              |
+| `drawing:` | `drawing`                                                            | none                                                                                  |
+| `link:`    | `link`                                                               | `shape`, `from`, `to`, `bend`, `color`, `word`, `seed`, `style`                       |
 
 `BOARD_COMPONENTS` in `src/world/board-components.ts` declares each
 component's properties as a JSON Schema, so any host can check an instance with
@@ -65,23 +65,33 @@ drawing, the board applies the offset to the drawing's operations.
 **Export Canvas IR** downloads the board's drawing as rendered, as Canvas IR
 JSON for other tools, like **Export SVG**. It does not reopen as a board.
 
-| Content                        | Current file behavior                                                             | Remaining authoring work                                 |
-| ------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Bundled samples                | Authored references and placements for SVGs, D3 charts, and HTML and 3D instances | Extend instance authoring to the remaining samples       |
-| Desktop icons and demo windows | Authored widget references and icon and window placements                         | Migrate settings for widgets beyond Morph                |
-| Drawings and connectors        | Native groups and operations under their scene IDs; connectors as `link` elements | Share more component operations through the document API |
-| Live demos                     | Existing hosts restore interaction when their controls are opened                 | Record authored settings for more demos                  |
+| Family             | Saved in the board                                                                      | Supplied by the host                                                            |
+| ------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Samples            | Instance ID, component, placement and supported settings                                | Bundled SVGs, chart engines, generated sticker and shape field, forms and WebGL |
+| Desktop            | Icon and window placements, Morph blend, Pelican autoplay                               | Open windows, animation phase, selection and viewport                           |
+| Drawings and links | Native operations, groups and connector targets                                         | Hit testing and rerouting after a move                                          |
+| Interactive demos  | Board references plus separate sandbox, course, machine and room Worlds described below | Running simulation, navigation and transient controls                           |
+
+The **Controls** panel is a singleton bound to the original wrapped paragraph.
+Map, galaxy, book, document, table, graph, paint and points windows are hosted
+demos. Their internal data and live state stay outside the board profile.
+Future work can promote additional demo settings to authored properties and
+share more drawing and connector operations with other consumers.
+
+Pelican's **Stop** and **Ride** buttons also set whether it plays on the next
+open. Use `setPelicanAutoplay(boolean)` on the live board or
+`writePelicanAutoplay(layout, boolean)` headlessly. Older boards start playing.
 
 ## Local compatibility
 
-| Source | Board | World editor |
-| --- | --- | --- |
-| Browser Layout v1 | Migrate overrides on first open, retain fallback | Use the migrated World |
-| World v1, v2 and board profile 1 | Read legacy placements and drawings, write v3 profile 2 | Read World, edit placements by ID |
-| World v3 pixel board | Edit supported pins, native drawings and links | Draw native operations, mark other placements, preserve IDs and parameters |
-| Missing asset, unsupported pin, rotated or externally referenced entity | Keep opaque with a note | Retain references, no component migration |
-| Metres, Y-up without declared pixels, 3D | Refuse before replacement | Use scene tools |
-| Invalid source or Canvas IR JSON | Refuse | Refuse as World. Canvas IR tools can read render JSON |
+| Source                                                                  | Board                                                   | World editor                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Browser Layout v1                                                       | Migrate overrides on first open, retain fallback        | Use the migrated World                                                     |
+| World v1, v2 and board profile 1                                        | Read legacy placements and drawings, write v3 profile 2 | Read World, edit placements by ID                                          |
+| World v3 pixel board                                                    | Edit supported pins, native drawings and links          | Draw native operations, mark other placements, preserve IDs and parameters |
+| Missing asset, unsupported pin, rotated or externally referenced entity | Keep opaque with a note                                 | Retain references, no component migration                                  |
+| Metres, Y-up without declared pixels, 3D                                | Refuse before replacement                               | Use scene tools                                                            |
+| Invalid source or Canvas IR JSON                                        | Refuse                                                  | Refuse as World. Canvas IR tools can read render JSON                      |
 
 For Y-up pixels the preview and board reflect placement anchors through the X axis
 at zero, mapping `(x, y)` to `(x, -y)`. Saving reflects them back. Scale is 1.
@@ -157,7 +167,7 @@ it. The bundled example with one tablet is `fixtures/room.world`.
 The chooser uses the same authoring operation as
 `addSample({ id, component, position })`. The catalog includes
 `Badge`, `Chart`, `Star`, `D3 chart`, `Chart.js chart`, `HTML and 3D`,
-`Text in a circle`, `Text block` and `Canvas shapes`.
+`Text in a circle`, `Text block`, `Canvas shapes`, `10,000 shapes` and `Text around shapes`.
 **Text in a circle** accepts up to 240 characters of optional authored text.
 Supply it in the chooser or as `text` in the sample record. Omit it to use
 the original paragraph. To revise an existing circle, select it and choose
@@ -198,6 +208,12 @@ reference and placement through `readComponent(id)`. Move or delete an
 instance through the ordinary board tools or use `moveSample(id, position)`
 and `removeSample(id)`. Positions describe the top-left of the sample's
 paint bounds in world coordinates.
+
+For a **Text around shapes** copy, select it and choose **Apply text settings**
+in the Inspector to copy the current controls once. Each instance keeps its own
+settings. Use `flow: { margin, fontSize }` with `addBoardSample` or call
+`setSampleFlow(id, settings)` on the live board. The generated sticker and
+obstacles move with the copy.
 
 The **Margin** and **Text size** controls save their settings on the
 **Text around shapes** sample. An agent can edit both through

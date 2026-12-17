@@ -22,6 +22,7 @@ type EntryParameters = {
   target?: string;
   visits?: readonly number[];
   blend?: number;
+  autoplay?: boolean;
   demo?: string;
 } & Partial<TextFlow>;
 
@@ -117,16 +118,18 @@ function componentEntries(layout: Layout) {
   const widgets = Object.values(layout.widgets).map(({ id, position, blend }) =>
     entry({ id, kind: "morph", position, parameters: { blend } }),
   );
-  const samples = Object.values(layout.samples).map(({ id, component, position, text, visits }) =>
-    entry({
-      id,
-      kind: sampleKind(component) ?? component,
-      position,
-      parameters: {
-        ...(text === undefined ? {} : { text }),
-        ...(visits === undefined ? {} : { visits }),
-      },
-    }),
+  const samples = Object.values(layout.samples).map(
+    ({ id, component, position, text, visits, flow }) =>
+      entry({
+        id,
+        kind: sampleKind(component) ?? component,
+        position,
+        parameters: {
+          ...flow,
+          ...(text === undefined ? {} : { text }),
+          ...(visits === undefined ? {} : { visits }),
+        },
+      }),
   );
   const works = Object.values(layout.works).map(({ id, position, target }) =>
     entry({ id, kind: "work", position, parameters: { target } }),

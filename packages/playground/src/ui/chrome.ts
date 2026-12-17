@@ -42,6 +42,7 @@ export interface ChromeHost {
   readonly onLod: () => void;
   readonly devtools: Devtools;
   readonly pasteSvg: () => void;
+  readonly applySampleFlow: () => void;
   readonly editSampleText: () => void;
   readonly editChartVisits: () => void;
 }
@@ -194,6 +195,7 @@ export class Chrome {
       : [];
     return [
       actionItems([
+        { text: "Apply text settings", onClick: this.host.applySampleFlow },
         { text: "Edit sample text", onClick: this.host.editSampleText },
         { text: "Edit chart visits", onClick: this.host.editChartVisits },
       ]),

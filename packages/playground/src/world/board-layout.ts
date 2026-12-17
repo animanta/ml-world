@@ -28,6 +28,7 @@ export {
   materializeBoard,
   readBoardComponent,
   readLegacyLayout,
+  writePelicanAutoplay,
   writeMorphBlend,
   writeTextFlow,
   writeSampleText,

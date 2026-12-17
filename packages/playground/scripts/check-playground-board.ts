@@ -1,3 +1,4 @@
+import { checkAuthoredSettings } from "./check-authored-settings";
 import assert from "node:assert/strict";
 import { RecordingContext } from "canvas-ir";
 import type { Page } from "playwright-core";
@@ -274,6 +275,7 @@ export async function checkPlaygroundBoard(page: Page): Promise<void> {
   await checkLazyEmbed(page);
   await checkDrawnSamples(page);
   await checkCircleText(page);
+  await checkAuthoredSettings(page);
   await checkInvalidDrawingImport(page);
   await checkBoardProfile(page);
 }

@@ -1,3 +1,6 @@
+import { WRAPPED_SAMPLE, validateTextFlow } from "../text-flow";
+import type { TextFlow } from "../text-flow";
+import { FIELD_SAMPLE } from "../sample";
 import type { Point } from "canvas-ir";
 import { editChartVisits, validateChartVisits } from "../chart-data";
 import type { ChartVisitEdit } from "../chart-data";
@@ -15,6 +18,7 @@ export interface SampleInstance {
   readonly component: string;
   readonly position: Point;
   readonly text?: string;
+  readonly flow?: TextFlow;
   readonly visits?: readonly number[];
 }
 
@@ -22,6 +26,8 @@ const components = [
   "Badge",
   "Chart",
   "Star",
+  WRAPPED_SAMPLE,
+  FIELD_SAMPLE,
   D3_SAMPLE,
   CHART_JS_SAMPLE,
   EMBED_SAMPLE,
@@ -119,6 +125,7 @@ export function validateSample({
   position,
   text,
   visits,
+  flow,
 }: Omit<SampleInstance, "text" | "visits"> & { text?: unknown; visits?: unknown }): SampleInstance {
   if (!/^sample:[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) {
     throw new Error("A sample ID must start with sample: and contain letters, digits, _ or -");
@@ -126,12 +133,16 @@ export function validateSample({
   if (!components.some((name) => name === component)) {
     throw new Error(`Unsupported sample component ${component}`);
   }
+  if (flow !== undefined && component !== WRAPPED_SAMPLE) {
+    throw new Error("Only wrapped text accepts flow settings");
+  }
   const authored = validateSampleText(component, text);
   const data = readVisits(component, visits);
   return {
     id,
     component,
     position: samplePosition(position),
+    ...(flow === undefined ? {} : { flow: validateTextFlow(flow) }),
     ...(authored === undefined ? {} : { text: authored }),
     ...(data === undefined ? {} : { visits: data }),
   };

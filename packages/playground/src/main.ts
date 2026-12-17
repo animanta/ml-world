@@ -77,6 +77,7 @@ import {
   openBoard,
   readBoardComponent,
   saveBoardLayout,
+  writePelicanAutoplay,
   writeMorphBlend,
   writeTextFlow,
 } from "./world/board-layout";
@@ -834,6 +835,18 @@ const startRiding = (): void => {
   requestAnimationFrame(frame);
 };
 
+function setPelicanAutoplay(value: boolean): void {
+  writePelicanAutoplay(layout, value);
+  remember();
+  if (scene.getGroup(PELICAN_ID)) {
+    if (value) {
+      startRiding();
+    } else {
+      stopRiding();
+    }
+  }
+}
+
 const pelicanDemo = (): void => {
   if (scene.getGroup(PELICAN_ID) === undefined) {
     rideTo(0);
@@ -841,16 +854,20 @@ const pelicanDemo = (): void => {
   if (!board.components.get("pelican-ride")) {
     board.components.mount(
       rideButton(PELICAN_AT, () =>
-        board.components.get<{ riding: boolean }>("pelican-ride")?.state.riding
-          ? stopRiding()
-          : startRiding(),
+        setPelicanAutoplay(
+          !board.components.get<{ riding: boolean }>("pelican-ride")?.state.riding,
+        ),
       ),
     );
   }
   frameAround(PELICAN_ID, "A pelican riding a bicycle", [PELICAN_ID, "pelican-ride"], closePelican);
   const b = scene.bounds(PELICAN_ID)!;
   reveal({ ...b, height: b.height + 50 });
-  startRiding();
+  if (layout.pelicanAutoplay === false) {
+    stopRiding();
+  } else {
+    startRiding();
+  }
   const stats = ride.stats;
   if (stats) {
     log(`pelican: each frame morphs ${stats.paired} ops between two drawn poses`);
@@ -1117,6 +1134,7 @@ const boardWorks = new BoardWorks(board, layout, {
 
 const sampleInstances = new BoardSamples(board, layout, {
   commit: remember,
+  recorder: { describeImage: images.describe },
   openLink: hooks.openLink,
 });
 
@@ -1156,7 +1174,10 @@ async function replacePlaygroundBoard(file: File): Promise<void> {
   try {
     const { layout: incoming, notes } = openBoard(await file.text());
     validateComponentDefinitions(incoming);
-    await validateSampleDrawingIds(incoming, hooks.openLink);
+    await validateSampleDrawingIds(incoming, {
+      openLink: hooks.openLink,
+      recorder: { describeImage: images.describe },
+    });
     const kept = notes.map(({ id, tag, reason }) => `${id ?? tag}: ${reason}`);
     for (const line of kept) {
       log(`Kept, not shown: ${line}`);
@@ -1731,6 +1752,7 @@ function addBoardSample(choice: SampleChoice): void {
     .then((id) => {
       const bounds = scene.bounds(id);
       if (bounds) {
+        board.select([id]);
         reveal(bounds);
       }
     })
@@ -1898,6 +1920,16 @@ const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
   onLod: () => board.resetRenderer(),
   devtools,
   pasteSvg,
+  applySampleFlow: () => {
+    const [id] = board.selected;
+    if (!id || board.selected.length !== 1) {
+      log("Select one Text around shapes copy");
+      return;
+    }
+    void sampleInstances.setFlow(id, controlFlow).catch((error: unknown) => {
+      log(String(error));
+    });
+  },
   editSampleText: bindSampleTextEditor(editableTextSamples, editSelectedSampleText),
   editChartVisits: bindChartVisitsEditor(
     editableCharts,
@@ -1959,6 +1991,8 @@ Object.defineProperty(window, "playgroundWorld", {
     removeWidget,
     listSamples: sampleInstances.list.bind(sampleInstances),
     addSample: sampleInstances.add.bind(sampleInstances),
+    setPelicanAutoplay,
+    setSampleFlow: sampleInstances.setFlow.bind(sampleInstances),
     setSampleText: sampleInstances.setText.bind(sampleInstances),
     setChartVisits: sampleInstances.setVisits.bind(sampleInstances),
     setChartVisit: sampleInstances.setVisit.bind(sampleInstances),

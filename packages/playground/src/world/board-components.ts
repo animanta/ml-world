@@ -1,5 +1,6 @@
 import type { ComponentDeclaration } from "@canvas-ir/world-document";
 import {
+  FIELD_SAMPLE,
   CHART_JS_SAMPLE,
   CIRCLE_SAMPLE,
   D3_SAMPLE,
@@ -20,6 +21,7 @@ const SAMPLE_KINDS = {
   Chart: "chart",
   Star: "star",
   Controls: "controls",
+  [FIELD_SAMPLE]: "shape-field",
   [D3_SAMPLE]: "d3-chart",
   [CHART_JS_SAMPLE]: "chartjs-chart",
   [EMBED_SAMPLE]: "embed",
@@ -75,7 +77,7 @@ const style = object({
 
 const PROPERTIES: Readonly<Record<string, JsonSchema>> = {
   window: object({ demo: text }, ["demo"]),
-  icon: object({ demo: text, blend: share }, ["demo"]),
+  icon: object({ demo: text, blend: share, autoplay: { type: "boolean" } }, ["demo"]),
   morph: object({ blend: share }, ["blend"]),
   work: object({ target: text }, ["target"]),
   drawing: object({}),

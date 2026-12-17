@@ -99,6 +99,8 @@ declare global {
       removeWidget(id: string): boolean;
       listSamples: BoardSamples["list"];
       addSample: BoardSamples["add"];
+      setSampleFlow: BoardSamples["setFlow"];
+      setPelicanAutoplay(autoplay: boolean): void;
       setSampleText: BoardSamples["setText"];
       setChartVisits: BoardSamples["setVisits"];
       setChartVisit: BoardSamples["setVisit"];
