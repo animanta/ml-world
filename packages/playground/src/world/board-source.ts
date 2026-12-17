@@ -4,14 +4,15 @@ import { drawingJson, openWorldJson, worldSchema, worldToSource } from "@canvas-
 import type { TextFlow } from "../text-flow";
 import {
   BOARD_PROFILE,
+  boardPoint,
   PLAYGROUND_BOARD_ID,
   componentId,
   placementKinds,
   placementSettings,
 } from "./board-state";
-import type { Layout } from "./board-state";
+import type { Layout, WorldNode } from "./board-state";
 import { drawingId, validateDrawingIds } from "./drawing-root";
-import { boardPin, pinId, sampleKind } from "./board-components";
+import { boardPin, isBoardPin, pinId, sampleKind } from "./board-components";
 import { connectorOf, toLink } from "./board-links";
 import type { LinkParameters } from "./board-links";
 import { placedKind } from "./board-typed";
@@ -134,8 +135,19 @@ function componentEntries(layout: Layout) {
 }
 
 /** One pin for each component the saved elements use, before them. */
-function pins(entries: readonly { props: { kind: string } }[]) {
+function pins(entries: readonly { props: { kind: string } }[], nodes: readonly WorldNode[]) {
   const kinds = new Set(entries.map(({ props }) => props.kind));
+  for (const node of nodes) {
+    const pin = node.props.component;
+    if (
+      typeof pin === "string" &&
+      pin.startsWith("pin:") &&
+      !nodes.some((item) => item.id === pin) &&
+      isBoardPin(boardPin(pin.slice(4)))
+    ) {
+      kinds.add(pin.slice(4));
+    }
+  }
   return [...kinds].sort().map(boardPin);
 }
 
@@ -143,25 +155,34 @@ export function saveBoardLayout(layout: Layout): string {
   const drawings = layout.drawings ?? [];
   validateDrawingIds(drawings, [...Object.keys(layout.samples), ...Object.keys(layout.works)]);
   const entries = [...componentEntries(layout), ...drawings.map(drawingEntry)];
+  const opaque = layout.preserved?.nodes ?? [];
+  for (const item of entries) {
+    item.props.position = boardPoint(item.props.position, layout.axis);
+  }
   const table = openWorldJson({
     schemaId: worldSchema.id,
     schemaVersion: worldSchema.version,
     root: {
       tag: "world",
       id: layout.preserved?.rootId ?? PLAYGROUND_BOARD_ID,
-      props: {
-        version: worldSchema.version,
-        space: "2d",
-        profile: BOARD_PROFILE,
-        units: "px",
-        y: "down",
-        ...rootParameters(layout),
-      },
-      content: [...pins(entries), ...entries, ...(layout.preserved?.nodes ?? [])],
+      props: boardProperties(layout),
+      content: [...pins(entries, opaque), ...entries, ...opaque],
     },
   });
   if (!table.ok) {
     throw new Error(table.diagnostics.map(({ message }) => message).join("\n"));
   }
   return worldToSource(table.value);
+}
+
+function boardProperties(layout: Layout) {
+  return {
+    version: worldSchema.version,
+    space: "2d",
+    profile: BOARD_PROFILE,
+    units: "px",
+    y: layout.axis ?? "down",
+    ...(layout.preserved?.defaultCamera ? { defaultCamera: layout.preserved.defaultCamera } : {}),
+    ...rootParameters(layout),
+  };
 }

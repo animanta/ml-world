@@ -197,3 +197,35 @@ test("a link to an icon, content or window names its element", () => {
   });
   expect(rootMeta(openBoard(source).layout)).toEqual(meta);
 });
+
+test("Y-up pixel anchors reflect across the origin without flipping local drawing geometry", () => {
+  const editor = new AuthoringDocument(fixture.replace('y="down"', 'y="up"'));
+  editor.move("drawing:note", { x: 40, y: 20 });
+  editor.move("sample:visits", { x: 75, y: -50 });
+  const layout = openBoardLayout(editor.exportSource());
+  expect(drawing(layout, "note").ops[0]?.transform).toMatchObject({ a: 1, d: 1, e: 40, f: -20 });
+  expect(layout.samples["sample:visits"]?.position).toEqual({ x: 75, y: 50 });
+  layout.content.Badge = { x: 20, y: 80 };
+  const saved = saveBoardLayout(layout);
+  const scene = new AuthoringDocument(saved).world;
+  expect(scene.y).toBe("up");
+  expect(scene.entities.get("content:Badge")?.position).toEqual({ x: 20, y: -80 });
+  expect(scene.entities.get("photo-frame")?.resourceId).toBe("photo");
+  expect(scene.entities.get("link:link")?.parameters?.from).toMatchObject({ target: "note" });
+  expect(drawing(openBoardLayout(saved), "note")).toEqual(drawing(layout, "note"));
+  expect(() => openBoard(fixture.replace('units="px"', 'units="m"'))).toThrow("pixel units");
+});
+
+test("an unsupported rotation retains its pin and geometry when another instance is edited", () => {
+  const source = fixture.replace(
+    '"position":{"x":640',
+    '"rotation":{"angle":0.7},"position":{"x":640',
+  );
+  const { layout, notes } = openBoard(source);
+  expect(notes.map((note) => note.id)).toContain("content:Badge");
+  expect(layout.content.Badge).toBeUndefined();
+  layout.samples = {};
+  const saved = new AuthoringDocument(saveBoardLayout(layout)).world;
+  expect(saved.entities.get("content:Badge")?.rotation).toEqual({ angle: 0.7 });
+  expect(saved.components.has("pin:badge")).toBe(true);
+});

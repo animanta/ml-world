@@ -43,7 +43,7 @@ drawing inside it. When another editor moves what an end holds, the board
 draws the arrow again on opening. Board flags (`inventory`, `drawings`) and the
 list of removed content are parameters on the root.
 
-The board opens any 2D World file. What is outside its profile (a resource,
+The board opens 2D pixel Worlds and legacy boards with implicit pixel coordinates. What is outside its profile (a resource,
 camera or view, an entity of another kind, an entity with references or
 parameters the board does not read, an element with an undeclared tag, an
 unknown root parameter) is kept as it is, written back on save, and listed
@@ -71,6 +71,24 @@ JSON for other tools, like **Export SVG**. It does not reopen as a board.
 | Desktop icons and demo windows | Authored widget references and icon and window placements                         | Migrate settings for widgets beyond Morph                |
 | Drawings and connectors        | Native groups and operations under their scene IDs; connectors as `link` elements | Share more component operations through the document API |
 | Live demos                     | Existing hosts restore interaction when their controls are opened                 | Record authored settings for more demos                  |
+
+## Local compatibility
+
+| Source | Board | World editor |
+| --- | --- | --- |
+| Browser Layout v1 | Migrate overrides on first open, retain fallback | Use the migrated World |
+| World v1, v2 and board profile 1 | Read legacy placements and drawings, write v3 profile 2 | Read World, edit placements by ID |
+| World v3 pixel board | Edit supported pins, native drawings and links | Draw native operations, mark other placements, preserve IDs and parameters |
+| Missing asset, unsupported pin, rotated or externally referenced entity | Keep opaque with a note | Retain references, no component migration |
+| Metres, Y-up without declared pixels, 3D | Refuse before replacement | Use scene tools |
+| Invalid source or Canvas IR JSON | Refuse | Refuse as World. Canvas IR tools can read render JSON |
+
+For Y-up pixels the preview and board reflect placement anchors through the X axis
+at zero, mapping `(x, y)` to `(x, -y)`. Saving reflects them back. Scale is 1.
+Component artwork, link endpoints in board space and native Canvas IR stay
+Y-down. Drawing offsets are baked into operations once. Opaque nodes retain
+source coordinates. No metres-to-pixels ratio is assumed. See
+[round-trip tests](../packages/playground/test/board-profile.test.ts).
 
 ## Drawings and widgets
 

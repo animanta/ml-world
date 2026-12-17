@@ -14,7 +14,13 @@ export { listSampleComponents } from "./sample-instance";
 
 export { saveBoardLayout } from "./board-source";
 
-import { BOARD_PROFILE, BOARD_PROFILE_V1, PLAYGROUND_BOARD_ID, emptyLayout } from "./board-state";
+import {
+  BOARD_PROFILE,
+  BOARD_PROFILE_V1,
+  PLAYGROUND_BOARD_ID,
+  emptyLayout,
+  boardPoint,
+} from "./board-state";
 import type { Layout, PreservedBoard, WorldNode } from "./board-state";
 
 export {
@@ -88,21 +94,32 @@ class BoardReader {
 
   constructor(private readonly world: WorldSnapshot) {
     this.statuses = componentStatus(world, BOARD_COMPONENTS);
+    if (world.defaultCameraId !== undefined) {
+      this.preserved.defaultCamera = world.defaultCameraId;
+    }
     if (world.id !== PLAYGROUND_BOARD_ID) {
       this.preserved.rootId = world.id;
     }
   }
 
   readRoot(): void {
-    const { profile, units, y } = this.world;
+    this.readAxis();
+    const { profile } = this.world;
     if (profile !== undefined && profile !== BOARD_PROFILE && profile !== BOARD_PROFILE_V1) {
       this.notes.push({ tag: "world", reason: `profile ${profile} is read as ${BOARD_PROFILE}` });
     }
-    if (units === "m" || y === "up") {
-      this.notes.push({ tag: "world", reason: "coordinates are read as pixels with y down" });
-    }
     for (const [key, value] of Object.entries(this.world.parameters ?? {})) {
       this.readParameter(key, value);
+    }
+  }
+
+  private readAxis(): void {
+    const { units, y } = this.world;
+    if (units === "m" || (y === "up" && units !== "px")) {
+      throw new Error("Board conversion requires explicit pixel units for this coordinate system");
+    }
+    if (y === "up") {
+      this.layout.axis = y;
     }
   }
 
@@ -160,7 +177,8 @@ class BoardReader {
     }
     const reason = outsideProfile(read.entity, node);
     if (reason === undefined) {
-      restoreEntry(this.layout, read.entity, read.drawing);
+      const position = boardPoint(read.entity.position, this.layout.axis);
+      restoreEntry(this.layout, { ...read.entity, position }, read.drawing);
     }
     return reason;
   }
@@ -188,7 +206,12 @@ class BoardReader {
       ...Object.keys(layout.works),
     ]);
     validateWidgetDrawingIds(layout.drawings ?? [], Object.keys(layout.widgets));
-    if (preserved.rootId !== undefined || preserved.parameters || preserved.nodes.length) {
+    if (
+      preserved.rootId !== undefined ||
+      preserved.defaultCamera ||
+      preserved.parameters ||
+      preserved.nodes.length
+    ) {
       layout.preserved = preserved;
     }
     return { layout, notes: this.notes };

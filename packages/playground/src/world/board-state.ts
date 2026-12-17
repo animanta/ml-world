@@ -34,6 +34,7 @@ export interface WorldNode {
 export interface PreservedBoard {
   /** The file's root ID when it is not the Playground board's. */
   rootId?: string;
+  defaultCamera?: string;
   /** Root parameters the board does not read. */
   parameters?: { [key: string]: unknown };
   nodes: WorldNode[];
@@ -41,6 +42,7 @@ export interface PreservedBoard {
 
 export interface Layout {
   version: 1;
+  axis?: "up";
   inventory: boolean;
   morphBlend?: number;
   textFlow?: TextFlow;
@@ -53,6 +55,11 @@ export interface Layout {
   removed: string[];
   drawings: IRDocument[] | null;
   preserved?: PreservedBoard;
+}
+
+/** A reflection is its own inverse. Component-local Canvas IR remains in pixels. */
+export function boardPoint(point: Point, axis?: "up" | "down"): Point {
+  return axis === "up" && point.y !== 0 ? { x: point.x, y: -point.y } : point;
 }
 
 export const placementKinds = ["content", "windows", "icons"] as const;

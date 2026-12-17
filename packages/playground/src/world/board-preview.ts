@@ -2,6 +2,8 @@ import { Scene, replayDocument } from "canvas-ir";
 import type { IRDocument, Rect } from "canvas-ir";
 import type { WorldEntity, WorldSnapshot } from "@canvas-ir/world-document";
 
+import { boardPoint } from "./board-state";
+
 const SIZE = { width: 640, height: 400 };
 
 /** A placement the board knows only by its point: drawn as a labeled marker. */
@@ -21,7 +23,8 @@ function drawingBox(document: IRDocument, entity: WorldEntity): Rect | undefined
     : undefined;
 }
 
-function itemOf(world: WorldSnapshot, entity: WorldEntity): Item {
+function itemOf(world: WorldSnapshot, original: WorldEntity): Item {
+  const entity = { ...original, worldPosition: boardPoint(original.worldPosition, world.y) };
   const drawing =
     entity.drawingId === undefined ? undefined : world.drawings.get(entity.drawingId)?.document;
   const box = drawing && drawingBox(drawing, entity);
@@ -106,7 +109,10 @@ export class BoardPreview {
   private drawItem(ctx: CanvasRenderingContext2D, item: Item, selected: boolean): void {
     const { x, y, width, height } = item.box;
     if (item.drawing) {
-      const at = this.world.entities.get(item.id)?.worldPosition ?? { x: 0, y: 0 };
+      const at = boardPoint(
+        this.world.entities.get(item.id)?.worldPosition ?? { x: 0, y: 0 },
+        this.world.y,
+      );
       const current = ctx.getTransform();
       const view = {
         a: current.a,

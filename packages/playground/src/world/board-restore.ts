@@ -88,6 +88,9 @@ export function outsideProfile(entity: WorldEntity, node: WorldNode): string | u
   if (!BOARD_KINDS.includes(entity.kind)) {
     return `kind "${entity.kind}" is not a board component`;
   }
+  if (entity.rotation || entity.owner || entity.documentId) {
+    return "it has a rotation, owner or document reference";
+  }
   if ([entity.relativeTo, entity.resourceId].some(Boolean)) {
     return "it uses a placement or resource reference";
   }
