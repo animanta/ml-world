@@ -63,6 +63,11 @@ const RELEASE_RULES = [
   ".board-3d-event{position:fixed;left:16px;top:16px;z-index:5;margin:0;padding:6px 12px;border-radius:999px;background:#fffd;color:#0f172a;font:13px system-ui}",
   ".board-3d-event:empty{display:none}",
   ".board-in-3d .playground-links{display:none}",
+  // Drawings in 3D, over the board, which keeps running under it for the room's screen.
+  ".space-3d,.space-event,.space-back{display:none}",
+  ".space-open .space-3d{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:6;touch-action:none}",
+  ".space-open .space-event:not(:empty){display:block;position:fixed;left:16px;top:16px;z-index:7;margin:0;padding:6px 12px;border-radius:999px;background:#fffd;color:#0f172a;font:13px system-ui}",
+  ".space-open .space-back{display:block;position:fixed;left:16px;bottom:16px;z-index:7;font:14px system-ui;padding:6px 12px;border-radius:8px;border:1px solid #8884;background:#fffd;color:#111}",
   // Rules reads its mode once, when it starts, so it keeps the one it opened with.
   'a[href^="?mode="]{display:none!important}',
   ".room-view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}",

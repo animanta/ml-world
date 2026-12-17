@@ -29,6 +29,10 @@ function boardIn3d(): void {
 hostBoard(store, (name, mode) => {
   if (name === "board-3d") {
     boardIn3d();
+  } else if (name === "space") {
+    void import("./shell-space").then(({ openSpace }) => {
+      openSpace();
+    });
   } else {
     void openPage(name, mode);
   }

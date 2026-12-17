@@ -37,10 +37,28 @@ export interface SpaceHost {
   readonly canvas: HTMLCanvasElement;
   /** Shows the last event's type and path. */
   readonly onEvent: (text: string) => void;
+  /**
+   * The playground on the screen is this very page (as in the Animanta
+   * editor, which may not use frames), laid out under the room's canvas;
+   * otherwise it runs in a frame of its own.
+   */
+  readonly samePage?: boolean;
+  /** Whether the room is showing; while it is not, it neither draws nor takes keys. */
+  readonly active?: () => boolean;
 }
+
+/** Whether the room is showing, for a host that can hide it. */
+const isActive = (host: SpaceHost): boolean => host.active?.() ?? true;
+
+/** Whether a key goes to something being typed into rather than to the room. */
+const typing = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 export const startSpace = (host: SpaceHost): void => {
   const { canvas } = host;
+  const active = (): boolean => isActive(host);
+  const ours = (event: KeyboardEvent): boolean => active() && !typing(event.target);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const root = new THREE.Scene();
@@ -634,7 +652,7 @@ export const startSpace = (host: SpaceHost): void => {
     }
   });
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && ours(e)) {
       select(null);
     }
   });
@@ -657,7 +675,7 @@ export const startSpace = (host: SpaceHost): void => {
   };
   // While the playground has the keyboard its keys go to it, in its own window; these come only while this page has it.
   window.addEventListener("keydown", (e) => {
-    if (!MOVES[e.code] || e.ctrlKey || e.metaKey || e.altKey) {
+    if (!MOVES[e.code] || e.ctrlKey || e.metaKey || e.altKey || !ours(e)) {
       return;
     }
     held.add(e.code);
@@ -690,7 +708,7 @@ export const startSpace = (host: SpaceHost): void => {
   (window as unknown as { canvasIrSpace?: unknown }).canvasIrSpace = {
     walker: () => ({ at: walker.at.toArray(), yaw: walker.yaw }),
   };
-  const playground = showPlayground(root, world);
+  const playground = showPlayground(root, world, host.samePage === true);
   standObject(playground.stand, playground.board);
 
   // The host's input, in CSS pixels over the canvas.
@@ -860,6 +878,11 @@ export const startSpace = (host: SpaceHost): void => {
   const frame = (now: number): void => {
     const dt = Math.min(0.05, (now - then) / 1000);
     then = now;
+    if (!active()) {
+      held.clear();
+      requestAnimationFrame(frame);
+      return;
+    }
     if (state.spinning) {
       const turn = dt * state.speed * 2.5;
       shapes.cube.rotation.y += turn;
@@ -899,6 +922,27 @@ export const startSpace = (host: SpaceHost): void => {
 /** The playground's page size on the screen, in CSS pixels: 16 by 10, as the screen is. */
 const PAGE = { width: 1280, height: 800 };
 
+/** The playground in a frame of its own, laid out at its size but covered by the 3D canvas, so the browser keeps running it. */
+const framed = (loaded: () => void): HTMLIFrameElement => {
+  const frame = document.createElement("iframe");
+  frame.src = "./index.html";
+  frame.title = "The playground, shown on the screen";
+  frame.tabIndex = -1;
+  Object.assign(frame.style, {
+    position: "fixed",
+    left: "0",
+    top: "0",
+    width: `${PAGE.width}px`,
+    height: `${PAGE.height}px`,
+    border: "0",
+    zIndex: "-1",
+    pointerEvents: "none",
+  });
+  document.body.append(frame);
+  frame.addEventListener("load", loaded);
+  return frame;
+};
+
 /**
  * The whole playground on a big screen in the room: its page runs in a frame
  * of its own behind the 3D canvas, and its three canvases (the board, the
@@ -906,7 +950,7 @@ const PAGE = { width: 1280, height: 800 };
  * Pointer and wheel input over the screen is sent to its board at the point
  * under the ray, and a press on it gives it the keyboard.
  */
-const showPlayground = (root: THREE.Object3D, world: World) => {
+const showPlayground = (root: THREE.Object3D, world: World, samePage: boolean) => {
   const geometry = new THREE.PlaneGeometry(4.8, 3);
   const shot = document.createElement("canvas");
   shot.width = PAGE.width;
@@ -938,22 +982,6 @@ const showPlayground = (root: THREE.Object3D, world: World) => {
     color: "#475569",
   });
 
-  // The page, laid out at its size but covered by the 3D canvas, so the browser keeps running it.
-  const frame = document.createElement("iframe");
-  frame.src = "./index.html";
-  frame.title = "The playground, shown on the screen";
-  frame.tabIndex = -1;
-  Object.assign(frame.style, {
-    position: "fixed",
-    left: "0",
-    top: "0",
-    width: `${PAGE.width}px`,
-    height: `${PAGE.height}px`,
-    border: "0",
-    zIndex: "-1",
-    pointerEvents: "none",
-  });
-  document.body.append(frame);
   let page: {
     win: Window & typeof globalThis;
     board: HTMLCanvasElement;
@@ -966,8 +994,7 @@ const showPlayground = (root: THREE.Object3D, world: World) => {
   const focus = new Focus(world, screen, () => page?.board.getBoundingClientRect() ?? PAGE, {
     maxPixels: 4_194_304,
   });
-  frame.addEventListener("load", () => {
-    const win = frame.contentWindow as (Window & typeof globalThis) | null;
+  const attach = (win: (Window & typeof globalThis) | null): void => {
     const board = win?.document.getElementById("board") as HTMLCanvasElement | null;
     if (!win || !board) {
       return;
@@ -985,7 +1012,15 @@ const showPlayground = (root: THREE.Object3D, world: World) => {
     const raf = win.requestAnimationFrame.bind(win);
     win.requestAnimationFrame = (callback) => raf((t) => (callback(t), (dirty = true)));
     dirty = true;
-  });
+  };
+  const frame = samePage
+    ? null
+    : framed(() => {
+        attach(frame?.contentWindow as (Window & typeof globalThis) | null);
+      });
+  if (samePage) {
+    attach(window);
+  }
 
   /** Where a host pixel lands on the page, in its client pixels, or null off the screen. */
   const at = (p: { x: number; y: number }) => {
@@ -1060,7 +1095,7 @@ const showPlayground = (root: THREE.Object3D, world: World) => {
     },
     /** A press elsewhere in the room takes the keyboard back from the page. */
     release: (): void => {
-      if (document.activeElement === frame) {
+      if (frame && document.activeElement === frame) {
         frame.blur();
       }
       window.focus();

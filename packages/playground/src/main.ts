@@ -1867,6 +1867,12 @@ const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
     ...(hostedPages
       ? [
           {
+            text: "Drawings in 3D",
+            onClick: () => {
+              hostedPages("space", "");
+            },
+          },
+          {
             text: "The board in 3D",
             onClick: () => {
               hostedPages("board-3d", "");
