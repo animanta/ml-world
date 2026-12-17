@@ -44,7 +44,14 @@ bun test packages/runtime packages/observation packages/world-document packages/
 The last example prints observation metadata and writes SVGs. Two overlapping shots
 share the front-elevation [interview scene](world-document.md#run-the-interview-example)
 with separate camera crops and a temporary inspection crop. Cinema uses a Planck visitor
-and procedural color reel as sampled media.
+and a silent [Sail rendition](../packages/world-example/fixtures/sail.json)
+created for this repository. The local provider admits only `media:sail` revision 1,
+checking SHA-256 over compact UTF-8 JSON. Its 72 flattened PNG frames start at
+zero and loop at 24 fps. The screen clock reports elapsed seconds, the absolute
+frame index, the loop frame and its source timestamp. Capture composites that
+frame into the detached SVG alongside World geometry. No audio, editable media
+layers or hosted fetch are included. Reload resets playback to 0.25 s. Seek to
+2.1875 s to see frame 52 while the visitor continues independently.
 
 [`interview.sequence`](../packages/world-example/fixtures/interview.sequence)
 (`canvas-ir.sequence` v1) references the World by ID in one direction only.

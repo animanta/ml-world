@@ -46,6 +46,13 @@ async function checkDocument(page: Page): Promise<void> {
   await reportHas(page, '"x": 0.3');
 }
 
+async function screenFrame(page: Page) {
+  const src = await page.locator("figure img").first().getAttribute("src");
+  const png = decodeURIComponent(src ?? "").match(/data:image\/png;base64,[A-Za-z0-9+/=]+/);
+  assert(png);
+  return png[0];
+}
+
 async function checkCinema(page: Page): Promise<void> {
   await reportHas(page, '"steps": 15');
   await page.getByRole("button", { name: "Pause screen" }).click();
@@ -54,18 +61,22 @@ async function checkCinema(page: Page): Promise<void> {
   await advance.click();
   await reportHas(page, '"steps": 21');
   await reportHas(page, '"seconds": 0.25');
-  const first = page.locator("figure img").first();
-  const initial = await first.getAttribute("src");
+  const initial = await screenFrame(page);
   await page.getByRole("button", { name: "Seek screen" }).click();
   await reportHas(page, '"seconds": 2.1875');
   await reportHas(page, '"index": 52');
-  assert.notEqual(await first.getAttribute("src"), initial);
+  const sought = await screenFrame(page);
+  assert.notEqual(sought, initial);
   await advance.click();
   await reportHas(page, '"steps": 27');
   await reportHas(page, '"seconds": 2.1875');
   await page.getByRole("button", { name: "Repeat cut" }).click();
   await reportHas(page, '"eventsBefore": 1');
   await reportHas(page, '"eventsAfter": 1');
+  assert.equal(await screenFrame(page), sought);
+  await page.reload();
+  await reportHas(page, '"steps": 15');
+  assert.equal(await screenFrame(page), initial);
 }
 
 async function checkObservation(page: Page): Promise<void> {

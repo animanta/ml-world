@@ -1,6 +1,6 @@
-<world id="cinema" version="1" space="2d">
-  <entity id="floor" kind="ground" position.x="0" position.y="0" />
-  <entity id="visitor" kind="person" position.x="1.6" position.y="2.6" />
-  <entity id="screen" kind="screen" resource="film" position.x="3.6" position.y="2" />
-  <resource id="film" uri="media:color-reel" />
+<world id="cinema" version="3" space="2d" units="m" y="up">
+  <entity id="floor" kind="ground" ><script type="application/json">{"position": {"x": 0.0, "y": 0.0}}</script></entity>
+  <entity id="visitor" kind="person" ><script type="application/json">{"position": {"x": 1.6, "y": 2.6}}</script></entity>
+  <entity id="screen" kind="screen" resource="film" ><script type="application/json">{"position": {"x": 3.6, "y": 2.0}}</script></entity>
+  <resource id="film" uri="media:sail" revision="1" type="application/json" digest="sha256-LtUVrAJy15JmOf8UkMBSj+S4HXunkqn7l9Mrq3E75tw=" />
 </world>

@@ -107,7 +107,7 @@ test("fractional parent times can capture the same established source instant", 
 });
 
 test("the screen clock pauses and seeks while the visitor advances, and cuts sample without replay", async () => {
-  const cinema = createCinema(cinemaSource);
+  const cinema = await createCinema(cinemaSource);
   const original = cinema.save();
   cinema.execution.advanceTo(0.25);
   const early = cinema.stats();
@@ -119,14 +119,13 @@ test("the screen clock pauses and seeks while the visitor advances, and cuts sam
   expect(moving.y).toBeGreaterThan(early.visitor.y);
   cinema.execution.seekClock("screen", 2.1875);
   cinema.execution.advanceTo(0.6);
-  cinema.updateScreen();
   const beforeCapture = cinema.stats();
   const current = captured(await cinema.capture());
   expect(current.state.clocks).toEqual([
     { instanceId: "cinema", clockId: "world", seconds: 0.6 },
     { instanceId: "cinema", clockId: "screen", seconds: 2.1875 },
   ]);
-  expect(current.views[0]?.svg).toContain("#c06040");
+  expect(current.views[0]?.svg).toContain("data:image/png;base64,");
   expect(current.answers[0]).toMatchObject({
     object: { source: { kind: "authored", documentId: "cinema", objectId: "visitor" } },
   });
@@ -175,4 +174,32 @@ test("a scoped interview agent can move only a freshly picked authored entity", 
   });
   expect(agent.trial()).toMatchObject({ status: "unsupported" });
   interview.execution.dispose();
+});
+
+test("the screen reopens at the pinned rendition and never resolves foreign targets", async () => {
+  const { default: film } = await import("../fixtures/sail.json");
+  const cinema = await createCinema(cinemaSource);
+  cinema.execution.seekClock("screen", 2.1875);
+  const first = captured(await cinema.capture());
+  expect(first.views[0]?.svg).toContain(String(film.frames[52]));
+  expect(captured(await cinema.capture())).toEqual(first);
+  const saved = cinema.exportSource();
+  cinema.dispose();
+  const reopened = await createCinema(saved);
+  reopened.execution.seekClock("screen", 2.1875);
+  expect(captured(await reopened.capture()).views).toEqual(first.views);
+  reopened.dispose();
+  await assert.rejects(
+    createCinema(saved, () => Promise.resolve({ status: 403 })),
+    /forbidden/,
+  );
+  await assert.rejects(
+    createCinema(saved, () => Promise.resolve({ status: 404 })),
+    /missing/,
+  );
+  await assert.rejects(
+    createCinema(saved, () => Promise.resolve({ status: 200, bytes: new Uint8Array() })),
+    /mismatch/,
+  );
+  await assert.rejects(createCinema(saved.replace("media:sail", "media:private")), /Unavailable/);
 });

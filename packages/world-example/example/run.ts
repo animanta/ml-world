@@ -75,14 +75,13 @@ try {
   interview.execution.dispose();
 }
 
-const cinema = createCinema(cinemaSource);
+const cinema = await createCinema(cinemaSource);
 try {
   cinema.execution.advanceTo(0.25);
   cinema.execution.setPaused("screen", true);
   cinema.execution.advanceTo(0.4);
   cinema.execution.seekClock("screen", 2.1875);
   cinema.execution.advanceTo(0.6);
-  cinema.updateScreen();
   await show("cinema", await cinema.capture());
   const cut = { sourceStart: 2, duration: 1 };
   console.log(

@@ -2,15 +2,14 @@ import { Physics } from "@canvas-ir/physics";
 import { SceneObserver } from "@canvas-ir/observation";
 import { Execution, sourceTime } from "@canvas-ir/runtime";
 import type { SourceRange } from "@canvas-ir/runtime";
-import type { WorldSnapshot } from "@canvas-ir/world-document";
-import { RecordingContext, Scene } from "canvas-ir";
+import { filmImage, registerFilm } from "./film";
+import type { ResourceFetch, WorldSnapshot } from "@canvas-ir/world-document";
+import { RecordingContext, Scene, toSVG } from "canvas-ir";
 import { AuthoringDocument } from "./authoring";
 import { sources } from "./sources";
 
-const palette = ["#1b5f79", "#c06040", "#655790"] as const;
-
 const costumes: Readonly<Record<string, { width: number; height: number; paint: string }>> = {
-  screen: { width: 135, height: 70, paint: palette[0] },
+  screen: { width: 135, height: 70, paint: "#1b5f79" },
   ground: { width: 400, height: 20, paint: "#493f34" },
 };
 
@@ -21,34 +20,14 @@ function cinemaScene(world: WorldSnapshot): Scene {
     const costume = costumes[entity.kind] ?? { width: 18, height: 18, paint: "#ed9944" };
     draw.beginGroup({ id: entity.id });
     draw.fillStyle = costume.paint;
-    draw.fillRect(x * 50, 200 - y * 50, costume.width, costume.height);
+    if (entity.id === "screen") {
+      draw.drawImage(filmImage(0), x * 50, 200 - y * 50);
+    } else {
+      draw.fillRect(x * 50, 200 - y * 50, costume.width, costume.height);
+    }
     draw.endGroup();
   }
   return new Scene(draw.getDocument());
-}
-
-function screenFill(world: WorldSnapshot, scene: Scene) {
-  const screen = world.entities.get("screen");
-  if (!screen?.resourceId || world.resources.get(screen.resourceId) !== "media:color-reel") {
-    throw new Error("Missing color-reel provider");
-  }
-  const screenOp = scene.get(scene.groupOps("screen")[0] ?? "");
-  if (screenOp?.kind !== "fill") {
-    throw new Error("Expected a screen fill");
-  }
-  return screenOp;
-}
-
-function registerFilm(execution: Execution) {
-  execution.addClock("screen");
-  return execution.registerSampler("color-reel", "screen", {
-    sample: ({ seconds }) => {
-      const index = Math.floor(seconds * 24);
-      const color =
-        palette[((index % palette.length) + palette.length) % palette.length] ?? palette[0];
-      return { index, color };
-    },
-  });
 }
 
 function registerPhysics(execution: Execution, scene: Scene) {
@@ -71,9 +50,27 @@ function registerPhysics(execution: Execution, scene: Scene) {
   return () => ({ steps, events, visitor: scene.bounds("visitor") });
 }
 
-function cinemaObserver(world: WorldSnapshot, scene: Scene, execution: Execution) {
+function cinemaObserver(
+  world: WorldSnapshot,
+  scene: Scene,
+  playback: { execution: Execution; frame: Awaited<ReturnType<typeof registerFilm>> },
+) {
+  const { execution, frame } = playback;
+  const screen = scene.groupOps("screen")[0];
   return new SceneObserver(scene, {
     sources: sources(world),
+    render: (document, options) => {
+      const sample = frame();
+      if (sample.status !== "ready") {
+        throw new Error(sample.reason);
+      }
+      const ops = document.ops.map((op) =>
+        op.id === screen && op.kind === "image"
+          ? { ...op, image: filmImage(sample.value.frame) }
+          : op,
+      );
+      return toSVG({ ...document, ops }, options);
+    },
     readState: () => ({
       instanceId: execution.id,
       occurrenceId: "cinema",
@@ -84,14 +81,15 @@ function cinemaObserver(world: WorldSnapshot, scene: Scene, execution: Execution
   });
 }
 
-export function createCinema(source: string) {
+export async function createCinema(source: string, fetch?: ResourceFetch) {
   const document = new AuthoringDocument(source);
-  const scene = cinemaScene(document.world);
-  const screen = screenFill(document.world, scene);
+
   const execution = new Execution("cinema");
-  const frame = registerFilm(execution);
+  const frame = await registerFilm(execution, document.world, fetch);
+  const scene = cinemaScene(document.world);
+
   const stats = registerPhysics(execution, scene);
-  const observer = cinemaObserver(document.world, scene, execution);
+  const observer = cinemaObserver(document.world, scene, { execution, frame });
   return {
     execution,
     frame,
@@ -101,12 +99,7 @@ export function createCinema(source: string) {
       const local = sourceTime(range, parentSeconds);
       return local === undefined ? undefined : frame(local);
     },
-    updateScreen: () => {
-      const result = frame();
-      if (result.status === "ready") {
-        scene.replace({ ...screen, paint: result.value.color });
-      }
-    },
+    exportSource: () => document.exportSource(),
     capture: () =>
       observer.capture({
         views: [{ id: "cinema", rect: { x: 0, y: 0, width: 400, height: 225 } }],

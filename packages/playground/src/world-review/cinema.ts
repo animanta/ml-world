@@ -3,7 +3,7 @@ import cinemaSource from "@canvas-ir/world-example/cinema.world" with { type: "t
 import { element } from "../world/controls";
 import { bindReview, frames, report, svgFrames } from "./ui";
 
-type Cinema = ReturnType<typeof createCinema>;
+type Cinema = Awaited<ReturnType<typeof createCinema>>;
 
 function sampleRepeatedCut(cinema: Cinema) {
   const cut = { sourceStart: 2, duration: 1 };
@@ -14,7 +14,6 @@ function sampleRepeatedCut(cinema: Cinema) {
 }
 
 async function renderCinema(cinema: Cinema, paused: boolean, repeatedCut: unknown): Promise<void> {
-  cinema.updateScreen();
   const observation = await cinema.capture();
   frames(...svgFrames(observation));
   report({
@@ -26,8 +25,8 @@ async function renderCinema(cinema: Cinema, paused: boolean, repeatedCut: unknow
   });
 }
 
-export function mountCinema(): void {
-  const cinema = createCinema(cinemaSource);
+async function openCinema(): Promise<void> {
+  const cinema = await createCinema(cinemaSource);
   const screenButton = element("pause-screen", HTMLButtonElement);
   const seekInput = element("screen-time", HTMLInputElement);
   let paused = false;
@@ -65,4 +64,12 @@ export function mountCinema(): void {
     },
     () => renderCinema(cinema, paused, repeatedCut),
   );
+}
+
+export function mountCinema(): void {
+  void openCinema().catch((error: unknown) => {
+    const notice = element("review-error", HTMLParagraphElement);
+    notice.textContent = String(error);
+    notice.hidden = false;
+  });
 }
