@@ -11,7 +11,7 @@
     "lint": "eslint . --max-warnings 0 --format ./tools/formatter.ts",
     "lint:baseline": "eslint . --suppress-all --format ./tools/formatter.ts",
     "lint:prune": "eslint . --prune-suppressions --format ./tools/formatter.ts",
-    "architecture": "bun tools/architecture.ts",
+    "architecture": "bash scripts/check-links.sh && bun tools/architecture.ts",
     "unused": "node node_modules/knip/bin/knip.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -6,7 +6,7 @@ codec_commit=6e63b0ae64744bee271762ed5d2e7037f314d64d
 codec_path=.vendor/ml-collab-codec
 
 if [[ ! -d "$codec_path/.git" ]]; then
-  git clone --no-checkout https://github.com/AnimaticML/ml-collab-codec.git "$codec_path"
+  git clone --no-checkout https://github.com/animanta/ml-collab-codec.git "$codec_path"
   git -C "$codec_path" checkout --detach "$codec_commit"
 fi
 
