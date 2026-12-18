@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { readElementManifest, openWorldSource, worldToJson } from "@canvas-ir/world-document";
-import { shellWorldDefinition } from "../src/world/shell-authoring";
+import { shellWorldDefinition, shellWorldV3Definition } from "../src/world/shell-authoring";
 import { installStage } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
 import { NEW_WORLD } from "../src/world/room-starter";
@@ -196,6 +196,13 @@ const descriptor = JSON.stringify({
   manifest,
   entry: "index.html",
   initial: JSON.stringify(worldToJson(seed.value).root),
+  // Version 4 only adds optional entity properties, so a version 3 World
+  // upgrades in place when its owner chooses Upgrade document.
+  schemaUpgrade: {
+    kind: "additive",
+    fromVersion: shellWorldV3Definition.version,
+    fromSha256: hash(JSON.stringify(shellWorldV3Definition)),
+  },
 });
 
 await Promise.all([

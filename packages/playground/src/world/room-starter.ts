@@ -71,7 +71,7 @@ const FURNISHINGS: readonly Furnishing[] = [
 
 /** The World Animanta creates for a new document, the editor release's seed. */
 export const NEW_WORLD =
-  '<world id="new-world" version="3" space="3d"><entity id="stage" kind="table" position.x="0" position.y="0" /></world>';
+  '<world id="new-world" version="4" space="3d"><entity id="stage" kind="table" position.x="0" position.y="0" /></world>';
 
 /** The one entity a World Animanta creates holds. */
 const PLACEHOLDER = "stage";
