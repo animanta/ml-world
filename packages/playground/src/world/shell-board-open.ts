@@ -77,14 +77,64 @@ if (links && stage && authoring.writable && isUntouched(authoring.world)) {
   );
 }
 
-const { board, remember } = await import("../main");
+const { board, remember, showBoard } = await import("../main");
 
 const detach = boardLocations(board);
 
-const closeDesk = deskMounts(board, async () => {
-  if (isUntouched(authoring.world)) {
-    remember();
+let pending = false;
+
+let updating = false;
+
+function refresh(): void {
+  pending = true;
+  if (!updating) {
+    updating = true;
+    requestAnimationFrame(() => void update());
   }
-  await store.flush();
-  links?.querySelector('a[href="?room"]')?.remove();
-});
+}
+
+async function displayWorld(): Promise<void> {
+  if (!isUntouched(authoring.world)) {
+    links?.querySelector('a[href="?room"]')?.remove();
+    if (authoring.world.space === "3d") {
+      closeDesk();
+      store.stop();
+      detach();
+      leaveBoard();
+      await import("./shell-room");
+      return;
+    }
+  }
+  await store.refresh(showBoard);
+}
+
+async function update(): Promise<void> {
+  try {
+    if (board.dragActive || board.tools.drawing) {
+      return;
+    }
+    pending = false;
+    await displayWorld();
+  } catch (error) {
+    console.error("Could not display the latest World", error);
+  } finally {
+    updating = false;
+    if (pending) {
+      refresh();
+    }
+  }
+}
+
+const closeDesk = deskMounts(
+  board,
+  async () => {
+    if (isUntouched(authoring.world)) {
+      remember();
+    }
+    await store.flush();
+    links?.querySelector('a[href="?room"]')?.remove();
+  },
+  refresh,
+);
+// Catch any edits received while the board was loading.
+refresh();

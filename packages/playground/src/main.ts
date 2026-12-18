@@ -40,7 +40,7 @@ import {
   textSink,
   Windows,
 } from "@canvas-ir/toolkit";
-import type { Connector } from "@canvas-ir/toolkit";
+import type { Connector, DesktopIcon } from "@canvas-ir/toolkit";
 import { datumAt, removeMissingCharts } from "./charts";
 import { Devtools } from "./devtools";
 import { createEmbed, destroyEmbed, setEmbedVisibility } from "./embeds";
@@ -647,7 +647,7 @@ const add = async (
     box = { ...box, x: box.x + dx, y: box.y + dy };
   }
   render();
-  if (box && !initial) {
+  if (box && !initial && remembering) {
     reveal(box);
   }
   return outer;
@@ -1124,11 +1124,13 @@ const storage = new BoardStorage(
   deskFixture ? { key: "canvasIrSpatialDesk", layout: spatialDesk } : undefined,
 );
 
-const layout = materializeBoard(storage.read(), {
+const defaults = {
   content: CONTENT_AT,
   icons: ICONS,
   windows: WINDOWS,
-});
+};
+
+const layout = materializeBoard(storage.read(), defaults);
 
 let controlFlow = layout.textFlow ?? DEFAULT_TEXT_FLOW;
 
@@ -1509,6 +1511,8 @@ const desktop = new Desktop({
   },
 });
 
+const icons = new Map<string, DesktopIcon>();
+
 /** An icon with its glyph, at its place in the collage, opening and closing a demo's window. */
 const icon = (
   id: string,
@@ -1518,11 +1522,8 @@ const icon = (
   show: () => void,
   hide?: () => void,
 ): void => {
-  if (!Object.hasOwn(layout.icons, id)) {
-    return;
-  }
   const at = ICONS[id] ?? { x: 0, y: 0, tilt: 0 };
-  desktop.add({
+  const item: DesktopIcon = {
     id,
     name,
     x: at.x,
@@ -1533,7 +1534,11 @@ const icon = (
     ...(open ? { open } : {}),
     ...(hide ? { hide } : {}),
     draw: (c) => drawGlyph(c, glyph),
-  });
+  };
+  icons.set(id, item);
+  if (Object.hasOwn(layout.icons, id)) {
+    desktop.add(item);
+  }
 };
 
 const morphIconOffset = 560;
@@ -1955,13 +1960,134 @@ if (!deskFixture) {
   new Chrome(cards, chromeOptions);
 }
 
-// Instantiate the authored samples. The field still opens through its widget.
-for (const [name, at] of Object.entries(layout.content)) {
-  const sample = samples.find((candidate) => candidate.name === name);
-  if (sample && name !== FIELD && !layout.removed.includes(name)) {
-    contentIds.set(name, await add(sample, at));
+function moveContent(name: string, at: Point): void {
+  const ids = (name === FIELD ? field : (contentIds.get(name) ?? [])).filter(exists);
+  const bounds = ids.length ? boxOf(ids) : null;
+  if (bounds && (at.x !== bounds.x || at.y !== bounds.y)) {
+    board.moveBy(ids, at.x - bounds.x, at.y - bounds.y);
   }
 }
+
+function removeMissingContent(next: Layout): void {
+  for (const [name, ids] of contentIds) {
+    if (!Object.hasOwn(next.content, name) || next.removed.includes(name)) {
+      board.remove(ids.filter(exists));
+      contentIds.delete(name);
+    }
+  }
+}
+
+async function updateContent(next: Layout): Promise<void> {
+  removeMissingContent(next);
+  for (const [name, at] of Object.entries(next.content)) {
+    if (next.removed.includes(name)) {
+      continue;
+    }
+    const sample = samples.find((candidate) => candidate.name === name);
+    if (sample && name !== FIELD && !contentIds.has(name)) {
+      contentIds.set(name, await add(sample, at));
+    } else {
+      moveContent(name, at);
+    }
+  }
+}
+
+function moveOpenWindow(id: string, at: Point): void {
+  const bounds = scene.getGroup(id) && scene.bounds(id, "geometry");
+  if (bounds && (at.x !== bounds.x || at.y !== bounds.y)) {
+    moveWindowBy(id, at.x - bounds.x, at.y - bounds.y);
+  }
+}
+
+function updateIcons(next: Layout): void {
+  for (const [id, item] of icons) {
+    const at = next.icons[id];
+    if (!at) {
+      desktop.remove(id);
+      continue;
+    }
+    if (!desktop.position(id)) {
+      desktop.add(item);
+    }
+    desktop.place(id, at);
+  }
+}
+
+function updateDesktop(next: Layout): void {
+  updateIcons(next);
+  for (const [name, at] of Object.entries(next.windows)) {
+    const id = WINDOW_OF[name];
+    if (id) {
+      moveOpenWindow(id, at);
+    }
+  }
+  updateWidgets(next);
+}
+
+function updateWidgets(next: Layout): void {
+  for (const id of Object.keys(layout.widgets)) {
+    if (!Object.hasOwn(next.widgets, id)) {
+      removeWidget(id);
+    }
+  }
+  for (const widget of Object.values(next.widgets)) {
+    const { id, position, blend } = widget;
+    if (!Object.hasOwn(layout.widgets, id)) {
+      mountMorphWidget(widget);
+    } else {
+      desktop.place(id, { x: position.x + morphIconOffset, y: position.y });
+      moveOpenWindow(morphSceneId(id) + ":window", position);
+      morphPlayback.get(id)?.update(blend);
+    }
+  }
+  morphPlayback.get(defaultMorph)?.update(next.morphBlend ?? 0);
+}
+
+function adoptLayout(next: Layout): void {
+  const autoplay = layout.pelicanAutoplay;
+  for (const key of Object.keys(layout)) {
+    if (!Object.hasOwn(next, key)) {
+      Reflect.deleteProperty(layout, key);
+    }
+  }
+  Object.assign(layout, next);
+  if (autoplay !== next.pelicanAutoplay && scene.getGroup(PELICAN_ID)) {
+    if (next.pelicanAutoplay === false) {
+      stopRiding();
+    } else {
+      startRiding();
+    }
+  }
+}
+
+/** Project a Shell update in place. Keep this window's view and never save the redraw. */
+export async function showBoard(source: string): Promise<void> {
+  const next = materializeBoard(openBoard(source).layout, defaults);
+  const selected = board.selected;
+  remembering = false;
+  try {
+    updateDesktop(next);
+    await updateContent(next);
+    await sampleInstances.reconcile(next.samples);
+    board.remove(Object.keys(layout.works).filter((id) => !Object.hasOwn(next.works, id)));
+    drawings.reconcile(next.drawings ?? []);
+    if (!next.drawings) {
+      drawStarter();
+    }
+    adoptLayout(next);
+    applyTextFlow(next.textFlow ?? DEFAULT_TEXT_FLOW);
+    boardWorks.restore();
+    board.adoptConnectors();
+    board.select(selected.filter(exists));
+    cards.render();
+    render();
+  } finally {
+    remembering = true;
+  }
+}
+
+// Instantiate the authored samples. The field still opens through its widget.
+await updateContent(layout);
 
 await sampleInstances.restore();
 
@@ -1974,6 +2100,10 @@ if (layout.drawings) {
     }
   }
 } else {
+  drawStarter();
+}
+
+function drawStarter(): void {
   for (const d of DRAWINGS) {
     drawOnBoard(d.id, d.draw);
   }

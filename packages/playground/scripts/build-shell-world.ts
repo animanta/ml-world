@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { readElementManifest, openWorldSource, worldToJson } from "@canvas-ir/world-document";
+import { defineDocumentSchema, parseDocument } from "ml-collab-codec";
+import { readElementManifest } from "@canvas-ir/world-document";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { installStage } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
@@ -170,7 +171,7 @@ const schema = JSON.stringify(shellWorldDefinition);
 
 // What Shell creates for a new World. A release that changes it cannot
 // replace an earlier one.
-const seed = openWorldSource(NEW_WORLD);
+const seed = parseDocument(NEW_WORLD, defineDocumentSchema(shellWorldDefinition));
 
 if (!seed.ok) {
   throw new Error("Invalid new World seed");
@@ -195,7 +196,7 @@ const descriptor = JSON.stringify({
   schemaSha256: hash(schema),
   manifest,
   entry: "index.html",
-  initial: JSON.stringify(worldToJson(seed.value).root),
+  initial: JSON.stringify(seed.value.root),
 });
 
 await Promise.all([

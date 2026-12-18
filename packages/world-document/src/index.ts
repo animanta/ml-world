@@ -4,6 +4,7 @@ import {
   decodeDocumentJson,
   DiagnosticError,
   fromTable,
+  ROOT_ID,
   parseDocument,
   serializeDocument,
   toTable,
@@ -113,17 +114,24 @@ export function openWorldJson(json: unknown): Result<Table> {
   );
 }
 
+// Live Shell replicas stay on their registered schema. Unlike a file import,
+// projecting or serializing them must not silently change their version.
+function tableSchema(table: Table) {
+  return table.get(ROOT_ID)?.props.version === "3" ? worldSchemaV3 : worldSchema;
+}
+
 export function worldToJson(table: Table): DocumentModel {
-  return fromTable(table, worldSchema.id, worldSchema.version);
+  const schema = tableSchema(table);
+  return fromTable(table, schema.id, schema.version);
 }
 
 export function worldToSource(table: Table): string {
-  return serializeDocument(worldToJson(table), worldSchema);
+  return serializeDocument(worldToJson(table), tableSchema(table));
 }
 
 export function projectWorld(table: Table): Result<WorldSnapshot> {
   try {
-    const diagnostics = validateDocument(worldToJson(table).root, worldSchema);
+    const diagnostics = validateDocument(worldToJson(table).root, tableSchema(table));
     return diagnostics.length ? { ok: false, diagnostics } : projectValidatedTable(table);
   } catch (error) {
     if (error instanceof DiagnosticError) {

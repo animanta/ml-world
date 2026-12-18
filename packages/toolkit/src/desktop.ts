@@ -86,6 +86,23 @@ export class Desktop {
     this.options.layer.components.mount(this.spec(icon));
   }
 
+  /** Reflect a saved position without reporting it as a drag. */
+  place(id: string, at: Point): void {
+    const old = this.at.get(id);
+    if (!old || (old.x === at.x && old.y === at.y)) {
+      return;
+    }
+    this.options.layer.components.move(this.groupOf(id), {
+      a: 1,
+      b: 0,
+      c: 0,
+      d: 1,
+      e: at.x - old.x,
+      f: at.y - old.y,
+    });
+    this.at.set(id, at);
+  }
+
   remove(id: string): void {
     if (!this.icons.delete(id)) {
       return;

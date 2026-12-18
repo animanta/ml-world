@@ -48,6 +48,18 @@ export class BoardDrawings {
     }
   }
 
+  reconcile(incoming: IRDocument[]): void {
+    const pending = new Map(incoming.map((drawing) => [drawingRoot(drawing).id, drawing]));
+    this.board.remove(this.list().filter((id) => !pending.has(id)));
+    for (const [id, drawing] of pending) {
+      if (this.has(id)) {
+        this.board.scene.replaceGroup(id, tagAuthoredDrawing(drawing, drawingRoot(drawing)));
+      } else {
+        this.restore(drawing);
+      }
+    }
+  }
+
   add(data: unknown): string {
     const { id, drawing } = stageDrawing(data);
     const ids = [...(drawing.groups ?? []), ...drawing.ops];

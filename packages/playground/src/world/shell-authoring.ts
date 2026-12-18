@@ -55,8 +55,15 @@ export class ShellWorldAuthoring {
     return projected.value;
   }
 
+  /** Includes transitions delivered alongside a local save receipt. */
+  changed: (() => void) | undefined;
+
   receive(events: ServerEvent[]): void {
+    const before = this.table;
     this.replica.receive(events);
+    if (this.table !== before) {
+      this.changed?.();
+    }
   }
 
   async save(command: WorldCommand): Promise<void> {

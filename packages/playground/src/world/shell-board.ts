@@ -29,6 +29,8 @@ export class ShellBoard {
   /** The latest board waiting to be saved; saving takes the newest only. */
   private waiting: Table | undefined;
 
+  private displayed: Table | undefined;
+
   private saving: Promise<void> | undefined;
 
   /** Set once the board hands the document over to the 3D room. */
@@ -40,11 +42,25 @@ export class ShellBoard {
   ) {}
 
   getItem(key: string): string | null {
+    if (key === BOARD_KEY) {
+      this.displayed = this.authoring.table;
+    }
     const world = this.authoring.world;
     if (key !== BOARD_KEY || isUntouched(world)) {
       return null;
     }
     return worldToSource(this.authoring.table);
+  }
+
+  /** Advance the baseline only after the view has caught up. */
+  async refresh(show: (source: string) => Promise<void>): Promise<void> {
+    await this.saving;
+    const current = this.authoring.table;
+    if (this.stopped || this.displayed === current || isUntouched(this.authoring.world)) {
+      return;
+    }
+    await show(worldToSource(current));
+    this.displayed = current;
   }
 
   setItem(key: string, source: string): void {
@@ -83,9 +99,11 @@ export class ShellBoard {
     while (this.waiting) {
       const target = this.waiting;
       this.waiting = undefined;
+      const base = this.displayed;
+      this.displayed = target;
       try {
         await this.authoring.edit((builder) => {
-          syncWorld(builder, target, { keepMounts: true });
+          syncWorld(builder, target, { keepMounts: true, ...(base ? { base } : {}) });
         });
       } catch (error) {
         this.report(error instanceof Error ? error.message : String(error));

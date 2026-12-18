@@ -8,10 +8,16 @@ import { ShellDocuments } from "./shell-mounts";
 import { RoomMounts } from "./shell-room-mounts";
 import type { MountDrop } from "./mount-layer";
 
-export function deskMounts(board: Board, prepare: () => Promise<void>) {
+export function deskMounts(board: Board, prepare: () => Promise<void>, refresh: () => void) {
   const { authoring, mount, parentOrigin, deliverTo } = received();
+  deliverTo((events) => {
+    authoring.receive(events);
+  });
   if (!mount) {
-    return () => {};
+    authoring.changed = refresh;
+    return () => {
+      authoring.changed = undefined;
+    };
   }
   const documents = new ShellDocuments(mount, parentOrigin);
   const messages = feedback();
@@ -24,15 +30,16 @@ export function deskMounts(board: Board, prepare: () => Promise<void>) {
     refreshControls(controls, authoring);
   }
   documents.changed = redraw;
-  deliverTo((events) => {
-    authoring.receive(events);
+  authoring.changed = () => {
+    refresh();
     redraw();
-  });
+  };
   if (authoring.writable) {
     addControl(board, host, messages);
   }
   redraw();
   const dispose = () => {
+    authoring.changed = undefined;
     controls.remove();
     host.dispose();
   };

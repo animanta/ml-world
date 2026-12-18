@@ -38,11 +38,13 @@ interface Change {
   readonly row: string;
   readonly from: Element;
   readonly to: Element;
+  /** The board this writer actually saw before editing. */
+  readonly base?: Element;
 }
 
-function syncProps(builder: ChangeBuilder, { row, from, to }: Change): void {
+function syncProps(builder: ChangeBuilder, { row, from, to, base }: Change): void {
   for (const key of new Set([...Object.keys(from.props), ...Object.keys(to.props)])) {
-    if (!same(from.props[key], to.props[key])) {
+    if ((!base || !same(base.props[key], to.props[key])) && !same(from.props[key], to.props[key])) {
       builder.set(row, key, to.props[key]);
     }
   }
@@ -62,7 +64,7 @@ function replaceChildren(builder: ChangeBuilder, row: string, to: readonly unkno
   });
 }
 
-function syncChildren(builder: ChangeBuilder, { row, from, to }: Change): void {
+function syncChildren(builder: ChangeBuilder, { row, from, to, base }: Change): void {
   const before = from.content ?? [];
   const after = to.content ?? [];
   if (same(before, after)) {
@@ -72,17 +74,49 @@ function syncChildren(builder: ChangeBuilder, { row, from, to }: Change): void {
     replaceChildren(builder, row, after);
     return;
   }
+  syncKeyed(builder, { row, before, after }, seenChildren(base));
+}
+
+type Named = Element & { id: string };
+
+function seenChildren(base?: Element) {
+  const original = base?.content ?? [];
+  return base && keyed(original) ? new Map(original.map((child) => [child.id, child])) : undefined;
+}
+
+function unchangedOrDeleted(
+  previous: Element | undefined,
+  old: Element | undefined,
+  child: Element,
+) {
+  return previous && (!old || same(previous, child));
+}
+
+function syncKeyed(
+  builder: ChangeBuilder,
+  { row, before, after }: { row: string; before: readonly Named[]; after: readonly Named[] },
+  seen: Map<string, Named> | undefined,
+) {
   const wanted = new Map(after.map((child) => [child.id, child]));
   for (const child of before) {
-    if (!wanted.has(child.id)) {
+    if (!wanted.has(child.id) && (!seen || seen.has(child.id))) {
       builder.deleteNode(child.id);
     }
   }
   const kept = new Map(before.map((child) => [child.id, child]));
   after.forEach((child, index) => {
     const old = kept.get(child.id);
+    const previous = seen?.get(child.id);
+    if (unchangedOrDeleted(previous, old, child)) {
+      return;
+    }
     if (old) {
-      syncElement(builder, { row: child.id, from: old, to: child });
+      syncElement(builder, {
+        row: child.id,
+        from: old,
+        to: child,
+        ...(previous ? { base: previous } : {}),
+      });
     } else {
       const length = builder.read(row)?.children.length ?? 0;
       builder.insertNode(row, Math.min(index, length), specOf(child));
@@ -118,7 +152,7 @@ function withLiveMounts(from: Element, to: Element): Element {
 export function syncWorld(
   builder: ChangeBuilder,
   target: Table,
-  options?: { keepMounts: boolean },
+  options?: { keepMounts: boolean; base?: Table },
 ): void {
   const from = worldToJson(builder.current()).root as Element;
   const opened = worldToJson(target).root as Element;
@@ -127,6 +161,7 @@ export function syncWorld(
   const to: Element = { ...opened, props: { ...opened.props, version } };
   syncElement(builder, {
     row: ROOT_ID,
+    ...(options?.base ? { base: worldToJson(options.base).root } : {}),
     from,
     to: options?.keepMounts ? withLiveMounts(from, to) : to,
   });

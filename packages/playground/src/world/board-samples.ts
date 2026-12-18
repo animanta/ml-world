@@ -169,6 +169,21 @@ export class BoardSamples {
     }
   }
 
+  /** Replace only changed samples, preserving other editors and chart drafts. */
+  async reconcile(next: Layout["samples"]): Promise<void> {
+    const prior = this.layout.samples;
+    for (const id of Object.keys(prior)) {
+      if (JSON.stringify(prior[id]) !== JSON.stringify(next[id])) {
+        this.remove(id);
+      }
+    }
+    for (const instance of Object.values(next)) {
+      if (!Object.hasOwn(prior, instance.id)) {
+        await this.install(instance, false);
+      }
+    }
+  }
+
   async add(input: SampleInstance): Promise<string> {
     const instance = validateSample(input);
     await this.install(instance, true);
