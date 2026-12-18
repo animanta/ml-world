@@ -13,7 +13,7 @@ import { ShellBoard } from "../src/world/shell-board";
 import { BOARD_KEY } from "../src/world/board-storage";
 
 function source(left: number, right: number, extra = "") {
-  return `<world id="board" version="3" space="2d"><entity id="left" kind="note" position.x="${String(left)}" position.y="0" /><entity id="right" kind="note" position.x="${String(right)}" position.y="0" />${extra}</world>`;
+  return `<world id="board" version="4" space="2d"><entity id="left" kind="note" position.x="${String(left)}" position.y="0" /><entity id="right" kind="note" position.x="${String(right)}" position.y="0" />${extra}</world>`;
 }
 
 function session() {
@@ -45,7 +45,7 @@ function session() {
     const board = new ShellBoard(authoring, (problem) => {
       throw new Error(problem);
     });
-    expect(board.getItem(BOARD_KEY)).toContain('version="3"');
+    expect(board.getItem(BOARD_KEY)).toContain('version="4"');
     return { authoring, board };
   }
   return { join, sent };

@@ -16,7 +16,7 @@ import type { WorldSdk } from "../src/world/shell-sdk";
 function mounted(target: string, writable: boolean): Extract<MountOutcome, { status: "opened" }> {
   // Shell stores the World at the schema version its format was registered with.
   const parsed = parseDocument(
-    '<world id="board" version="3" space="2d" />',
+    `<world id="board" version="${shellWorldDefinition.version}" space="2d" />`,
     defineDocumentSchema(shellWorldDefinition),
   );
   if (!parsed.ok) {

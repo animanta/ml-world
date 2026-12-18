@@ -142,9 +142,9 @@ drawing, or else a box of the entity's extent labelled with its kind.
 />
 ```
 
-Animanta keeps a format's schema fixed across editor releases, so the Animanta
-editor still stores Worlds as version 3 (`worldSchemaV3Definition`) until Shell
-can move a format to a new schema version.
+In Animanta, new Worlds start at version 4 from editor 2.0.0. Its release
+declares an additive upgrade from version 3, so an existing World keeps version
+3 and its editor until its owner chooses **Editor settings → Upgrade document**.
 
 Version 3 adds an entity `rotation`: how it is turned in its parent's frame.
 In 2D it is an `angle` in radians that turns +x toward +y (clockwise on screen
