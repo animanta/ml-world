@@ -19,7 +19,16 @@ function geometryOf(entity: WorldEntity): { geometry: BoxGeometry; color: string
   if (entity.kind === "table") {
     return { geometry: new BoxGeometry(1.6, 0.12, 0.8), color: "#96693e" };
   }
-  return undefined;
+  return placeholderOf(entity);
+}
+
+/** An entity of a kind this preview can't draw still fills the size its package gave it. */
+function placeholderOf({ extent }: WorldEntity) {
+  if (extent === undefined) {
+    return undefined;
+  }
+  const depth = 2 * (extent.z ?? 0.01);
+  return { geometry: new BoxGeometry(2 * extent.x, 2 * extent.y, depth), color: "#9aa4b2" };
 }
 
 function model(entity: WorldEntity, space: WorldSnapshot["space"]) {

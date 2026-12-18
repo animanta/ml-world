@@ -13,6 +13,8 @@ interface Item {
   readonly id: string;
   readonly box: Rect;
   readonly drawing?: IRDocument;
+  /** What a marker says: the ID, or the kind of an element sized by its package. */
+  readonly label: string;
 }
 
 function drawingBox(document: IRDocument, entity: WorldEntity): Rect | undefined {
@@ -28,10 +30,18 @@ function itemOf(world: WorldSnapshot, original: WorldEntity): Item {
   const drawing =
     entity.drawingId === undefined ? undefined : world.drawings.get(entity.drawingId)?.document;
   const box = drawing && drawingBox(drawing, entity);
+  if (drawing && box) {
+    return { id: entity.id, box, drawing, label: entity.id };
+  }
   const { x, y } = entity.worldPosition;
-  return drawing && box
-    ? { id: entity.id, box, drawing }
-    : { id: entity.id, box: { x, y, ...MARKER } };
+  const { extent } = entity;
+  return extent
+    ? {
+        id: entity.id,
+        box: { x: x - extent.x, y: y - extent.y, width: 2 * extent.x, height: 2 * extent.y },
+        label: entity.kind,
+      }
+    : { id: entity.id, box: { x, y, ...MARKER }, label: entity.id };
 }
 
 function union(items: readonly Item[]): Rect {
@@ -47,7 +57,8 @@ function union(items: readonly Item[]): Rect {
 
 /**
  * The 2D preview of a board in pixels with y down: native drawings are drawn
- * from their operations, every other entity is a marker at its position.
+ * from their operations; an entity its package sized is a box labelled with its kind;
+ * any other is a marker at its position.
  */
 export class BoardPreview {
   readonly element = document.createElement("canvas");
@@ -130,7 +141,7 @@ export class BoardPreview {
       ctx.fillRect(x, y, width, height);
       ctx.fillStyle = "#24433d";
       ctx.font = `${String(12 / this.scale)}px system-ui, sans-serif`;
-      ctx.fillText(item.id, x + 4 / this.scale, y + height / 2 + 4 / this.scale, width);
+      ctx.fillText(item.label, x + 4 / this.scale, y + height / 2 + 4 / this.scale, width);
     }
     ctx.lineWidth = (selected ? 2 : 1) / this.scale;
     ctx.strokeStyle = selected ? "#165bdb" : "rgba(36, 67, 61, 0.35)";
