@@ -32,8 +32,9 @@ export type Selection =
 type Picker = Parent & { accept: string[] };
 
 export interface WorldSdk {
+  discoverHost(parentOrigin: string): Promise<{ contentsIcons?: number }>;
   connectContents(options: Parent & { select(id: string): boolean }): Channel & {
-    update(rows: (Match & { parentId: string | null })[], active?: string): void;
+    update(rows: (Match & { parentId: string | null; iconPath?: string })[], active?: string): void;
     activate(id?: string): void;
   };
   connectDocumentSearch(

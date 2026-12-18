@@ -20,7 +20,8 @@ bun packages/playground/scripts/build-shell-world.ts "$shell_checkout" \
 Build a second version in a separate directory. Supply each `release.json` and its
 manifest assets to Shell. The builder imports the shared editor SDK from the supplied
 Shell checkout. Use a revision that exports Contents, document search, entry names,
-Materials, file downloads and document mounts.
+Materials, file downloads, document mounts, `discoverHost` and `isIconPath`.
+The build validates all World icon paths against that SDK.
 
 `editor.js` connects to Shell and loads `app.js`, which starts the board or room.
 The isolated frame cannot fetch external data. Maps, books and Havok WebAssembly
@@ -55,9 +56,14 @@ table with a furnished room and starting camera. It reopens as a room.
 
 ### Shell tools in the SDK build
 
-These changes still need verification on Animanta. Use **Contents** or **Search**
-to jump to board items, room objects, mounted boards, views and cameras.
+Materials identifies World documents with a globe. On hosts that advertise
+`contentsIcons`, Contents also distinguishes groups, text, images, controls,
+grids, room objects, lights, mounts, views and cameras. Older hosts keep plain labels.
+
+Use **Contents** or **Search** to jump to board items, room objects, mounted boards, views and cameras.
 Search also finds drawn text. Return to the flat board or stop Walk or Play before jumping.
+
+Full verification of the following tools on Animanta is still pending.
 
 Open **World** to see the Materials name and rename it where permitted.
 Writers can choose **Preview texture** or drop a PNG, JPEG or WebP from Materials

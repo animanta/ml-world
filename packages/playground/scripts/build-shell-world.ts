@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { readElementManifest, openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition, shellWorldV3Definition } from "../src/world/shell-authoring";
+import { worldIcons } from "../src/world/shell-icons";
 import { installStage } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
 import { NEW_WORLD } from "../src/world/room-starter";
@@ -115,6 +116,15 @@ async function bundle(entrypoint: string): Promise<Uint8Array> {
   return new Uint8Array(await output.arrayBuffer());
 }
 
+async function validateIcons(sdk: string) {
+  const sdkModule = (await import(sdk)) as { isIconPath(path: string): boolean };
+  for (const [name, path] of Object.entries(worldIcons)) {
+    if (!sdkModule.isIconPath(path)) {
+      throw new Error("Invalid Shell icon: " + name);
+    }
+  }
+}
+
 /**
  * The editor's scripts. `editor.js` connects to Shell and then loads
  * `app.js`, which runs the board or the 3D room and, when opened, the
@@ -126,9 +136,10 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
   try {
     const entrypoint = join(scratch, "editor.ts");
     const sdk = join(shell, "packages/core/src/editor-sdk.ts");
+    await validateIcons(sdk);
     await Bun.write(
       entrypoint,
-      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument, {connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile});`,
+      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument, discoverHost, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument, {discoverHost, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile});`,
     );
     const scripts = new Map([
       ["editor.js", await bundle(entrypoint)],
@@ -207,6 +218,7 @@ const descriptor = JSON.stringify({
   identity,
   formatId: identity.schemaId,
   label: "Canvas IR World",
+  iconPath: worldIcons.globe,
   schema,
   schemaSha256: hash(schema),
   manifest,

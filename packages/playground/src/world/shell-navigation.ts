@@ -1,3 +1,4 @@
+import { worldIcons } from "./shell-icons";
 import type { WorldSdk } from "./shell-sdk";
 
 export interface Destination {
@@ -5,6 +6,7 @@ export interface Destination {
   label: string;
   parent?: string;
   textOnly?: boolean;
+  icon?: keyof typeof worldIcons;
 }
 
 function matches(items: Map<string, Destination>, query: string, signal: AbortSignal) {
@@ -39,12 +41,16 @@ export class Navigation {
 
   private active: string | undefined;
 
+  private icons = false;
+
+  private disposed = false;
+
   private signature = "";
 
   jump: (key: string) => boolean = () => false;
 
   constructor(
-    sdk: Pick<WorldSdk, "connectContents" | "connectDocumentSearch">,
+    sdk: Pick<WorldSdk, "connectContents" | "connectDocumentSearch" | "discoverHost">,
     parentOrigin: string,
   ) {
     const select = (id: string) => {
@@ -60,6 +66,14 @@ export class Navigation {
       parentOrigin,
       select,
       find: (query, signal) => matches(this.items, query, signal),
+    });
+    void sdk.discoverHost(parentOrigin).then(({ contentsIcons }) => {
+      if (!this.disposed && contentsIcons === 1) {
+        this.icons = true;
+        if (this.items.size) {
+          this.publish();
+        }
+      }
     });
   }
 
@@ -88,6 +102,10 @@ export class Navigation {
     this.search.invalidate();
   }
 
+  private iconPath({ icon }: Destination) {
+    return this.icons && icon ? { iconPath: worldIcons[icon] } : {};
+  }
+
   private publish() {
     const depths = new Map<string, number>();
     const rows = [];
@@ -97,7 +115,12 @@ export class Navigation {
       }
       const parent = this.parent(item, depths);
       depths.set(item.key, parent.depth);
-      rows.push({ id, parentId: parent.id, label: (item.label.trim() || item.key).slice(0, 1024) });
+      rows.push({
+        ...this.iconPath(item),
+        id,
+        parentId: parent.id,
+        label: (item.label.trim() || item.key).slice(0, 1024),
+      });
     }
     this.visible = depths;
     if (!depths.has(this.active ?? "")) {
@@ -126,6 +149,7 @@ export class Navigation {
   }
 
   dispose() {
+    this.disposed = true;
     this.contents.dispose();
     this.search.dispose();
   }

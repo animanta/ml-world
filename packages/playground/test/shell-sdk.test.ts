@@ -7,6 +7,7 @@ import {
   parseDocument,
   toTable,
 } from "ml-collab-codec";
+import { boardIcon, worldIcons } from "../src/world/shell-icons";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { ShellDocuments } from "../src/world/shell-mounts";
 import type { MountRequest, MountOutcome } from "../src/world/shell-mounts";
@@ -140,18 +141,21 @@ test("revocation closes only the affected replica and stale handles cannot edit"
   documents.dispose();
 });
 
-function navigationHost() {
+function navigationHost(features: { contentsIcons?: number } = {}) {
+  const snapshots: { rows: object[]; active: string | undefined }[] = [];
   const rows: string[] = [];
   let contents: Parameters<WorldSdk["connectContents"]>[0] | undefined;
   let search: Parameters<WorldSdk["connectDocumentSearch"]>[0] | undefined;
   const dispose = () => {};
   const sdk = {
+    discoverHost: () => Promise.resolve(features),
     connectContents(options) {
       contents = options;
       return {
         dispose,
         activate: dispose,
-        update(items) {
+        update(items, active) {
+          snapshots.push({ rows: items, active });
           rows.push(...items.map((item) => item.id));
         },
       };
@@ -160,9 +164,9 @@ function navigationHost() {
       search = options;
       return { dispose, invalidate: dispose };
     },
-  } satisfies Pick<WorldSdk, "connectContents" | "connectDocumentSearch">;
+  } satisfies Pick<WorldSdk, "connectContents" | "connectDocumentSearch" | "discoverHost">;
   const navigation = new Navigation(sdk, "https://example.org");
-  return { navigation, rows, contents, search };
+  return { navigation, rows, contents, search, snapshots };
 }
 
 test("Contents and Search share jumps, keep duplicate labels distinct and reject stale IDs", () => {
@@ -202,4 +206,44 @@ test("declining one saved reference leaves the next mount usable", async () => {
   documents.request(["first", "second"]);
   expect(calls).toHaveLength(2);
   documents.dispose();
+});
+
+test("Contents adds icons after discovery without changing row IDs, parents or selection", async () => {
+  const { navigation, snapshots } = navigationHost({ contentsIcons: 1 });
+  navigation.update([
+    { key: "art", label: "Art", icon: boardIcon("figure") },
+    { key: "name", parent: "art", label: "Name", icon: boardIcon("text") },
+    { key: "hidden", label: "Search only", textOnly: true },
+  ]);
+  navigation.activate("name");
+  const art = { id: "1", parentId: null, label: "Art" };
+  const name = { id: "2", parentId: "1", label: "Name" };
+  await Promise.resolve();
+  expect(snapshots).toEqual([
+    { rows: [art, name], active: undefined },
+    {
+      rows: [
+        { ...art, iconPath: worldIcons.picture },
+        { ...name, iconPath: worldIcons.text },
+      ],
+      active: "2",
+    },
+  ]);
+  navigation.dispose();
+});
+
+test("legacy and disposed channels never receive icon fields", async () => {
+  const legacy = navigationHost();
+  const closed = navigationHost({ contentsIcons: 1 });
+  const rows = [{ key: "box", label: "Box", icon: "mesh" as const }];
+  closed.navigation.update(rows);
+  closed.navigation.dispose();
+  await Promise.resolve();
+  legacy.navigation.update(rows);
+  for (const host of [legacy, closed]) {
+    expect(host.snapshots).toEqual([
+      { rows: [{ id: "1", parentId: null, label: "Box" }], active: undefined },
+    ]);
+  }
+  legacy.navigation.dispose();
 });

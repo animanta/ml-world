@@ -1,3 +1,4 @@
+import { boardIcon } from "./shell-icons";
 import { accessibilityTree } from "canvas-ir";
 import type { AccessibleNode } from "canvas-ir";
 import type { Board } from "@canvas-ir/toolkit";
@@ -7,7 +8,12 @@ import { tools } from "./shell-tools";
 
 function places(tree: readonly AccessibleNode[], parent?: string): Destination[] {
   return tree.flatMap((node) => [
-    { key: node.id, label: node.label || node.id, ...(parent ? { parent } : {}) },
+    {
+      key: node.id,
+      icon: boardIcon(node.role),
+      label: node.label || node.id,
+      ...(parent ? { parent } : {}),
+    },
     ...places(node.children, node.id),
   ]);
 }
@@ -17,7 +23,7 @@ function boardEntries(board: Board, tree: readonly AccessibleNode[]) {
   const { groups, ops } = board.scene.document;
   for (const group of groups ?? []) {
     if (!group.parent) {
-      entries.push({ key: group.id, label: group.id });
+      entries.push({ key: group.id, label: group.id, icon: "group" });
     }
   }
   for (const item of ops) {
@@ -63,16 +69,22 @@ export function boardLocations(board: Board) {
 export function roomLocations(world: WorldSnapshot): Destination[] {
   const entries: Destination[] = [];
   for (const key of world.views.keys()) {
-    entries.push({ key, label: "View · " + key });
+    entries.push({ key, icon: "view", label: "View · " + key });
   }
   for (const key of world.cameras.keys()) {
-    entries.push({ key, label: "Camera · " + key });
+    entries.push({ key, icon: "camera", label: "Camera · " + key });
   }
-  for (const { id, kind, parentId } of world.entities.values()) {
+  for (const { id, kind, parentId, documentId } of world.entities.values()) {
     if (kind === "body") {
       continue;
     }
-    entries.push({ key: id, label: kind + " · " + id, ...(parentId ? { parent: parentId } : {}) });
+    const icon = kind === "light" ? "light" : "mesh";
+    entries.push({
+      key: id,
+      icon: documentId ? "mount" : icon,
+      label: kind + " · " + id,
+      ...(parentId ? { parent: parentId } : {}),
+    });
   }
   return entries;
 }
