@@ -113,10 +113,38 @@ table, changes the reverse-shot camera, then undoes both edits.
 
 ## Schema versions
 
-The JSON model declares `schemaId: "canvas-ir.world"` and `schemaVersion: "3"`.
-The tagged source declares `version="3"` on the root. Version 1 and 2 files
+The JSON model declares `schemaId: "canvas-ir.world"` and `schemaVersion: "4"`.
+The tagged source declares `version="4"` on the root. Version 1 to 3 files
 (JSON and tagged source) still open: each version only adds to the one before,
-so they are upgraded on read and saved as version 3.
+so they are upgraded on read and saved as version 4.
+
+Version 4 adds two entity properties, so a reader without an element's package
+still keeps its place and shows something ([#47](https://github.com/animanta/ml-world/issues/47)):
+
+- `extent`: half its size along each axis around its position (`x`, `y`, and
+  `z` in 3D), written by its package. `sizeEntity` sets it.
+- `fallback`: the ID of a resource (an image or a model) or of the entity's own
+  drawing to show when its package is missing. `setEntityFallback` sets it.
+
+`placeholderOf(world, entity)` says what to show: the stored resource or
+drawing, or else a box of the entity's extent labelled with its kind.
+
+```html
+<resource id="die-picture" uri="die.png" type="image/png" />
+<entity
+  id="die"
+  kind="die"
+  position.x="10"
+  position.y="20"
+  extent.x="16"
+  extent.y="16"
+  fallback="die-picture"
+/>
+```
+
+Animanta keeps a format's schema fixed across editor releases, so the Animanta
+editor still stores Worlds as version 3 (`worldSchemaV3Definition`) until Shell
+can move a format to a new schema version.
 
 Version 3 adds an entity `rotation`: how it is turned in its parent's frame.
 In 2D it is an `angle` in radians that turns +x toward +y (clockwise on screen

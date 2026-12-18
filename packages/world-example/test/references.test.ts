@@ -37,9 +37,9 @@ function tablet(): WorldSnapshot {
   return world(opened.value);
 }
 
-// World versions only add to the ones before, so this reader opens versions 1 to 3.
+// World versions only add to the ones before, so this reader opens versions 1 to 4.
 const readsWorld = (format: string, version: string) =>
-  format === "canvas-ir.world" && Number(version) <= 3;
+  format === "canvas-ir.world" && Number(version) <= 4;
 
 /** A board room at revision 2: the note moved once, then once more. */
 function library() {

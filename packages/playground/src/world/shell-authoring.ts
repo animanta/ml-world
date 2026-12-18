@@ -4,11 +4,13 @@ import {
   moveCamera,
   moveEntity,
   projectWorld,
-  worldSchemaDefinition,
+  worldSchemaV3Definition,
 } from "@canvas-ir/world-document";
 import type { WorldPosition, WorldSnapshot } from "@canvas-ir/world-document";
 
-export const shellWorldDefinition = { ...worldSchemaDefinition, id: "runtime-canvas-ir-world" };
+// Animanta keeps a format's schema fixed across editor releases, so its Worlds
+// stay at version 3 until Shell can move a format to a new schema version.
+export const shellWorldDefinition = { ...worldSchemaV3Definition, id: "runtime-canvas-ir-world" };
 
 const schema = defineDocumentSchema(shellWorldDefinition);
 

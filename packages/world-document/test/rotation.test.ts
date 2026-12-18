@@ -47,5 +47,5 @@ test("a rotation of the wrong shape is diagnosed, and older versions still open"
   const older = openWorldSource(
     '<world id="w" version="2" space="2d"><entity id="e" kind="k" position.x="1" position.y="2" /></world>',
   );
-  expect(older.ok && worldToSource(older.value)).toContain('version="3"');
+  expect(older.ok && worldToSource(older.value)).toContain('version="4"');
 });

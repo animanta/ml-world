@@ -26,6 +26,7 @@ export function checkReferences(
   for (const row of table.values()) {
     diagnostics.push(...checkNesting(table, row));
     checkRowReferences(row, check);
+    diagnostics.push(...checkFallback(table, row), ...checkExtent(row, space));
     diagnostics.push(
       ...validatePlacement(row, {
         space,
@@ -88,6 +89,31 @@ function checkRowReferences(
   if (isPlaced(row)) {
     check(row, "relativeTo", "entity");
   }
+}
+
+/** A fallback names a resource, or a drawing inside the same entity. */
+function checkFallback(table: Table, row: TableNode): Diagnostic[] {
+  const id = row.tag === "entity" ? reference(row, "fallback") : undefined;
+  if (id === undefined) {
+    return [];
+  }
+  const target = table.get(id);
+  const own = target?.tag === "drawing" && target.parentId === row.id;
+  if (target?.tag === "resource" || own) {
+    return [];
+  }
+  const message = `Expected a resource or this entity's drawing with id "${id}"`;
+  return [diagnostic(row, "fallback", { code: "danglingReference", message })];
+}
+
+function checkExtent(row: TableNode, space: WorldSnapshot["space"]): Diagnostic[] {
+  const extent = row.props.extent as { z?: number } | undefined;
+  if (row.tag !== "entity" || space !== "2d" || extent?.z === undefined) {
+    return [];
+  }
+  return [
+    diagnostic(row, "extent.z", { code: "invalidValue", message: "A 2D extent has only x and y" }),
+  ];
 }
 
 function validatePlacement(

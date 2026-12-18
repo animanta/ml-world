@@ -41,6 +41,10 @@ export interface WorldEntity extends Placement {
   readonly owner?: string;
   /** The ID of the entity's native drawing, when it has one. */
   readonly drawingId?: string;
+  /** Half its size along each axis around its position, when its package gives one. */
+  readonly extent?: WorldPosition;
+  /** The resource or own drawing to show when its package is missing. */
+  readonly fallbackId?: string;
 }
 
 /**

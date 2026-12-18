@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
-import { Authority, captureBootstrap } from "ml-collab-codec";
-import { openWorldSource } from "@canvas-ir/world-document";
+import {
+  Authority,
+  captureBootstrap,
+  createAllocator,
+  defineDocumentSchema,
+  parseDocument,
+  toTable,
+} from "ml-collab-codec";
 import { shellWorldDefinition } from "../src/world/shell-authoring";
 import { ShellDocuments } from "../src/world/shell-mounts";
 import type { MountRequest, MountOutcome } from "../src/world/shell-mounts";
@@ -8,11 +14,15 @@ import { Navigation } from "../src/world/shell-navigation";
 import type { WorldSdk } from "../src/world/shell-sdk";
 
 function mounted(target: string, writable: boolean): Extract<MountOutcome, { status: "opened" }> {
-  const table = openWorldSource('<world id="board" version="3" space="2d" />');
-  if (!table.ok) {
+  // Shell stores the World at the schema version its format was registered with.
+  const parsed = parseDocument(
+    '<world id="board" version="3" space="2d" />',
+    defineDocumentSchema(shellWorldDefinition),
+  );
+  if (!parsed.ok) {
     throw new Error("Bad board");
   }
-  const authority = Authority.create(target, "epoch", table.value);
+  const authority = Authority.create(target, "epoch", toTable(parsed.value, createAllocator()));
   const { id, version } = shellWorldDefinition;
   const bootstrap = {
     document: captureBootstrap(authority, { id, version }),

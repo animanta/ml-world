@@ -121,7 +121,10 @@ export function syncWorld(
   options?: { keepMounts: boolean },
 ): void {
   const from = worldToJson(builder.current()).root as Element;
-  const to = worldToJson(target).root as Element;
+  const opened = worldToJson(target).root as Element;
+  // Opening upgrades the root's version; the stored World keeps its own.
+  const version = from.props.version ?? opened.props.version ?? null;
+  const to: Element = { ...opened, props: { ...opened.props, version } };
   syncElement(builder, {
     row: ROOT_ID,
     from,

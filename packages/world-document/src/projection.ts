@@ -1,5 +1,5 @@
 import { ROOT_ID } from "ml-collab-codec";
-import type { Diagnostic, JsonObject, Result, Table, TableNode } from "ml-collab-codec";
+import type { Diagnostic, Result, Table, TableNode } from "ml-collab-codec";
 import { checkReferences } from "./checks";
 import { drawingFromRows } from "./drawing";
 import { componentOf, documentOf, opaqueRow, resourceOf } from "./leaves";
@@ -141,22 +141,30 @@ function resolvePositions(
   return { ok: true, value: placements.rows, diagnostics: [] };
 }
 
+type EntityFields = Omit<WorldEntity, keyof Placement | "kind">;
+
+/** The fields that have a value; a missing or null one is left out. */
+function present(fields: { readonly [K in keyof EntityFields]-?: unknown }): EntityFields {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== undefined && value !== null),
+  );
+}
+
 function entity(table: Table, row: TableNode, placement: Placement): WorldEntity {
-  const resourceId = reference(row, "resource");
   const [drawingId] = drawingsOf(table, row);
-  const componentId = reference(row, "component");
-  const owner = reference(row, "owner");
-  const documentId = reference(row, "document");
-  const parameters = row.props.parameters as JsonObject | null | undefined;
   return {
     ...placement,
     kind: requiredReference(row, "kind"),
-    ...(resourceId !== undefined ? { resourceId } : {}),
-    ...(parameters !== undefined && parameters !== null ? { parameters } : {}),
-    ...(componentId === undefined ? {} : { componentId }),
-    ...(drawingId === undefined ? {} : { drawingId }),
-    ...(owner === undefined ? {} : { owner }),
-    ...(documentId === undefined ? {} : { documentId }),
+    ...present({
+      resourceId: reference(row, "resource"),
+      parameters: row.props.parameters,
+      componentId: reference(row, "component"),
+      drawingId,
+      owner: reference(row, "owner"),
+      documentId: reference(row, "document"),
+      extent: row.props.extent,
+      fallbackId: reference(row, "fallback"),
+    }),
   };
 }
 

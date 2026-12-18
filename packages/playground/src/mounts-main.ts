@@ -19,7 +19,7 @@ import type { Table } from "ml-collab-codec";
 import type { MountDrop, ShownMount } from "./world/mount-layer";
 import { RoomView } from "./world/room-view";
 
-const BOARD = `<world id="board" version="3" space="2d" units="px" y="down">
+const BOARD = `<world id="board" version="4" space="2d" units="px" y="down">
   <entity id="idea" kind="note"><script type="application/json">{"position":{"x":-180,"y":-100},"parameters":{"width":140,"height":90}}</script></entity>
   <entity id="sketch" kind="drawing"><script type="application/json">{"position":{"x":60,"y":-90},"parameters":{"width":180,"height":110}}</script></entity>
   <entity id="chart" kind="chart"><script type="application/json">{"position":{"x":-60,"y":90},"parameters":{"width":160,"height":100}}</script></entity>
@@ -40,7 +40,7 @@ const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 
 const BOARD_SIZE = { width: 640, height: 400 };
 
-const ROOM = `<world id="room" version="3" space="3d" units="m" y="up">
+const ROOM = `<world id="room" version="4" space="3d" units="m" y="up">
   ${pin("pin:mesh", "canvas-ir.mesh")}${pin("pin:light", "canvas-ir.light")}${pin("pin:mount", "canvas-ir.world-mount")}
   <document id="board-ref" format="canvas-ir.world" target="board" />
   <entity id="sky" kind="light" component="pin:light">${json({ position: { x: 0, y: 0, z: 0 }, parameters: { type: "ambient", color: "#ffffff", intensity: 0.7, ground: "#8c99ad", direction: { x: 0, y: 1, z: 0 } } })}</entity>

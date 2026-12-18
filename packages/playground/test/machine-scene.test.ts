@@ -26,7 +26,7 @@ const wasm = await HavokPhysics({ wasmBinary: await wasmFile.arrayBuffer() });
 test("the machine saves as a World file of placed, turned parts with bodies", () => {
   expect(machineSource(machineDesign())).toBe(fixture);
   expect(readMachine(fixture)).toEqual(machineDesign());
-  expect(fixture).toContain('version="3"');
+  expect(fixture).toContain('version="4"');
   expect(fixture).toContain('<entity id="domino3" kind="box" component="pin:box"');
 });
 

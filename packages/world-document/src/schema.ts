@@ -165,7 +165,10 @@ const references = {
   ),
 };
 
-function worldDefinition(version: "2" | "3", entityProps: Readonly<Record<string, JsonSchema>>) {
+function worldDefinition(
+  version: "2" | "3" | "4",
+  entityProps: Readonly<Record<string, JsonSchema>>,
+) {
   return {
     id: "canvas-ir.world",
     version,
@@ -184,17 +187,38 @@ function worldDefinition(version: "2" | "3", entityProps: Readonly<Record<string
 /** Version 2, kept so its files still open; they are upgraded on read. */
 export const worldSchemaV2 = defineDocumentSchema(worldDefinition("2", {}));
 
+const rotation = {
+  type: "object",
+  properties: { angle: coordinate, x: coordinate, y: coordinate, z: coordinate, w: coordinate },
+  additionalProperties: false,
+} as const;
+
+const size = { type: "number", minimum: 0 } as const;
+
 /**
  * Version 3 adds an entity `rotation`: an `angle` in 2D, a quaternion
  * (`x`, `y`, `z`, `w`) in 3D. A child is placed and turned in its parent's
- * turned frame.
+ * turned frame. Kept so its files still open; they are upgraded on read.
  */
-export const worldSchemaDefinition = worldDefinition("3", {
-  rotation: {
+export const worldSchemaV3Definition = worldDefinition("3", { rotation });
+
+export const worldSchemaV3 = defineDocumentSchema(worldSchemaV3Definition);
+
+/**
+ * Version 4 adds an entity `extent`, half its size along each axis around its
+ * position, so a reader without its package still keeps its place; and a
+ * `fallback`, the ID of a resource or of the entity's own drawing to show
+ * when the package is missing.
+ */
+export const worldSchemaDefinition = worldDefinition("4", {
+  rotation,
+  extent: {
     type: "object",
-    properties: { angle: coordinate, x: coordinate, y: coordinate, z: coordinate, w: coordinate },
+    properties: { x: size, y: size, z: size },
+    required: ["x", "y"],
     additionalProperties: false,
   },
+  fallback: id,
 });
 
 export const worldSchema = defineDocumentSchema(worldSchemaDefinition);

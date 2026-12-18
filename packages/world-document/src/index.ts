@@ -12,11 +12,11 @@ import {
 import type { Change, ChangeBuilder, DocumentModel, Result, Table } from "ml-collab-codec";
 import { projectValidatedTable } from "./projection";
 import type { WorldPosition, WorldSnapshot } from "./projection";
-import { worldSchema, worldSchemaV1, worldSchemaV2 } from "./schema";
+import { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3 } from "./schema";
 
-export { worldSchema, worldSchemaV1, worldSchemaV2 };
+export { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3 };
 
-export { worldSchemaDefinition } from "./schema";
+export { worldSchemaDefinition, worldSchemaV3Definition } from "./schema";
 
 export {
   checkComponentWrites,
@@ -87,7 +87,7 @@ function upgrade(parsed: Result<DocumentModel>): Result<DocumentModel> {
   };
 }
 
-const OLDER = [worldSchemaV1, worldSchemaV2];
+const OLDER = [worldSchemaV1, worldSchemaV2, worldSchemaV3];
 
 function olderSource(source: string) {
   const version = /^\s*<world\b[^>]*\sversion="(\d+)"/.exec(source)?.[1];
@@ -193,7 +193,14 @@ function requireTag(builder: ChangeBuilder, id: string, tag: string): void {
 
 export { digestOf, ResourceLoader, resolveDocument } from "./resources";
 
-export { insertEntity, removeEntity, setEntityParameters, turnEntity } from "./entity-edits";
+export {
+  insertEntity,
+  removeEntity,
+  setEntityFallback,
+  setEntityParameters,
+  sizeEntity,
+  turnEntity,
+} from "./entity-edits";
 
 export type { NewEntity } from "./entity-edits";
 
@@ -255,3 +262,7 @@ export type {
 export { ElementRegistry } from "./elements";
 
 export type { LiveDocumentSource, MountHost, MountResult } from "./elements";
+
+export { placeholderOf } from "./fallback";
+
+export type { Placeholder } from "./fallback";

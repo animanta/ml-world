@@ -15,6 +15,8 @@ export interface NewEntity {
   readonly rotation?: WorldRotation;
   readonly resource?: string;
   readonly document?: string;
+  readonly extent?: WorldPosition;
+  readonly fallback?: string;
 }
 
 function requireEntity(builder: ChangeBuilder, id: string): TableNode {
@@ -63,6 +65,26 @@ export function turnEntity(
 ): void {
   requireEntity(builder, id);
   builder.set(id, "rotation", rotation === undefined ? undefined : { ...rotation });
+}
+
+/** Sets the half-size its package gives an entity, or clears it. */
+export function sizeEntity(
+  builder: ChangeBuilder,
+  id: string,
+  extent: WorldPosition | undefined,
+): void {
+  requireEntity(builder, id);
+  builder.set(id, "extent", extent === undefined ? undefined : { ...extent });
+}
+
+/** Names the resource or own drawing to show when the entity's package is missing. */
+export function setEntityFallback(
+  builder: ChangeBuilder,
+  id: string,
+  fallback: string | undefined,
+): void {
+  requireEntity(builder, id);
+  builder.set(id, "fallback", fallback);
 }
 
 /** Replaces an entity's component parameters, writing only the ones that changed. */
