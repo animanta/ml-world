@@ -92,11 +92,26 @@ async function bundle(entrypoint: string): Promise<Uint8Array> {
     entrypoints: [entrypoint],
     target: "browser",
     minify: true,
-    plugins: [data.plugin()],
+    plugins: [
+      data.plugin(),
+      {
+        name: "separate-space",
+        setup(build) {
+          // The three.js room loads on demand so app.js fits Shell's per-file limit.
+          build.onResolve({ filter: /^\.\/shell-space$/u }, () => ({
+            path: "./space.js",
+            external: true,
+          }));
+        },
+      },
+    ],
   });
   const output = result.outputs[0];
   if (!result.success || !output || result.outputs.length !== 1) {
     throw new AggregateError(result.logs, "World editor build failed");
+  }
+  if (output.size > 4 * 1024 * 1024) {
+    throw new Error("Shell script exceeds 4 MiB: " + output.path);
   }
   return new Uint8Array(await output.arrayBuffer());
 }
@@ -119,6 +134,7 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
     const scripts = new Map([
       ["editor.js", await bundle(entrypoint)],
       ["app.js", await bundle(await appEntry(scratch, world))],
+      ["space.js", await bundle(world("shell-space.ts"))],
     ]);
     return scripts;
   } finally {
