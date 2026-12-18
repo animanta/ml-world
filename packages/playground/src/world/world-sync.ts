@@ -4,7 +4,7 @@
 // this turns each save into the few changes Shell stores.
 import { worldToJson } from "@canvas-ir/world-document";
 import { ROOT_ID } from "ml-collab-codec";
-import type { ChangeBuilder, JsonObject, NodeSpec, Table } from "ml-collab-codec";
+import type { ChangeBuilder, JsonObject, JsonValue, NodeSpec, Table } from "ml-collab-codec";
 
 /** An element as `worldToJson` gives it. */
 interface Element {
@@ -42,12 +42,62 @@ interface Change {
   readonly base?: Element;
 }
 
-function syncProps(builder: ChangeBuilder, { row, from, to, base }: Change): void {
-  for (const key of new Set([...Object.keys(from.props), ...Object.keys(to.props)])) {
-    if ((!base || !same(base.props[key], to.props[key])) && !same(from.props[key], to.props[key])) {
-      builder.set(row, key, to.props[key]);
+function isRecord(value: JsonValue | undefined): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+interface Fields {
+  readonly base: JsonObject;
+  readonly current: JsonObject;
+  readonly target: JsonObject;
+}
+
+type WriteField = (path: string[], value: JsonValue | undefined) => void;
+
+function nestedFields(
+  base: JsonValue | undefined,
+  current: JsonValue | undefined,
+  target: JsonValue | undefined,
+): Fields | undefined {
+  if (isRecord(current) && isRecord(target) && (base === undefined || isRecord(base))) {
+    return { base: base ?? {}, current, target };
+  }
+  return undefined;
+}
+
+// Compare against the writer’s view, even when a newer revision has arrived.
+// Objects merge by key. A removed or non-object parent supersedes stale child
+// edits. Explicit replacements, arrays and scalar conflicts use the last write.
+function syncFields(write: WriteField, path: string[], { base, current, target }: Fields): void {
+  for (const key of new Set([...Object.keys(base), ...Object.keys(target)])) {
+    const before = base[key];
+    const live = current[key];
+    const next = target[key];
+    if (same(before, next) || same(live, next)) {
+      continue;
+    }
+    const field = [...path, key];
+    const nested = nestedFields(before, live, next);
+    if (nested) {
+      syncFields(write, field, nested);
+    } else if (!(isRecord(before) && isRecord(next))) {
+      write(field, next);
     }
   }
+}
+
+function syncProps(builder: ChangeBuilder, { row, from, to, base }: Change): void {
+  syncFields(
+    (path, value) => {
+      builder.set(row, path, value);
+    },
+    [],
+    {
+      base: base?.props ?? from.props,
+      current: from.props,
+      target: to.props,
+    },
+  );
 }
 
 /** Whether every child is an element with an ID, so children can be matched by it. */

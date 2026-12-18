@@ -16,8 +16,8 @@ function source(left: number, right: number, extra = "") {
   return `<world id="board" version="4" space="2d"><entity id="left" kind="note" position.x="${String(left)}" position.y="0" /><entity id="right" kind="note" position.x="${String(right)}" position.y="0" />${extra}</world>`;
 }
 
-function session() {
-  const parsed = parseDocument(source(1, 2), defineDocumentSchema(shellWorldDefinition));
+function session(initial = source(1, 2)) {
+  const parsed = parseDocument(initial, defineDocumentSchema(shellWorldDefinition));
   if (!parsed.ok) {
     throw new Error("Bad fixture");
   }
@@ -108,4 +108,82 @@ test("a queued local save retains a remote move delivered with the first receipt
   expect(sent).toHaveLength(3);
   expect(fresh.authoring.world.entities.get("left")?.position.x).toBe(15);
   expect(fresh.authoring.world.entities.get("right")?.position.x).toBe(9);
+});
+
+function painting(parameters: object) {
+  return source(
+    1,
+    2,
+    `<entity id="panel" kind="note" position.x="0" position.y="0"><script type="application/json">${JSON.stringify({ parameters })}</script></entity>`,
+  );
+}
+
+const raster = { a: "raster", b: "raster" };
+
+const vector = { a: "vector", b: "vector" };
+
+async function staleSave(original: string, remote: string, local: string) {
+  const { join, sent } = session(original);
+  const first = join("first");
+  const second = join("second");
+  first.board.setItem(BOARD_KEY, remote);
+  await first.board.flush();
+  second.authoring.receive(sent[0] ?? []);
+  second.board.setItem(BOARD_KEY, local);
+  await second.board.flush();
+  first.authoring.receive(sent[1] ?? []);
+  const fresh = join("fresh").authoring.world.entities.get("panel");
+  for (const { authoring } of [first, second]) {
+    expect(authoring.world.entities.get("panel") ?? null).toEqual(fresh ?? null);
+  }
+  return fresh;
+}
+
+for (const [first, second] of [
+  ["a", "b"],
+  ["b", "a"],
+] as const) {
+  test(`stale painting saves keep both fills after reopening (${first} then ${second})`, async () => {
+    const panel = await staleSave(
+      painting({ fills: raster }),
+      painting({ fills: { ...raster, [first]: "vector" } }),
+      painting({ fills: { ...raster, [second]: "vector" } }),
+    );
+    expect(panel?.parameters).toEqual({ fills: vector });
+  });
+}
+
+test("queued painting edits retain the other fill delivered with the receipt", async () => {
+  const { join } = session(painting({ fills: raster }));
+  const first = join("first");
+  const second = join("second");
+  first.board.setItem(BOARD_KEY, painting({ fills: { ...raster, a: "vector" } }));
+  await first.board.flush();
+  second.board.setItem(BOARD_KEY, painting({ fills: { ...raster, b: "draft" } }));
+  second.board.setItem(BOARD_KEY, painting({ fills: { ...raster, b: "vector" } }));
+  await second.board.flush();
+  expect(join("fresh").authoring.world.entities.get("panel")?.parameters).toEqual({
+    fills: vector,
+  });
+});
+
+test("nested additions and deletions merge while later writes win on one field or array", async () => {
+  const panel = await staleSave(
+    painting({ fills: raster, layers: [1, 2], label: "old" }),
+    painting({ fills: { b: "raster", c: true }, layers: [3, 2], label: "remote" }),
+    painting({ fills: { a: "raster", d: true }, layers: [1, 4], label: "local" }),
+  );
+  expect(panel?.parameters).toEqual({
+    fills: { c: true, d: true },
+    layers: [1, 4],
+    label: "local",
+  });
+});
+
+test("a stale child edit cannot revive a deleted or replaced parent or a removed entity", async () => {
+  const original = painting({ fills: raster, colors: raster });
+  const local = painting({ fills: vector, colors: vector });
+  const panel = await staleSave(original, painting({ colors: "flat" }), local);
+  expect(panel?.parameters).toEqual({ colors: "flat" });
+  expect(await staleSave(original, source(1, 2), local)).toBeUndefined();
 });
