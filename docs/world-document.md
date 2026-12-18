@@ -391,6 +391,8 @@ the latest, and loads an SVG sample by digest.
 
 To show a referenced document as a live space that people edit in place, with items the host can drag, see [Mounting other documents in a World](mounts.md).
 
+For the plan to make the World the base for applications built from element packages, see [World as the application base](world-base.md).
+
 ### Native drawings
 
 ```html
