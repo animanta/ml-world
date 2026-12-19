@@ -6,13 +6,6 @@ import type { Layout } from "./board-state";
 import { connectorOf } from "./board-links";
 import { drawingId } from "./drawing-root";
 
-/** Canvas items are laid out from their corner. World stores the centre of a measured item. */
-export interface BoardFrame {
-  readonly extent?: Point;
-  readonly fallback?: string;
-  readonly drawingCenter?: Point;
-}
-
 type Bounds = (key: string) => Rect | null;
 
 const keys = { icons: "icon", windows: "window", content: "content" };

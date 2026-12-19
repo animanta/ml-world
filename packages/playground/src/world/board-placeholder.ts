@@ -1,14 +1,8 @@
 import { multiply, replayDocument } from "canvas-ir";
-import type { IRDocument, Matrix2D } from "canvas-ir";
+import type { Matrix2D } from "canvas-ir";
 import { turnOf } from "@canvas-ir/world-document";
-import type { WorldEntity } from "@canvas-ir/world-document";
 import { boardPoint } from "./board-state";
 import type { Layout } from "./board-state";
-
-export interface BoardPlaceholder {
-  readonly entity: WorldEntity;
-  readonly drawing?: IRDocument;
-}
 
 /** Fallbacks are paint only. The original nodes stay in the document, outside the editable scene. */
 export function drawPlaceholders(ctx: CanvasRenderingContext2D, device: Matrix2D, layout: Layout) {

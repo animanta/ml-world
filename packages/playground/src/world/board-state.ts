@@ -1,5 +1,4 @@
-import type { BoardPlaceholder } from "./board-placeholder";
-import type { BoardFrame } from "./board-frames";
+import type { WorldEntity } from "@canvas-ir/world-document";
 import type { IRDocument, Point } from "canvas-ir";
 import type { WorkPlacement } from "./work-placement";
 import { morphBlend } from "./board-widgets";
@@ -30,6 +29,18 @@ export interface WorldNode {
   readonly id?: string;
   readonly props: { readonly [key: string]: unknown };
   readonly content?: readonly unknown[];
+}
+
+/** Canvas items are laid out from their corner. World stores the centre of a measured item. */
+export interface BoardFrame {
+  readonly extent?: Point;
+  readonly fallback?: string;
+  readonly drawingCenter?: Point;
+}
+
+export interface BoardPlaceholder {
+  readonly entity: WorldEntity;
+  readonly drawing?: IRDocument;
 }
 
 /** What an opened file held outside the board profile, written back unchanged on save. */
