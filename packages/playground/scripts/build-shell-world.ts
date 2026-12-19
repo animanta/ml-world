@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { readElementManifest, openWorldSource, worldToJson } from "@canvas-ir/world-document";
 import { shellWorldDefinition, shellWorldV3Definition } from "../src/world/shell-authoring";
 import { worldIcons } from "../src/world/shell-icons";
-import { installStage } from "../src/world/shell-formats";
+import { installProvider } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
 import { NEW_WORLD } from "../src/world/room-starter";
 import { ReleaseData } from "./release-data";
@@ -61,25 +61,20 @@ async function appEntry(scratch: string, world: (name: string) => string) {
   const folder = resolve(input.harmony, "dist/harmony-stage-package");
   const read = readElementManifest(await Bun.file(join(folder, "element.json")).json());
   const bytes = await Bun.file(join(folder, "element.js")).bytes();
-  if (
-    !read.ok ||
-    read.manifest.entry !== "element.js" ||
-    read.manifest.sha256 !== hash(bytes) ||
-    read.manifest.name !== "harmony.stage"
-  ) {
+  if (!read.ok || read.manifest.entry !== "element.js" || read.manifest.sha256 !== hash(bytes)) {
     throw new Error("Invalid Harmony stage package or digest");
   }
   const stage = join(scratch, "stage.js");
   await Bun.write(stage, bytes);
   const entry = join(scratch, "app.ts");
-  const definition = resolve(input.harmony, "src/collab/harmonyScoreSchema.ts");
+
   await Bun.write(
     entry,
     `
-    import stage from ${JSON.stringify(stage)};
-    import {HARMONY_SCORE_SCHEMA_DEFINITION as schema} from ${JSON.stringify(definition)};
-    import {${installStage.name} as installStage} from ${JSON.stringify(world("shell-formats.ts"))};
-    installStage(schema,stage);
+    import {createWorldProvider} from ${JSON.stringify(stage)};
+
+    import {${installProvider.name} as installProvider} from ${JSON.stringify(world("shell-formats.ts"))};
+    installProvider(createWorldProvider());
     await import(${JSON.stringify(app)});
   `,
   );

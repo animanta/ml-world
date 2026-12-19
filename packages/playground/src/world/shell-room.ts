@@ -47,7 +47,7 @@ class ShellRoom {
   private readonly mounts: RoomMounts | undefined;
 
   private readonly boardButton = control(
-    providers.length > 1 ? "Add board or score" : "Add board",
+    providers.length > 1 ? "Add document" : "Add board",
     () => {
       this.status.textContent = "Choose a document in Animanta.";
       void this.mounts?.add(this.view.facingSpot()).catch((error: unknown) => {

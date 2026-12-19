@@ -182,20 +182,23 @@ function syncElement(builder: ChangeBuilder, change: Change): void {
   syncChildren(builder, change);
 }
 
-function mountPart(node: unknown) {
-  return (
+/** Mounts have their own live writes, including pins for any provider's views. */
+function withLiveMounts(from: Element, to: Element): Element {
+  const current = from.content ?? [];
+  const pending = to.content ?? [];
+  const pins = new Set<unknown>();
+  for (const node of [...current, ...pending]) {
+    if (isElement(node) && node.tag === "entity" && node.props.document !== undefined) {
+      pins.add(node.props.component);
+    }
+  }
+  const mounted = (node: unknown) =>
     isElement(node) &&
     (node.tag === "document" ||
-      (node.tag === "component" &&
-        (node.props.name === "canvas-ir.world-mount" || node.props.name === "harmony.stage")) ||
-      (node.tag === "entity" && node.props.document !== undefined))
-  );
-}
-
-/** Mounts have their own live writes. A queued layout save can contain an older copy. */
-function withLiveMounts(from: Element, to: Element): Element {
-  const ordinary = (to.content ?? []).filter((node) => !mountPart(node));
-  return { ...to, content: [...ordinary, ...(from.content ?? []).filter(mountPart)] };
+      (node.tag === "component" && node.id !== undefined && pins.has(node.id)) ||
+      (node.tag === "entity" && node.props.document !== undefined));
+  const ordinary = pending.filter((node) => !mounted(node));
+  return { ...to, content: [...ordinary, ...current.filter(mounted)] };
 }
 
 /** Writes what makes the builder's World match `target`. The root keeps its own ID. */

@@ -1,3 +1,4 @@
+import { providerFor } from "./shell-formats";
 import { deskScale } from "./desk-transform";
 import { mountPicture, placedNodes, turnOf } from "@canvas-ir/world-document";
 import type { ElementNode, WorldEntity } from "@canvas-ir/world-document";
@@ -9,9 +10,10 @@ import type { MountDrop, ShownMount } from "./mount-layer";
 type Panel = ReturnType<typeof panel>;
 
 function panel({ mount, element, problem }: ShownMount) {
+  const provider = element && providerFor(mount.ref, mount.element);
   return {
     entity: mount.entity,
-    units: (element && mount.ref.format === "harmony.score" ? 400 : 1) * deskScale(mount.entity),
+    units: (provider?.deskUnitsPerMeter ?? 1) * deskScale(mount.entity),
     size: element?.space() ?? { x: 110, y: 32 },
     picture: element && mountPicture(element, mount.placements),
     nodes: element ? placedNodes(element.nodes(), mount.placements) : [],

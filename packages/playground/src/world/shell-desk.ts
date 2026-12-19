@@ -54,7 +54,7 @@ function addControl(
 ) {
   const add = document.createElement("button");
   add.type = "button";
-  add.textContent = providers.length > 1 ? "Add board or score" : "Add board";
+  add.textContent = providers.length > 1 ? "Add document" : "Add board";
   add.addEventListener("click", () => {
     const position = board.router.toWorld({ x: innerWidth / 2, y: innerHeight / 2 });
     add.disabled = true;

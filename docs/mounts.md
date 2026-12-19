@@ -174,9 +174,13 @@ The Playground page `mounts.html` shows it in 3D: a board mounted on a table and
 
 ## Shell picker
 
-The desk or room offers Shell one list of supported format and schema pairs. The default build bundles World. With the optional Harmony package, **Add board or score** also offers `harmony.score` version 1. A selection uses one slot and opens a separate live connection. For World targets the host saves the target and schema version under the portable World format (`canvas-ir.world`). On reopen it maps that format back to Shell's `runtime-canvas-ir-world` and requests the exact pair directly. Older references without a version use the current World schema. Unsupported formats, incompatible versions and pinned revisions stay unopened.
+Each provider contributes one hosted format and schema pair to the picker. When several views support a document, **Add document** asks which to place. A view is saved by component name and declaration version. Two placements of one document share a connection but keep their own positions and views. Cancelling the view chooser writes nothing.
 
-To include Harmony, install its pinned dependencies in a trusted checkout and run `bun run stage:build` there. Pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts` after the output directory. The build checks the packed module against the manifest digest, bundles it with the score schema, and records the checkout commit. The desk draws the stage at 400 board pixels per metre. The room uses metres directly. Drag a note within its score, or take an instrument off the stage and return it.
+World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-world`. Older references without a version require an unambiguous match. A provider can also declare standalone aliases on its views. Unsupported pins, incompatible versions and pinned revisions stay unopened.
+
+The default build includes World. To add Harmony, run `bun run stage:build` in a trusted Harmony checkout with frozen dependencies and pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts`. The build checks the packed module against its manifest digest. Its `createWorldProvider()` supplies the hosted schema, views and desk scale. A hosted score uses `runtime-harmony--score` version 1. Saved `harmony.score` references remain readable. The room uses metres directly.
+
+Provider packages still need to ship with the editor. Runtime discovery and verified delivery by Shell are pending in [#59](https://github.com/animanta/ml-world/issues/59).
 
 ## Desk and timeline hosts
 

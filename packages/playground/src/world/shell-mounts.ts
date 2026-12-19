@@ -4,18 +4,13 @@
 // panel. An edit through a mount (dragging a card on a board) is saved in
 // that document; a card dragged off its board is placed by the room.
 import type { LiveDocument, LiveDocumentSource } from "@canvas-ir/world-document";
-import { boards, providers } from "./shell-formats";
-import type { Provider } from "./shell-formats";
+import { boards, hosted, providers } from "./shell-formats";
+import type { HostedPair as MountFormat, Provider } from "./shell-formats";
 import type { WorldConnection } from "./shell-authoring";
 import { ShellLiveWorld } from "./shell-live-world";
 
 /** Why Shell did not open, or stopped, a mounted document. */
 export type MountFailure = "missing" | "forbidden" | "unavailable" | "unsupported";
-
-interface MountFormat {
-  readonly formatId: string;
-  readonly schemaVersion: string;
-}
 
 export type MountReference = MountFormat & { readonly target: string };
 
@@ -56,9 +51,7 @@ function selected(ref: MountReference, known?: MountReference) {
   ) {
     return undefined;
   }
-  return providers.find(
-    ({ pair }) => ref.formatId === pair.formatId && ref.schemaVersion === pair.schemaVersion,
-  );
+  return hosted(ref);
 }
 
 /** Holds what Shell sends while a World is still connecting, then passes everything on. */

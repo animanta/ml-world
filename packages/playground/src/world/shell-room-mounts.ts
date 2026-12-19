@@ -9,6 +9,7 @@ import {
   projectWorld,
 } from "@canvas-ir/world-document";
 import type {
+  ElementPackage,
   Mount,
   MountResult,
   WorldPosition,
@@ -16,7 +17,8 @@ import type {
   WorldSnapshot,
 } from "@canvas-ir/world-document";
 import { fitWorldMount } from "@canvas-ir/world-example/mount";
-import { boards, providers, providerFor } from "./shell-formats";
+import { chooseView } from "./shell-views";
+import { boards, hosted, providers, providerFor } from "./shell-formats";
 import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
 import type { MountDrop, MountLayer, ShownMount } from "./mount-layer";
 
@@ -45,9 +47,13 @@ const problems = {
   unavailable: "Document unavailable",
 };
 
+function identity(mount: Mount) {
+  return JSON.stringify([mount.ref, mount.element, mount.entity.parameters]);
+}
+
 function reference(mount: Mount) {
-  const provider = providerFor(mount.ref);
-  if (!provider || provider.element.declaration.name !== mount.element.name) {
+  const provider = providerFor(mount.ref, mount.element);
+  if (!provider) {
     return [];
   }
   return [{ target: mount.ref.target, ...provider.pair }];
@@ -102,7 +108,9 @@ export class RoomMounts {
     this.authoring = authoring;
     this.documents = documents;
     for (const provider of providers) {
-      this.registry.install(provider.element);
+      for (const view of provider.elements) {
+        this.registry.install(view);
+      }
     }
     this.layer = view.mounts((drop) => {
       this.dropped(drop);
@@ -127,7 +135,7 @@ export class RoomMounts {
           mode: "edit",
           changed: this.redraw,
         });
-        this.targets.set(id, mount.ref.target);
+        this.targets.set(id, identity(mount));
         this.mounted.set(id, result);
       }
       shown.push(
@@ -168,7 +176,7 @@ export class RoomMounts {
       const stale =
         !mount ||
         !reference(mount).length ||
-        this.targets.get(id) !== mount.ref.target ||
+        this.targets.get(id) !== identity(mount) ||
         typeof this.documents.open(mount.ref.target) === "string";
       if (!stale) {
         continue;
@@ -195,8 +203,15 @@ export class RoomMounts {
       return;
     }
     try {
+      const provider = hosted(chosen);
+      const view = provider && (await chooseView(provider));
+      if (!view) {
+        this.documents.releaseUnused(chosen.target);
+        this.say("No view added.");
+        return;
+      }
       await this.prepare?.();
-      await this.saveBoard(chosen, position, rotation);
+      await this.saveBoard(chosen, view, { position, rotation });
     } catch (error) {
       this.documents.releaseUnused(chosen.target);
       throw error;
@@ -205,26 +220,27 @@ export class RoomMounts {
     this.say(
       chosen.formatId === boards.pair.formatId
         ? "Board added. Drag its cards to move them on the board, or off it into the World."
-        : "Stage added. Drag an instrument onto the desk or into the room.",
+        : "Document view added.",
     );
   }
 
   private saveBoard(
-    { target, schemaVersion, formatId }: MountReference,
-    position: WorldPosition,
-    rotation: WorldRotation,
+    chosen: MountReference,
+    view: ElementPackage,
+    placement: { position: WorldPosition; rotation: WorldRotation },
   ) {
     const { world } = this.authoring;
-    const provider = providers.find(({ pair }) => pair.formatId === formatId);
+    const { target, schemaVersion } = chosen;
+    const provider = hosted(chosen);
     if (!provider) {
       throw new Error("Unsupported document format");
     }
-    const pin = provider === boards ? PIN : "pin:harmony-stage";
+    const pin = provider === boards ? PIN : "pin:" + view.declaration.name;
     const ref = [...world.documents.values()].find(
       (entry) => providerFor(entry) === provider && entry.target === target,
     )?.id;
     const write = (builder: ChangeBuilder) => {
-      pinComponent(builder, pin, provider.element.declaration);
+      pinComponent(builder, pin, view.declaration);
       const document = ref ?? unused(world, "board-ref");
       if (!ref) {
         const root = builder.read("$root");
@@ -239,8 +255,7 @@ export class RoomMounts {
         kind: provider.kind,
         component: pin,
         document,
-        position,
-        rotation,
+        ...placement,
         parameters: provider === boards ? this.fit(target) : {},
       });
     };
