@@ -13,7 +13,6 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
-import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import type { WorldPosition, WorldRotation, WorldSnapshot } from "@canvas-ir/world-document";
@@ -29,6 +28,7 @@ import { PhysicsMotionType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlug
 import { bodiesOf } from "@canvas-ir/world-example/body";
 import { addBodies } from "@canvas-ir/world-example/room-babylon";
 import { loadHavok } from "./havok-source";
+import { roomContents, RoomPlaceholders, roomSurfaces } from "./room-display";
 import { MountLayer } from "./mount-layer";
 import type { MountDrop } from "./mount-layer";
 import { EYE_HEIGHT, RoomWalk, startOf } from "./room-walk";
@@ -41,6 +41,8 @@ function shapeKey(room: Room): string {
 
 export class RoomView {
   readonly element = document.createElement("canvas");
+
+  private readonly placeholders = new RoomPlaceholders();
 
   private readonly engine: Engine;
 
@@ -180,7 +182,10 @@ export class RoomView {
       { mass: 0, friction: 0.6, restitution: 0.1 },
       this.scene,
     );
-    this.running = [floor, ...addBodies(this.scene, this.built, bodiesOf(world))];
+    this.running = [
+      floor,
+      ...addBodies(this.scene, this.built, bodiesOf(roomContents(world).visible)),
+    ];
   }
 
   /** Stops playing and puts every piece back where the World has it. */
@@ -220,7 +225,9 @@ export class RoomView {
       this.select(selectedId);
       return;
     }
-    const room = roomOf(world);
+    const { visible, missing } = roomContents(world);
+    this.placeholders.show(this.scene, missing);
+    const room = roomOf(visible);
     const shape = shapeKey(room);
     if (this.built && shape === this.shape) {
       this.move(this.built, room);
@@ -274,21 +281,7 @@ export class RoomView {
     const first = this.built === null;
     this.built = buildRoom(this.scene, room);
     this.fill.setEnabled(room.lights.length === 0);
-    this.surfaces = new Map(
-      room.surfaces.map(({ entity, value }) => {
-        const panel = CreatePlane(
-          entity.id,
-          { width: value.width, height: value.height },
-          this.scene,
-        );
-        const material = new StandardMaterial(`${entity.id}/screen`, this.scene);
-        material.diffuseColor = new Color3(0.93, 0.94, 0.96);
-        material.backFaceCulling = false;
-        panel.setMaterialById(material.id);
-        place(panel, entity);
-        return [entity.id, panel];
-      }),
-    );
+    this.surfaces = roomSurfaces(this.scene, room);
     // Everything solid in the room stops someone walking through it.
     for (const mesh of this.meshes.values()) {
       mesh.checkCollisions = true;

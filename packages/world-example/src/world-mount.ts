@@ -94,14 +94,15 @@ function coordinate(value: unknown): number {
 
 function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
   const size = entity.parameters ?? {};
-  const half = (key: string) => (numberOr(size[key], axes.item) * axes.x) / 2;
+  const half = (value: number | undefined, key: string) =>
+    numberOr(value, numberOr(size[key], axes.item) / 2) * axes.x;
   const { rotation } = entity;
   return {
     id: entity.id,
     label: entity.kind,
     position: mapped(entity.position, axes),
     ...(rotation === undefined ? {} : { rotation }),
-    extent: { x: half("width"), y: half("height"), z: 0 },
+    extent: { x: half(entity.extent?.x, "width"), y: half(entity.extent?.y, "height"), z: 0 },
     move: "free",
   };
 }
@@ -215,7 +216,7 @@ class MountedWorld implements MountedElement {
 export function fitWorldMount(world: WorldSnapshot, longest: number): JsonObject {
   const at = [...world.entities.values()]
     .filter((entity) => entity.parentId === undefined)
-    .map(({ position }) => position);
+    .flatMap(itemBounds);
   if (!at.length) {
     return { width: 640, height: 400, scale: longest / 640 };
   }
@@ -324,4 +325,20 @@ export class LocalWorlds implements LiveDocumentSource {
   open(target: string): LiveDocument | "missing" {
     return this.worlds.get(target) ?? "missing";
   }
+}
+
+/** Keep the full footprint of turned, measured items inside a new mount. */
+function itemBounds({ position, extent, rotation }: WorldEntity) {
+  if (!extent) {
+    return [position];
+  }
+  const angle = rotation && "angle" in rotation ? rotation.angle : 0;
+  const cosine = Math.abs(Math.cos(angle));
+  const sine = Math.abs(Math.sin(angle));
+  const dx = extent.x * cosine + extent.y * sine;
+  const dy = extent.y * cosine + extent.x * sine;
+  return [
+    { x: position.x - dx, y: position.y - dy },
+    { x: position.x + dx, y: position.y + dy },
+  ];
 }

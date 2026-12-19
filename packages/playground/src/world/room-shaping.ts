@@ -10,7 +10,8 @@ import {
   turnEntity,
 } from "@canvas-ir/world-document";
 import type { WorldPosition, WorldRotation, WorldSnapshot } from "@canvas-ir/world-document";
-import { lightV1, meshV1 } from "@canvas-ir/world-example/room";
+import type { MeshShape } from "@canvas-ir/world-example/room";
+import { lightV1, meshV1, meshExtent } from "@canvas-ir/world-example/room";
 import { BODY, bodyV12 } from "@canvas-ir/world-example/body";
 import type { Collider } from "@canvas-ir/world-example/body";
 import type { ChangeBuilder } from "ml-collab-codec";
@@ -52,15 +53,15 @@ type Write = (builder: ChangeBuilder) => void;
 /** The pin a World already has for a component, or the one a piece adds. */
 function pinFor(world: WorldSnapshot, name: string, fallback: string): string {
   for (const component of world.components.values()) {
-    if (component.name === name) {
+    if (component.name === name && !component.package) {
       return component.id;
     }
   }
-  return fallback;
+  return world.components.has(fallback) ? freshId(world, fallback) : fallback;
 }
 
 /** An ID for a new piece that the World does not use yet. */
-function freshId(world: WorldSnapshot, piece: Piece): string {
+function freshId(world: WorldSnapshot, piece: string): string {
   const taken = new Set([
     ...world.entities.keys(),
     ...world.components.keys(),
@@ -94,6 +95,7 @@ export function addPiece(
         kind,
         component: pin,
         position,
+        extent: kind === "mesh" ? meshExtent(parameters) : { x: 0, y: 0, z: 0 },
         parameters: structuredClone(parameters),
       });
       if (physics !== "none") {
@@ -151,6 +153,7 @@ function insertBody(builder: ChangeBuilder, { world, id, physics, shape }: NewBo
     {
       id: `${id}/body`,
       kind: "body",
+      extent: meshExtent(shape as unknown as MeshShape),
       component: pin,
       position: { x: 0, y: 0, z: 0 },
       parameters: {

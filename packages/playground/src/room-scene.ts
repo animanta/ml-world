@@ -13,8 +13,8 @@ import {
 import type { ComponentDeclaration, WorldSnapshot } from "@canvas-ir/world-document";
 import { bodiesOf, bodyV12 } from "@canvas-ir/world-example/body";
 import type { Body } from "@canvas-ir/world-example/body";
-import { lightV1, meshV1, roomOf, surfaceV1 } from "@canvas-ir/world-example/room";
-import type { Room, Vec3 } from "@canvas-ir/world-example/room";
+import { meshExtent, lightV1, meshV1, roomOf, surfaceV1 } from "@canvas-ir/world-example/room";
+import type { MeshShape, Room, Vec3 } from "@canvas-ir/world-example/room";
 
 const ROOM_PROFILE = "canvas-ir.room@1";
 
@@ -49,14 +49,27 @@ function element(id: string, component: string, props: Readonly<Record<string, u
   return {
     tag: "entity",
     id,
-    props: { kind: component, component: `pin:${component}`, ...props },
+    props: {
+      kind: component,
+      component: `pin:${component}`,
+      ...props,
+      ...roomSize(component, props),
+    },
     content: [],
   };
+}
+
+function roomSize(component: string, props: Readonly<Record<string, unknown>>) {
+  if (component === "mesh") {
+    return { extent: meshExtent(props.parameters as MeshShape) };
+  }
+  return component === "light" ? { extent: { x: 0, y: 0, z: 0 } } : {};
 }
 
 function withBody(node: Node, body: Body): Node {
   const child = element(`${node.id}/body`, "body", {
     position: { x: 0, y: 0, z: 0 },
+    extent: node.props.extent,
     parameters: body,
   });
   return { ...node, content: [child] };
@@ -119,6 +132,7 @@ function tablet({ window, at, yaw, width, height }: TabletRecord): Node {
     document: BOARD_DOCUMENT.id,
     position: at,
     rotation: { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) },
+    extent: { x: width / 2, y: height / 2, z: 0 },
     parameters: { width, height, window },
   });
 }

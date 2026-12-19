@@ -13,14 +13,15 @@ Reopen the desk and verify the chosen views and positions. Each source keeps
 its own permissions and history. A newly registered compatible provider must
 work with the same World build.
 
-**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). World 2.1.1
-verified separate Harmony placements on desk and room, bidirectional desk
-edits, standalone undo and cancellation. Check read-only access and moving
-a free item between views of the same source in separate Worlds. Verify
-[#48](https://github.com/animanta/ml-world/issues/48) package pins in the
-published editor and continue [#47](https://github.com/animanta/ml-world/issues/47)
-while waiting for [Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
-and [Painter mounts](https://github.com/animanta/ml-painter/issues/5).
+**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). World 2.2.0
+verified pinned Harmony views on the desk and in a room, bidirectional
+edits, undo, separate consent for two formats and a carried item staying in
+one World. Read-only and revoked access have been simulated locally.
+Verify native [#47](https://github.com/animanta/ml-world/issues/47) sizing
+and fallback on the published editor. Continue trusted provider integration
+under [#48](https://github.com/animanta/ml-world/issues/48) when
+[Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
+and [Painter mounts](https://github.com/animanta/ml-painter/issues/5) arrive.
 
 ## Order of work
 

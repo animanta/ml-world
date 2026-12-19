@@ -8,9 +8,12 @@ import {
   projectWorld,
   removeEntity,
   setEntityParameters,
+  sizeEntity,
 } from "@canvas-ir/world-document";
 import type { WorldPosition, WorldSnapshot } from "@canvas-ir/world-document";
 import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
+import { meshExtent } from "@canvas-ir/world-example/room";
+import type { MeshShape } from "@canvas-ir/world-example/room";
 import { addPiece, setPhysics } from "./room-shaping";
 import type { Physics, Piece } from "./room-shaping";
 import { saveStart } from "./room-start";
@@ -93,6 +96,9 @@ function furnish(builder: ChangeBuilder, { piece, at, look, physics }: Furnishin
   if (look) {
     const parameters = { ...(snapshot(builder).entities.get(added.id)?.parameters ?? {}), ...look };
     setEntityParameters(builder, added.id, parameters);
+    if (piece !== "lamp") {
+      sizeEntity(builder, added.id, meshExtent(parameters as unknown as MeshShape));
+    }
   }
   if (physics) {
     setPhysics(snapshot(builder), added.id, physics)(builder);

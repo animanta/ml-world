@@ -25,7 +25,7 @@ import type {
   MountedElement,
   WorldPosition,
 } from "@canvas-ir/world-document";
-import { replayDocument } from "canvas-ir";
+import { RecordingContext, replayDocument } from "canvas-ir";
 import type { IRDocument } from "canvas-ir";
 
 /** A mount to draw: mounted, or read-only with no element. */
@@ -166,7 +166,8 @@ export class MountLayer {
     return paint;
   }
 
-  private build({ mount, element }: ShownMount): void {
+  private build(shown: ShownMount): void {
+    const { mount, element } = shown;
     const { entity } = mount;
     const root = new TransformNode(`mount/${entity.id}`, this.scene);
     this.parts.push(root);
@@ -176,7 +177,7 @@ export class MountLayer {
       root.rotationQuaternion = new Quaternion(turn.x, turn.y, turn.z, turn.w).normalize();
     }
     const picture = element?.draw?.(this.time);
-    this.panel(root, { mount, ...(element ? { element } : {}) }, picture);
+    this.panel(root, shown, picture);
     for (const node of element ? placedNodes(element.nodes(), mount.placements) : []) {
       this.item({ root, mountId: entity.id, node }, picture);
     }
@@ -185,11 +186,11 @@ export class MountLayer {
   /** The mount's panel: its space painted on when the element draws it; dimmed red when nothing mounted. */
   private panel(
     root: TransformNode,
-    { mount, element }: ShownMount,
+    { mount, element, problem }: ShownMount,
     picture?: ElementPicture,
   ): void {
     const { entity } = mount;
-    const space = element?.space() ?? { x: 0.2, y: 0.15 };
+    const space = panelSize(mount, element);
     const panel = CreatePlane(
       entity.id,
       { width: Math.max(space.x * 2, 0.01), height: Math.max(space.y * 2, 0.01) },
@@ -200,8 +201,10 @@ export class MountLayer {
     const material = element
       ? this.material(`${entity.id}/panel`, new Color3(0.93, 0.94, 0.96))
       : this.material(`${entity.id}/panel`, new Color3(0.6, 0.25, 0.25), 0.6);
-    if (picture?.space) {
-      this.painted(material, { name: `${entity.id}/space`, drawing: picture.space, half: space });
+    const drawing =
+      picture?.space ?? (element ? undefined : panelLabel(problem ?? entity.kind, space));
+    if (drawing) {
+      this.painted(material, { name: `${entity.id}/space`, drawing, half: space });
     }
     panel.setMaterialById(material.id);
   }
@@ -322,4 +325,20 @@ export class MountLayer {
     const z = dragging.node.position.z ?? 0;
     this.drop({ mountId: dragging.mountId, node: dragging.node, to: { position: { x, y, z } } });
   }
+}
+
+function panelLabel(label: string, half: WorldPosition) {
+  const ctx = new RecordingContext();
+  const scale = Math.max(0.0001, Math.min(half.x / 200, half.y / 30));
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "18px sans-serif";
+  ctx.fillText(label, 0, 0, 380);
+  return ctx.getDocument();
+}
+
+function panelSize(mount: Mount, element?: MountedElement) {
+  return element?.space() ?? mount.entity.extent ?? { x: 0.2, y: 0.15 };
 }

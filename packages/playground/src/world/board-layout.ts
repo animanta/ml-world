@@ -1,3 +1,4 @@
+import { restoreFrame } from "./board-frames";
 import type { IRDocument } from "canvas-ir";
 import { openWorldSource, projectWorld, worldToJson } from "@canvas-ir/world-document";
 import type { WorldSnapshot } from "@canvas-ir/world-document";
@@ -14,13 +15,7 @@ export { listSampleComponents } from "./sample-instance";
 
 export { saveBoardLayout } from "./board-source";
 
-import {
-  BOARD_PROFILE,
-  BOARD_PROFILE_V1,
-  PLAYGROUND_BOARD_ID,
-  emptyLayout,
-  boardPoint,
-} from "./board-state";
+import { BOARD_PROFILE, BOARD_PROFILE_V1, PLAYGROUND_BOARD_ID, emptyLayout } from "./board-state";
 import type { Layout, PreservedBoard, WorldNode } from "./board-state";
 
 export {
@@ -168,7 +163,19 @@ class BoardReader {
     const reason = this.read(node);
     if (reason !== undefined) {
       this.preserved.nodes.push(node);
+      this.placeholder(node.id ?? "");
       this.notes.push({ ...(node.id === undefined ? {} : { id: node.id }), tag: node.tag, reason });
+    }
+  }
+
+  private placeholder(id: string) {
+    const entity = this.world.entities.get(id);
+    if (!entity || entity.documentId) {
+      return;
+    }
+    const drawing = entity.fallbackId === entity.drawingId ? this.drawingOf(entity) : undefined;
+    if (drawing || entity.extent) {
+      (this.preserved.placeholders ??= []).push({ entity, ...(drawing ? { drawing } : {}) });
     }
   }
 
@@ -185,7 +192,7 @@ class BoardReader {
     }
     const reason = outsideProfile(read.entity, node);
     if (reason === undefined) {
-      const position = boardPoint(read.entity.position, this.layout.axis);
+      const position = restoreFrame(this.layout, entity);
       this.consumed.add(entity.id);
       restoreEntry(this.layout, { ...read.entity, position }, read.drawing);
     }

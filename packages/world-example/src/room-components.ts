@@ -209,3 +209,19 @@ export function roomOf(world: WorldSnapshot): Room {
     surfaces,
   };
 }
+
+/** Mesh dimensions are full lengths, while World stores half-sizes in the local frame. */
+export function meshExtent(mesh: MeshShape): Vec3 {
+  const radius = mesh.radius ?? 0.5;
+  const { x, y, z } = mesh.extent ?? { x: 1, y: 1, z: 1 };
+  switch (mesh.shape) {
+    case "sphere":
+      return { x: radius, y: radius, z: radius };
+    case "cylinder":
+      return { x: radius, y: (mesh.height ?? 1) / 2, z: radius };
+    case "ground":
+      return { x: x / 2, y: 0, z: z / 2 };
+    default:
+      return { x: x / 2, y: y / 2, z: z / 2 };
+  }
+}

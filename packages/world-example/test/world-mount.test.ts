@@ -248,3 +248,19 @@ test("a timeline clip keeps its chosen board snapshot and refuses inaccessible s
   );
   expect(() => mountClip(mount, host, { fps: 0, count: 2 })).toThrow(RangeError);
 });
+
+test("a mounted World fits the footprint of a turned entity with no package installed", () => {
+  const board = projectWorld(
+    opened(
+      '<world id="desk" version="5" space="2d"><entity id="card" kind="card" position.x="20" position.y="30" rotation.angle="1.5707963267948966" extent.x="125" extent.y="50"/></world>',
+    ),
+  );
+  if (!board.ok) {
+    throw new Error("Invalid desk");
+  }
+  const fit = fitWorldMount(board.value, 600);
+  expect(fit.x).toBeCloseTo(20);
+  expect(fit.y).toBeCloseTo(30);
+  expect(fit.height).toBeCloseTo(300);
+  expect(fit.width).toBeCloseTo(150);
+});

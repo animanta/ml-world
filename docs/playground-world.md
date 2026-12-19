@@ -34,6 +34,16 @@ component's properties as a JSON Schema, so any host can check an instance with
 installed and its data is valid; otherwise the element is kept, written back
 and reported, as for any other content it does not read.
 
+Measured items save their centre and half-size in World coordinates.
+The board converts these back to its top-left layout on open. A window
+starts as an opening point and keeps its last measured size when closed.
+Older placements without dimensions keep their original coordinates.
+
+Drawings and links store operations relative to their centre and name
+their own drawing as a read-only fallback. If a package is unavailable,
+the board paints that drawing or a labelled box at the saved size.
+Separate live documents never cache their contents in this fallback.
+
 Each drawing is native World data: an entity of kind `drawing` holds one
 element per Canvas IR group and operation, saved under its scene ID (the root
 group's name, a slash, the member's name). A connector is a `link` element:

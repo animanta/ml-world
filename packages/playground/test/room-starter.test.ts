@@ -68,3 +68,19 @@ test("a World the board already saved into becomes the same starter room", () =>
   expect(world.entities.has("note-1")).toBe(false);
   expect(roomOf(world).meshes).toHaveLength(7);
 });
+
+test("the starter's final shapes and physical children store local half-sizes", () => {
+  const world = starter();
+  const size = (id: string) => world.entities.get(id)?.extent;
+  expect(size("box-1")).toEqual({ x: 4, y: 0.05, z: 4 });
+  expect(size("box-4")).toEqual({ x: 0.8, y: 0.375, z: 0.45 });
+  expect(size("sphere-1")).toEqual({ x: 0.3, y: 0.3, z: 0.3 });
+  expect(size("cylinder-1")).toEqual({ x: 0.2, y: 0.6, z: 0.2 });
+  for (const id of bodiesOf(world).keys()) {
+    const parent = size(id);
+    if (!parent) {
+      throw new Error("Expected a measured mesh");
+    }
+    expect(size(id + "/body")).toEqual(parent);
+  }
+});

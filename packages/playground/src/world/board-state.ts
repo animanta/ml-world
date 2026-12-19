@@ -1,3 +1,5 @@
+import type { BoardPlaceholder } from "./board-placeholder";
+import type { BoardFrame } from "./board-frames";
 import type { IRDocument, Point } from "canvas-ir";
 import type { WorkPlacement } from "./work-placement";
 import { morphBlend } from "./board-widgets";
@@ -38,10 +40,12 @@ export interface PreservedBoard {
   /** Root parameters the board does not read. */
   parameters?: { [key: string]: unknown };
   nodes: WorldNode[];
+  placeholders?: BoardPlaceholder[];
 }
 
 export interface Layout {
   version: 1;
+  frames?: Record<string, BoardFrame>;
   axis?: "up";
   inventory: boolean;
   morphBlend?: number;

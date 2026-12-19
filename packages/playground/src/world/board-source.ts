@@ -1,10 +1,10 @@
+import { localDrawing, placeEntry } from "./board-frames";
 import { groupMemberId } from "canvas-ir";
 import type { IRDocument, Point } from "canvas-ir";
 import { drawingJson, openWorldJson, worldSchema, worldToSource } from "@canvas-ir/world-document";
 import type { TextFlow } from "../text-flow";
 import {
   BOARD_PROFILE,
-  boardPoint,
   PLAYGROUND_BOARD_ID,
   componentId,
   placementKinds,
@@ -82,15 +82,16 @@ export function resolveDrawing(drawing: IRDocument): IRDocument {
   };
 }
 
-function drawingEntry(drawing: IRDocument) {
+function drawingEntry(drawing: IRDocument, layout: Layout) {
   const name = drawingId(drawing);
   const connector = connectorOf(drawing);
   const link = connector ? toLink(drawing, connector) : undefined;
   const category = link ? "link" : "drawing";
   const id = componentId(category, name);
+  const local = localDrawing(link?.drawing ?? drawing, layout, id);
   return {
     ...entry({ id, kind: category, position: { x: 0, y: 0 }, parameters: link?.parameters ?? {} }),
-    content: [drawingJson(`${id}/ir`, resolveDrawing(link?.drawing ?? drawing))],
+    content: [drawingJson(`${id}/ir`, resolveDrawing(local))],
   };
 }
 
@@ -151,10 +152,13 @@ function pins(entries: readonly { props: { kind: string } }[], nodes: readonly W
 export function saveBoardLayout(layout: Layout): string {
   const drawings = layout.drawings ?? [];
   validateDrawingIds(drawings, [...Object.keys(layout.samples), ...Object.keys(layout.works)]);
-  const entries = [...componentEntries(layout), ...drawings.map(drawingEntry)];
+  const entries = [
+    ...componentEntries(layout),
+    ...drawings.map((drawing) => drawingEntry(drawing, layout)),
+  ];
   const opaque = layout.preserved?.nodes ?? [];
   for (const item of entries) {
-    item.props.position = boardPoint(item.props.position, layout.axis);
+    Object.assign(item.props, placeEntry(layout, item.id, item.props.position));
   }
   const table = openWorldJson({
     schemaId: worldSchema.id,

@@ -45,6 +45,8 @@ import { datumAt, removeMissingCharts } from "./charts";
 import { Devtools } from "./devtools";
 import { createEmbed, destroyEmbed, setEmbedVisibility } from "./embeds";
 import { MORPH_ID, morphControls } from "./morph-demo";
+import { measureBoard } from "./world/board-frames";
+import { drawPlaceholders } from "./world/board-placeholder";
 import { morphInstance, morphSceneId } from "./morph-instance";
 import { PELICAN_ID, POSES_PER_TURN, Ride, rideButton } from "./pelican";
 import { PHYSICS_ID, createSandbox, sandboxButton } from "./physics-demo";
@@ -1132,6 +1134,12 @@ const defaults = {
 
 const layout = materializeBoard(storage.read(), defaults);
 
+const originalOverlay = board.hooks.overlay?.bind(board.hooks);
+board.hooks.overlay = (ctx, device, scale) => {
+  originalOverlay?.(ctx, device, scale);
+  drawPlaceholders(ctx, device, layout);
+};
+
 let controlFlow = layout.textFlow ?? DEFAULT_TEXT_FLOW;
 
 const drawings = new BoardDrawings(board, remember);
@@ -1274,6 +1282,11 @@ export function remember(): void {
   sampleInstances.sync();
   boardWorks.sync();
   layout.drawings = drawings.list().map(documentOf);
+  measureBoard(
+    layout,
+    boxOfKey,
+    (id) => scene.bounds(morphSceneId(id) + ":window", "geometry") ?? null,
+  );
   try {
     storage.write(layout);
   } catch {
