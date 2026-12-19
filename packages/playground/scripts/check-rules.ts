@@ -2,50 +2,55 @@ import assert from "node:assert/strict";
 import type { FrameLocator, Page } from "playwright-core";
 import { openReinforced, reinforcedWall } from "./check-reinforced";
 
-export async function checkTabletopRules(page: Page): Promise<void> {
-  const game = page.frameLocator("#rules-embed");
-  const confirm = game.getByRole("button", { name: "Confirm turn" });
-  await game.getByText("Choose a move", { exact: true }).waitFor();
+const WON = "Wall broken, tile through";
+
+const TURNS = "#turns .corridor";
+
+const CLOCK = "#clock .corridor";
+
+async function playTurns(game: FrameLocator, result: string): Promise<void> {
+  const turns = game.locator("#turns");
+  const confirm = turns.getByRole("button", { name: "Confirm move" });
+  await turns.getByText("Choose a move", { exact: true }).waitFor();
   assert(await confirm.isDisabled());
-  await game.getByRole("button", { name: "Approach" }).click();
-  await game.getByText("Confirm approach?", { exact: true }).waitFor();
-  assert.equal(await game.locator("#counter").textContent(), "2 turns left");
+  await turns.getByRole("button", { name: "Approach" }).click();
+  await turns.getByText("Confirm approach?", { exact: true }).waitFor();
+  assert.equal(await turns.locator(".counter").textContent(), "2 moves left");
   await confirm.click();
-  await game.getByText("1 turn left", { exact: true }).waitFor();
-  await game.locator('#corridor[data-state="intact"]').waitFor();
-  await game.getByRole("button", { name: "Cross" }).click();
+  await turns.getByText("1 move left", { exact: true }).waitFor();
+  await turns.getByRole("button", { name: "Cross" }).click();
   await confirm.click();
-  await game.getByText("Tile delivered", { exact: true }).waitFor();
-  await game.locator('#corridor[data-state="broken"]').waitFor();
-  await openReinforced(game);
-  await game.getByRole("button", { name: "Approach" }).click();
-  await confirm.click();
-  await game.getByRole("button", { name: "Cross" }).click();
-  await confirm.click();
-  await game.getByText("Delivery failed", { exact: true }).waitFor();
-  await reinforcedWall(game).waitFor();
+  await turns.getByText(result, { exact: true }).waitFor();
 }
 
 async function boostUntil(page: Page, game: FrameLocator, result: string): Promise<void> {
-  await game.getByRole("button", { name: "Start", exact: true }).click();
+  const clock = game.locator("#clock");
+  await clock.getByRole("button", { name: "Start", exact: true }).click();
   await page.keyboard.down("Space");
   try {
-    await game.getByText(result, { exact: true }).waitFor();
+    await clock.getByText(result, { exact: true }).waitFor();
   } finally {
     await page.keyboard.up("Space");
   }
 }
 
-export async function checkArcadeRules(page: Page): Promise<void> {
+/** Both rule sets sit side by side; one opened .world reaches both. */
+export async function checkRules(page: Page): Promise<void> {
   const game = page.frameLocator("#rules-embed");
   await game.getByText("Ready", { exact: true }).waitFor();
-  await boostUntil(page, game, "Tile delivered");
-  await game.locator('#corridor[data-state="broken"]').waitFor();
-  await game.getByRole("button", { name: "Reset challenge" }).click();
-  await game.getByRole("button", { name: "Start", exact: true }).click();
-  await game.getByText("Time expired", { exact: true }).waitFor();
-  await game.locator('#corridor[data-state="intact"]').waitFor();
-  await openReinforced(game);
-  await boostUntil(page, game, "Time expired");
-  await reinforcedWall(game).waitFor();
+  await playTurns(game, WON);
+  await game.locator(`${TURNS}[data-state="broken"]`).waitFor();
+  await game.locator(`${CLOCK}[data-state="intact"]`).waitFor();
+  await boostUntil(page, game, WON);
+  await game.locator(`${CLOCK}[data-state="broken"]`).waitFor();
+  await game.getByRole("button", { name: "Play clock again" }).click();
+  await game.locator("#clock").getByRole("button", { name: "Start", exact: true }).click();
+  await game.getByText("Time's up", { exact: true }).waitFor();
+  await game.locator(`${CLOCK}[data-state="intact"]`).waitFor();
+  await openReinforced(game, TURNS);
+  await reinforcedWall(game, CLOCK).waitFor();
+  await playTurns(game, "Out of moves");
+  await boostUntil(page, game, "Time's up");
+  await reinforcedWall(game, TURNS).waitFor();
+  await reinforcedWall(game, CLOCK).waitFor();
 }

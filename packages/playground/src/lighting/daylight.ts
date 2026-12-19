@@ -58,8 +58,8 @@ export function daylightAt(hour: number): Daylight {
   return {
     direction: { x: -across / length, y: -down / length, z: 0.45 / length },
     sunColor: mix([1, 0.55, 0.3], [1, 0.96, 0.88], Math.min(1, risen * 2)),
-    sunIntensity: 1.5 * Math.min(1, risen * 1.6),
-    sky: 0.25 + 1.5 * risen,
+    sunIntensity: 0.45 * Math.min(1, risen * 1.6),
+    sky: 0.3 + 0.7 * risen,
     background: skyColour(height),
     bake: 0.18 + 0.82 * Math.min(1, risen * 1.8),
   };

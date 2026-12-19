@@ -43,7 +43,4 @@ function mountExperiment(name: string, source: (mode: string) => string): void {
 
 mountExperiment("lighting", () => "./lighting.html");
 mountExperiment("breakable", () => "./breakable.html");
-mountExperiment(
-  "rules",
-  (mode) => `./rules.html?mode=${mode === "arcade" ? "arcade" : "tabletop"}`,
-);
+mountExperiment("rules", () => "./rules.html");

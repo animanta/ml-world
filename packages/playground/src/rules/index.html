@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>World rules · CanvasIR Playground</title>
+    <title>Break the wall · CanvasIR Playground</title>
     <style>
       :root {
         color-scheme: dark;
@@ -14,7 +14,7 @@
         color: #e8f0f4;
       }
       body {
-        max-width: 42rem;
+        max-width: 64rem;
         margin: auto;
         padding: 0.85rem 1.2rem 1.25rem;
       }
@@ -29,10 +29,36 @@
       a {
         color: #96dbd7;
       }
+      .games {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 1rem;
+      }
+      section {
+        padding: 0.75rem;
+        background: #13222d;
+        border: 1px solid #2b4352;
+        border-radius: 0.5rem;
+      }
+      h2 {
+        margin: 0 0 0.4rem;
+        font-size: 1.1rem;
+      }
+      section p {
+        margin: 0.4rem 0;
+      }
+      output {
+        display: block;
+        min-height: 1.3em;
+        color: #b9cbd4;
+      }
+      .status {
+        font-weight: 600;
+      }
       svg {
         display: block;
         width: 100%;
-        height: min(42vh, 22rem);
+        height: min(32vh, 16rem);
         background: #182a35;
         border: 1px solid #385567;
         border-radius: 0.4rem;
@@ -45,35 +71,63 @@
       button {
         margin: 0 0.25rem 0.25rem 0;
       }
-      #boost {
+      .boost {
         touch-action: none;
       }
     </style>
   </head>
   <body>
     <nav aria-label="Rules experiments">
-      <a href="?mode=tabletop">Tabletop</a>
-      <a href="?mode=arcade">Arcade</a>
+      <a href="./">Back to the Playground</a>
     </nav>
-    <h1 id="title">World rules</h1>
-    <svg id="corridor" role="img" aria-label="Wall and delivery tile"></svg>
-    <fieldset id="tabletop-rules" aria-label="Propose and confirm a turn" hidden>
-      <p>Reach the wall before trying to cross. You have two turns.</p>
-      <button type="button" id="approach">Approach</button>
-      <button type="button" id="cross">Cross</button>
-      <button type="button" id="wait">Wait</button>
-      <button type="button" id="confirm" disabled>Confirm turn</button>
-    </fieldset>
-    <fieldset id="arcade-rules" aria-label="Real-time controls" hidden>
-      <p>Cross in two seconds. Hold Boost or Space to spend boost.</p>
-      <button type="button" id="start">Start</button>
-      <button type="button" id="boost">Hold boost</button>
-    </fieldset>
-    <label>Open .world <input id="world-file" type="file" accept=".world" /></label>
-    <button type="button" id="reset" disabled>Reset challenge</button>
-    <output id="counter" aria-live="off"></output>
-    <output id="impact" aria-label="Wall state and impact threshold" aria-live="off"></output>
-    <p id="result" role="status">Loading physics…</p>
+    <h1>Break the wall, two ways</h1>
+    <p>
+      The same wall and tile, under two rule sets. On the left the world waits for each move you
+      confirm. On the right it runs on a clock while you hold boost. Break the wall to get the tile
+      through.
+    </p>
+    <div class="games">
+      <section id="turns" aria-labelledby="turns-title">
+        <h2 id="turns-title">Turns</h2>
+        <svg class="corridor" role="img" aria-label="Wall and tile, turn game"></svg>
+        <p class="status" role="status">Loading physics…</p>
+        <output class="counter" aria-live="off"></output>
+        <output
+          class="impact"
+          aria-label="Wall state and impact threshold"
+          aria-live="off"
+        ></output>
+        <p>Touch the wall first, then cross. Two confirmed moves.</p>
+        <fieldset aria-label="Propose and confirm a move">
+          <button type="button" data-turn="approach">Approach</button>
+          <button type="button" data-turn="cross">Cross</button>
+          <button type="button" data-turn="wait">Wait</button>
+          <button type="button" class="confirm" disabled>Confirm move</button>
+          <button type="button" class="again" disabled>Play turns again</button>
+        </fieldset>
+      </section>
+      <section id="clock" aria-labelledby="clock-title">
+        <h2 id="clock-title">Clock</h2>
+        <svg class="corridor" role="img" aria-label="Wall and tile, clock game"></svg>
+        <p class="status" role="status">Loading physics…</p>
+        <output class="counter" aria-live="off"></output>
+        <output
+          class="impact"
+          aria-label="Wall state and impact threshold"
+          aria-live="off"
+        ></output>
+        <p>Two seconds. Hold Boost or Space to hit the wall harder.</p>
+        <fieldset aria-label="Real-time controls">
+          <button type="button" class="start" disabled>Start</button>
+          <button type="button" class="boost">Hold boost</button>
+          <button type="button" class="again" disabled>Play clock again</button>
+        </fieldset>
+      </section>
+    </div>
+    <p>
+      <label>Open .world in both <input id="world-file" type="file" accept=".world" /></label>
+    </p>
+    <p id="result" role="status"></p>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
