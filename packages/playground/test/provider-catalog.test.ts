@@ -13,7 +13,6 @@ import {
   worldToSource,
 } from "@canvas-ir/world-document";
 import type { PackagePin, LiveDocument } from "@canvas-ir/world-document";
-import { packElement } from "../../world-document/scripts/pack-element";
 import type { Provider } from "../src/world/shell-formats";
 
 type Host = typeof CatalogHost;
@@ -37,11 +36,16 @@ async function buildHost() {
 
 async function publish() {
   const folder = await mkdtemp(join(tmpdir(), "gauge-"));
-  await packElement(
-    join(import.meta.dir, "../../world-document/test/sample-provider.ts"),
-    "dial",
-    folder,
+  const pack = Bun.spawn(
+    [process.execPath, "scripts/pack-element.ts", "test/sample-provider.ts", "dial", folder],
+    {
+      cwd: join(import.meta.dir, "../../world-document"),
+      stdout: "ignore",
+    },
   );
+  if ((await pack.exited) !== 0) {
+    throw new Error("Could not pack sample provider");
+  }
   const path = join(folder, "element.json");
   return { uri: pathToFileURL(path).href, digest: await digestOf(await readFile(path)) };
 }
