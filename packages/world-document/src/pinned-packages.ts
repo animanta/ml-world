@@ -11,13 +11,18 @@ function bind(pin: WorldComponent, origin: PackagePin, result: LoadResult): Load
   if (!result.ok) {
     return result;
   }
-  const { element } = result;
+  const views = result.provider?.elements ?? [result.element];
+  const element = views.find((view) => view.declaration.name === pin.name);
+  if (!element) {
+    return { ok: false, reason: "Package does not export the pinned view" };
+  }
   const declaration = { ...element.declaration, package: origin };
   if (!matchesPin(pin, declaration)) {
     return { ok: false, reason: "Package does not implement the pinned component" };
   }
   return {
-    ...result,
+    ok: true,
+    manifest: result.manifest,
     element: {
       declaration,
       formats: element.formats,

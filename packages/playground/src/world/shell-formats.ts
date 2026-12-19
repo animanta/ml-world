@@ -1,29 +1,18 @@
 import { defineDocumentSchema } from "ml-collab-codec";
-import type { DocumentSchemaDefinition } from "ml-collab-codec";
-import { matchesPin, worldSchema } from "@canvas-ir/world-document";
+import { checkProvider, matchesPin, worldSchema } from "@canvas-ir/world-document";
 import type {
   PackagePin,
-  ElementPackage,
+  WorldProvider,
   WorldDocumentRef,
   WorldComponent,
 } from "@canvas-ir/world-document";
 import { worldMountElement } from "@canvas-ir/world-example/mount";
 import { shellWorldDefinition, shellWorldV4Definition } from "./shell-authoring";
 
-export interface HostedPair {
-  readonly formatId: string;
-  readonly schemaVersion: string;
-}
+export type HostedPair = WorldProvider["pair"];
 
-export interface Provider {
-  readonly format: string;
-  readonly kind: string;
-  readonly definition: DocumentSchemaDefinition;
-  readonly pair: HostedPair;
+export interface Provider extends WorldProvider {
   readonly schema: ReturnType<typeof defineDocumentSchema>;
-  readonly element: ElementPackage;
-  readonly elements: readonly ElementPackage[];
-  readonly deskUnitsPerMeter: number;
 }
 
 export const boards: Provider = {
@@ -60,30 +49,12 @@ export function hosted({ formatId, schemaVersion }: HostedPair) {
   );
 }
 
-function validViews({ element, elements, format }: Provider) {
-  const names = new Set<string>();
-  for (const view of elements) {
-    const { name } = view.declaration;
-    if (names.has(name) || !view.formats.includes(format) || !view.modes.includes("edit")) {
-      return false;
-    }
-    names.add(name);
-  }
-  return elements.includes(element);
-}
-
 /** One trusted package supplies a hosted schema and all its compatible views. */
-export function installProvider(provider: Provider, origin?: PackagePin) {
-  const { definition, pair, deskUnitsPerMeter } = provider;
-  if (
-    pair.formatId !== definition.id ||
-    pair.schemaVersion !== definition.version ||
-    hosted(pair) ||
-    !Number.isFinite(deskUnitsPerMeter) ||
-    deskUnitsPerMeter <= 0 ||
-    !validViews(provider)
-  ) {
-    throw new Error("Incompatible or duplicate mount provider");
+export function installProvider(provider: WorldProvider, origin?: PackagePin) {
+  checkProvider(provider);
+  const { definition, pair } = provider;
+  if (hosted(pair)) {
+    throw new Error("Duplicate mount provider");
   }
   const elements = provider.elements.map((view) =>
     origin

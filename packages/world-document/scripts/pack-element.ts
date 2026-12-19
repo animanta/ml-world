@@ -12,11 +12,15 @@ import type { ElementPackage } from "../src/mounts";
 
 const ENTRY = "element.js";
 
-async function bundle(entry: string, name: string): Promise<Uint8Array> {
+async function bundle(entry: string, name: string, provider: boolean): Promise<Uint8Array> {
   const scratch = await mkdtemp(join(tmpdir(), "element-pack-"));
   try {
     const wrapper = join(scratch, "element.ts");
-    await writeFile(wrapper, `export { ${name} as default } from ${JSON.stringify(entry)};\n`);
+    const exports = provider ? ", createWorldProvider" : "";
+    await writeFile(
+      wrapper,
+      `export { ${name} as default${exports} } from ${JSON.stringify(entry)};\n`,
+    );
     const built = await Bun.build({
       entrypoints: [wrapper],
       target: "browser",
@@ -40,11 +44,12 @@ export async function packElement(
   out: string,
 ): Promise<ElementManifest> {
   const source = resolve(entry);
-  const element = ((await import(source)) as Record<string, ElementPackage | undefined>)[name];
+  const module = (await import(source)) as Record<string, unknown>;
+  const element = module[name] as ElementPackage | undefined;
   if (!element?.declaration || typeof element.mount !== "function") {
     throw new Error(`${entry} exports no element package named ${name}`);
   }
-  const bytes = await bundle(source, name);
+  const bytes = await bundle(source, name, typeof module.createWorldProvider === "function");
   const manifest = manifestOf(element, ENTRY, await sha256Of(bytes));
   await mkdir(out, { recursive: true });
   await writeFile(join(out, ENTRY), bytes);

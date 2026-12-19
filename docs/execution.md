@@ -13,17 +13,17 @@ Reopen the desk and verify the chosen views and positions. Each source keeps
 its own permissions and history. A newly registered compatible provider must
 work with the same World build.
 
-**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). World 2.2.0
-verified pinned Harmony views on the desk and in a room, bidirectional
-edits, undo, separate consent for two formats and a carried item staying in
-one World. Read-only and revoked access have been simulated locally.
-World 2.2.1 verified native sizing and fallback on the desk and in rooms
-([#47](https://github.com/animanta/ml-world/issues/47)). Verify source editing
-tools on both surfaces under [#49](https://github.com/animanta/ml-world/issues/49).
-Continue trusted provider integration
-under [#48](https://github.com/animanta/ml-world/issues/48) when
-[Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
-and [Painter mounts](https://github.com/animanta/ml-painter/issues/5) arrive.
+**Next step** — [#59](https://github.com/animanta/ml-world/issues/59).
+Connect the tested provider loader to [Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
+when verified delivery is available. Check a new provider on the unchanged
+production editor, then repeat with [Painter](https://github.com/animanta/ml-painter/issues/5).
+
+World 2.3.0 verified Harmony author tools, bidirectional edits, undo and
+separate World history on the desk and in a room. Earlier releases verified
+native sizing and fallback, separate consent for two formats and a carried
+item staying in one World. Read-only and revoked access have been simulated
+locally. The [catalog test](../packages/playground/test/provider-catalog.test.ts)
+covers two views from a package built after the host.
 
 ## Order of work
 

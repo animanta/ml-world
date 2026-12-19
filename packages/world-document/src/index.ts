@@ -269,6 +269,10 @@ export type {
   PackageAccess,
 } from "./element-packages";
 
+export { checkProvider } from "./world-provider";
+
+export type { WorldProvider } from "./world-provider";
+
 export { resolvePinnedPackages } from "./pinned-packages";
 
 export { ElementRegistry } from "./elements";

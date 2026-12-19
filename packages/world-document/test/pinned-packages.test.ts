@@ -128,3 +128,18 @@ test("a document loads an independently packed element through the default loade
   const result = (await resolvePinnedPackages(snapshot, [pin])).get("view");
   expect(result?.ok && result.element.declaration.package).toEqual(pin);
 });
+
+test("a provider cannot substitute a different default for a verified manifest", async () => {
+  const access = host();
+  const results = await resolvePinnedPackages(world(origin), [origin], {
+    ...access,
+    run: async (content) => {
+      const module = await access.run(content);
+      return { ...module, createWorldProvider: () => ({ element: { ...module.default } }) };
+    },
+  });
+  expect(results.get("view")).toMatchObject({
+    ok: false,
+    reason: "Provider default differs from the manifest element",
+  });
+});

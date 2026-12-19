@@ -166,6 +166,13 @@ An element package from another repository is published as a directory of two fi
 
 `bun packages/world-document/scripts/pack-element.ts <entry.ts> <export name> <out dir>` writes both from a module that exports the package. A host that may load code calls `loadElementPackage(<url of element.json>)`: it runs the module only if its bytes match the manifest's digest, returns the package only if it is the one the manifest describes, and otherwise says why. The host then installs it in its `ElementRegistry`.
 
+For multiple views, export `createWorldProvider()` alongside the named element.
+The [sample provider](../packages/world-document/test/sample-provider.ts) shows
+the schema, hosted format pair, standalone alias, view list and desk scale.
+The packer keeps the factory in the same verified module. Its `element` must
+be the default export and appear in `elements`. Give each view a unique
+declaration name. Each saved pin selects its own view by name and version.
+
 For a World with package pins, call `resolvePinnedPackages(world, trusted, access)`.
 Supply the approved manifest URIs and digests from the host’s own catalog.
 Only matching pairs trigger a request. Install the successful results in a
@@ -194,7 +201,15 @@ World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-wor
 
 The default build includes World. To add Harmony, run `bun run stage:build` in a trusted Harmony checkout with frozen dependencies and pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts`. The build checks the packed module against its manifest digest. Its `createWorldProvider()` supplies the hosted schema, views and desk scale. A hosted score uses `runtime-harmony--score` version 1. Saved `harmony.score` references remain readable. The room uses metres directly.
 
-Provider packages still need to ship with the editor. Runtime discovery and verified delivery by Shell are pending in [#59](https://github.com/animanta/ml-world/issues/59).
+For hosts that can receive trusted packages, `installOffer(offer, access)`
+checks the manifest and module digests and matches the offered hosted pair
+before registering the provider. Call it before starting the picker and
+mount layers. The offer and package access must come from the host. Never
+treat a document pin as permission to fetch or run a package.
+
+The [catalog test](../packages/playground/test/provider-catalog.test.ts)
+builds a host before packing a new application. Production Animanta still
+bundles its providers pending [Shell discovery and verified delivery](https://github.com/animanta/ml-collab-shell/issues/338).
 
 ## Desk and timeline hosts
 

@@ -5,6 +5,8 @@
 // runs exactly those bytes, and checks that the package it exports is the one
 // the manifest describes. Hosts that may not load code at run time bundle the
 // same module into their own release instead.
+import { providerIn } from "./world-provider";
+import type { WorldProvider } from "./world-provider";
 import { digestOf } from "./resources";
 import type { ElementMode, ElementPackage } from "./mounts";
 
@@ -97,7 +99,12 @@ function mismatch(found: ElementPackage, manifest: ElementManifest): string | un
 }
 
 export type LoadResult =
-  | { readonly ok: true; readonly element: ElementPackage; readonly manifest: ElementManifest }
+  | {
+      readonly ok: true;
+      readonly element: ElementPackage;
+      readonly provider?: WorldProvider;
+      readonly manifest: ElementManifest;
+    }
   | { readonly ok: false; readonly reason: string };
 
 /** How a host reaches a package: by default the page's `fetch`, and running verified bytes from a blob. */
@@ -148,7 +155,11 @@ function checked(module: unknown, manifest: ElementManifest): LoadResult {
     return { ok: false, reason: `${manifest.entry} exports no element package` };
   }
   const wrong = mismatch(found, manifest);
-  return wrong ? { ok: false, reason: wrong } : { ok: true, element: found, manifest };
+  if (wrong) {
+    return { ok: false, reason: wrong };
+  }
+  const provider = providerIn(module, found);
+  return { ok: true, element: found, manifest, ...(provider ? { provider } : {}) };
 }
 
 async function load(manifestUrl: string, access: PackageAccess): Promise<LoadResult> {
