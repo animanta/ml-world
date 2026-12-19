@@ -87,20 +87,15 @@ export class BoardPainter {
     this.viewKey = "";
   }
 
-  /** Paint even when a hidden host has suspended animation frames until the first draw. */
-  renderNow(): void {
+  /** A hidden iframe can have animation frames suspended until its first draw. */
+  render(when: "now" | "next-frame" = "next-frame"): void {
     if (this.disposed) {
       return;
     }
-    if (this.frame) {
+    if (when === "now") {
       cancelAnimationFrame(this.frame);
-    }
-    this.draw();
-  }
-
-  /** Draws the board at the next frame, once however many changes come before it. */
-  render(): void {
-    if (!this.frame && !this.disposed) {
+      this.draw();
+    } else if (!this.frame) {
       this.frame = requestAnimationFrame(() => {
         this.draw();
       });

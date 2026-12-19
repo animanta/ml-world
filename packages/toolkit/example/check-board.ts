@@ -231,7 +231,7 @@ export const checkBoard = async (check: Check): Promise<void> => {
     const { board } = window.boardExample;
     const before = board.drawnPart;
     board.render();
-    board.renderNow();
+    board.render("now");
     return board.drawnPart !== null && board.drawnPart !== before;
   });
   check.expect(painted, "board: a host can paint before the next animation frame");

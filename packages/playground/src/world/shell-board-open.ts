@@ -141,5 +141,5 @@ const closeDesk = deskMounts(
 refresh();
 
 // Shell keeps the frame hidden behind the preview until it has content.
-board.renderNow();
+board.render("now");
 opening.ready();
