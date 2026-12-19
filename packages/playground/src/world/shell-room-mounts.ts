@@ -1,13 +1,10 @@
+import { panelWriter } from "./shell-panel";
+import type { Rect } from "canvas-ir";
+import { deskScale } from "./desk-transform";
+import { deskFrame, deskExtent, measureView, placePanel } from "./mount-placement";
 // Live boards on a 2D desk or in a 3D room share document access and edit routing.
 // The host supplies the display layer and the size of a new panel.
-import {
-  ElementRegistry,
-  insertEntity,
-  mountsOf,
-  moveItem,
-  pinComponent,
-  projectWorld,
-} from "@canvas-ir/world-document";
+import { ElementRegistry, mountsOf, moveItem, projectWorld } from "@canvas-ir/world-document";
 import type {
   ElementPackage,
   Mount,
@@ -19,15 +16,13 @@ import type {
 import { fitWorldMount } from "@canvas-ir/world-example/mount";
 import { chooseView } from "./shell-views";
 import { boards, hosted, providers, providerFor } from "./shell-formats";
-import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
+import type { JsonObject } from "ml-collab-codec";
 import type { MountDrop, MountLayer, ShownMount } from "./mount-layer";
 
 import type { ShellWorldAuthoring } from "./shell-authoring";
 import type { MountFailure, MountReference, ShellDocuments } from "./shell-mounts";
 
 type Surface = Pick<MountLayer, "show" | "editable">;
-
-const PIN = "pin:world-mount";
 
 /** How wide (or tall) a new board stands in the room, in meters. */
 const BOARD_METERS = 1.6;
@@ -59,18 +54,13 @@ function reference(mount: Mount) {
   return [{ target: mount.ref.target, ...provider.pair }];
 }
 
-function unused(world: WorldSnapshot, stem: string): string {
-  let n = 1;
-  const id = () => `${stem}-${String(n)}`;
-  while (world.entities.has(id()) || world.documents.has(id())) {
-    n += 1;
-  }
-  return id();
-}
-
 /** The room these mounts are in: its view, its World, and the documents Shell opens for it. */
 export interface RoomParts {
-  readonly view: { width?: () => number; mounts(drop: (event: MountDrop) => void): Surface };
+  readonly view: {
+    reveal?: (box: Rect) => void;
+    width?: () => number;
+    mounts(drop: (event: MountDrop) => void): Surface;
+  };
   readonly prepare?: () => Promise<void>;
   readonly authoring: ShellWorldAuthoring;
   readonly documents: ShellDocuments;
@@ -89,6 +79,8 @@ export class RoomMounts {
 
   private lastProblem = "";
 
+  private readonly reveal: RoomParts["view"]["reveal"];
+
   private readonly width: () => number;
 
   private readonly prepare: RoomParts["prepare"];
@@ -102,6 +94,7 @@ export class RoomMounts {
     private readonly say: (message: string) => void,
     private readonly redraw: () => void,
   ) {
+    this.reveal = view.reveal;
     this.prepare = prepare;
     this.viewIsDesk = !!view.width;
     this.width = view.width ?? (() => BOARD_METERS);
@@ -224,7 +217,24 @@ export class RoomMounts {
     );
   }
 
-  private saveBoard(
+  private occupied() {
+    const desk = this.viewIsDesk;
+    const fallback = desk ? { x: 110, y: 32 } : { x: 0.2, y: 0.15 };
+    return [...mountsOf(this.authoring.world)].map(([id, mount]) => {
+      const { entity } = mount;
+      const result = this.mounted.get(id);
+      const live = result?.state === "mounted" ? result.element.space() : undefined;
+      const units = deskUnits(mount);
+      const extent = desk && live ? deskExtent(live, units * deskScale(entity)) : live;
+      return {
+        position: entity.worldPosition,
+        rotation: entity.worldRotation,
+        extent: extent ?? entity.extent ?? fallback,
+      };
+    });
+  }
+
+  private async saveBoard(
     chosen: MountReference,
     view: ElementPackage,
     placement: { position: WorldPosition; rotation: WorldRotation },
@@ -235,31 +245,25 @@ export class RoomMounts {
     if (!provider) {
       throw new Error("Unsupported document format");
     }
-    const pin = provider === boards ? PIN : "pin:" + view.declaration.name;
-    const ref = [...world.documents.values()].find(
-      (entry) => providerFor(entry) === provider && entry.target === target,
-    )?.id;
-    const write = (builder: ChangeBuilder) => {
-      pinComponent(builder, pin, view.declaration);
-      const document = ref ?? unused(world, "board-ref");
-      if (!ref) {
-        const root = builder.read("$root");
-        builder.insertNode("$root", root?.children.length ?? 0, {
-          tag: "document",
-          id: document,
-          props: { format: provider.format, formatVersion: schemaVersion, target },
-        });
-      }
-      insertEntity(builder, {
-        id: unused(world, provider.kind),
-        kind: provider.kind,
-        component: pin,
-        document,
-        ...placement,
-        parameters: provider === boards ? this.fit(target) : {},
-      });
-    };
-    return this.authoring.edit(write);
+    const source = this.documents.open(target);
+    if (typeof source === "string") {
+      throw new Error(REFUSALS[source]);
+    }
+    const parameters = provider === boards ? this.fit(target) : {};
+    const size = measureView(view, source, parameters);
+    const extent = this.viewIsDesk ? deskExtent(size, provider.deskUnitsPerMeter) : size;
+    const others = this.occupied();
+    const panel = { ...placement, extent };
+    const position = placePanel(panel, others);
+    const write = panelWriter(
+      world,
+      { provider, view, target, schemaVersion },
+      { position, rotation: placement.rotation, extent, parameters },
+    );
+    await this.authoring.edit(write);
+    if (position !== placement.position) {
+      this.reveal?.(deskFrame(panel, position, others));
+    }
   }
 
   dispose(): void {
@@ -290,4 +294,8 @@ export class RoomMounts {
       })
       .finally(this.redraw);
   }
+}
+
+function deskUnits(mount: Mount) {
+  return providerFor(mount.ref, mount.element)?.deskUnitsPerMeter ?? 1;
 }

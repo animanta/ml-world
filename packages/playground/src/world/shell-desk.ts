@@ -84,6 +84,7 @@ function feedback() {
 function deskView(board: Board, redraw: () => void, report: (error: unknown) => void) {
   const { authoring } = received();
   return {
+    reveal: board.reveal.bind(board),
     width: () =>
       Math.min(420, innerWidth * 0.65, innerHeight * 0.65) / Math.hypot(board.view.a, board.view.b),
     mounts: (drop: (event: MountDrop) => void) =>

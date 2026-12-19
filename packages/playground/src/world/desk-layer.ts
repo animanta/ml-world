@@ -13,8 +13,8 @@ function panel({ mount, element, problem }: ShownMount) {
   const provider = element && providerFor(mount.ref, mount.element);
   return {
     entity: mount.entity,
-    units: (provider?.deskUnitsPerMeter ?? 1) * deskScale(mount.entity),
-    size: element?.space() ?? { x: 110, y: 32 },
+    units: provider ? provider.deskUnitsPerMeter * deskScale(mount.entity) : 1,
+    size: element?.space() ?? mount.entity.extent ?? { x: 110, y: 32 },
     picture: element && mountPicture(element, mount.placements),
     nodes: element ? placedNodes(element.nodes(), mount.placements) : [],
     available: !!element,

@@ -274,3 +274,5 @@ export type { LiveDocumentSource, MountHost, MountResult } from "./elements";
 export { placeholderOf } from "./fallback";
 
 export type { Placeholder } from "./fallback";
+
+export { rotate } from "./rotation";

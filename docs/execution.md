@@ -13,10 +13,12 @@ Reopen the desk and verify the chosen views and positions. Each source keeps
 its own permissions and history. A newly registered compatible provider must
 work with the same World build.
 
-**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). Verify two Harmony views in the
-published editor. Continue [#47](https://github.com/animanta/ml-world/issues/47)
+**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). Stage and Sheet
+reopened together in World 2.1.0 but overlapped. Verify separate placements,
+source edits and access loss. Continue [#47](https://github.com/animanta/ml-world/issues/47)
 and [#48](https://github.com/animanta/ml-world/issues/48) while waiting for
-runtime discovery. Preserve standalone references.
+[Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338) and
+[Painter mounts](https://github.com/animanta/ml-painter/issues/5).
 
 ## Order of work
 
@@ -41,7 +43,8 @@ AR, timeline and cross-World transfer checks of #42 to verify separately.
   published format alone does not supply a compatible element package.
   While awaiting host support, progress the registry, sizing, pinning and
   read-only fallback checks with independent fixtures.
-- World 2.0.4 uses schema 4. Check actual editor writes before closing #47.
+- Schema 4 supports stored dimensions. Check native Playground and Animanta
+  entities as well as live mounts before closing #47.
 - Run #46 checks alongside releases when a physical phone and independent
   permission changes are available. Keep emulated touch evidence separate.
 - Recheck delegated preview persistence when Shell supports owner preview

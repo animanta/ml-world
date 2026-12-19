@@ -1,4 +1,11 @@
-import { mountsOf, setEntityParameters, turnEntity, turnOf } from "@canvas-ir/world-document";
+import { deskExtent } from "./mount-placement";
+import {
+  mountsOf,
+  sizeEntity,
+  setEntityParameters,
+  turnEntity,
+  turnOf,
+} from "@canvas-ir/world-document";
 import type { WorldEntity } from "@canvas-ir/world-document";
 import type { ShellWorldAuthoring } from "./shell-authoring";
 
@@ -70,9 +77,13 @@ async function transformPanel(
     if (angle) {
       turnEntity(builder, entity.id, { angle: turnOf(entity.rotation) + angle });
     } else {
+      const scale = Math.max(0.125, Math.min(8, deskScale(entity) * factor));
+      if (entity.extent) {
+        sizeEntity(builder, entity.id, deskExtent(entity.extent, scale / deskScale(entity)));
+      }
       setEntityParameters(builder, entity.id, {
         ...entity.parameters,
-        deskScale: Math.max(0.125, Math.min(8, deskScale(entity) * factor)),
+        deskScale: scale,
       });
     }
   });
