@@ -140,7 +140,6 @@ const closeDesk = deskMounts(
 // Catch any edits received while the board was loading.
 refresh();
 
-// Board and card rendering were queued by main before this frame.
-requestAnimationFrame(() => {
-  opening.ready();
-});
+// Shell keeps the frame hidden behind the preview until it has content.
+board.renderNow();
+opening.ready();

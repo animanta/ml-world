@@ -227,6 +227,14 @@ export const checkBoard = async (check: Check): Promise<void> => {
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto(`${check.origin}/board.html`);
   await page.waitForFunction(() => "boardExample" in window);
+  const painted = await page.evaluate(() => {
+    const { board } = window.boardExample;
+    const before = board.drawnPart;
+    board.render();
+    board.renderNow();
+    return board.drawnPart !== null && board.drawnPart !== before;
+  });
+  check.expect(painted, "board: a host can paint before the next animation frame");
   await picture(check);
   await dragAndUndo(check);
   const rect = await drawRect(check);

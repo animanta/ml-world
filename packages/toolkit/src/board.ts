@@ -341,6 +341,11 @@ export class Board {
     this.flyTo(fitView(box, this.options.stage.getBoundingClientRect(), 120));
   }
 
+  /** Paint even when a hidden host has suspended animation frames until the first draw. */
+  renderNow(): void {
+    this.painter.renderNow();
+  }
+
   /** Draws the board at the next frame, once however many changes come before it. */
   render(): void {
     this.painter.render();

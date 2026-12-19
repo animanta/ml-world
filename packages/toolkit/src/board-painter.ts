@@ -87,6 +87,17 @@ export class BoardPainter {
     this.viewKey = "";
   }
 
+  /** Paint even when a hidden host has suspended animation frames until the first draw. */
+  renderNow(): void {
+    if (this.disposed) {
+      return;
+    }
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+    }
+    this.draw();
+  }
+
   /** Draws the board at the next frame, once however many changes come before it. */
   render(): void {
     if (!this.frame && !this.disposed) {

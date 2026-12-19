@@ -97,7 +97,9 @@ export class RoomView {
   /** Wait for the scene materials to compile and a complete frame to render. */
   afterFirstFrame(ready: () => void): void {
     this.scene.executeWhenReady(() => {
-      this.scene.onAfterRenderObservable.addOnce(ready);
+      // Shell may suspend the normal animation loop until it sees the first frame.
+      this.scene.render();
+      ready();
     });
   }
 
