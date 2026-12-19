@@ -59,10 +59,13 @@
     <h1>Lighting</h1>
     <canvas
       id="lighting-preview"
-      aria-label="Baked tiled floor and a live-lit ceramic sphere"
+      aria-label="A tiled floor and a ceramic sphere lit by the sun and a lamp"
     ></canvas>
     <fieldset aria-label="Lighting controls">
-      <label><input id="live-light" type="checkbox" checked /> Live light</label>
+      <label
+        >Time of day <input id="hour" type="range" /> <output id="time" for="hour"></output
+      ></label>
+      <label><input id="live-light" type="checkbox" checked /> Lamp</label>
       <label>Lamp position <input id="light-position" type="range" /></label>
       <label>Piece position <input id="piece-position" type="range" /></label>
       <button type="button" id="save-lighting">Save .world</button>

@@ -3,7 +3,12 @@
 Open the [lighting experiment](https://animanta.github.io/ml-world/?lighting)
 from the main Playground. The floor loads an offline-baked tile texture as
 an emissive material. The movable sphere responds to a real-time point light.
-Turn **Live light** off or move the lamp to compare the two contributions.
+Drag **Time of day** from 04:00 to 23:00 to light the room like a
+sunny day: the sun rises warm, is white and high at noon, sets orange and
+leaves only the sky and the lamp at night, while the baked floor dims with
+it. The hour is saved with the board as the World parameter `hour`; the
+viewer adds the sun from it. Turn the **Lamp** off or move it to compare the
+two contributions.
 
 **Save .world** writes the board in the `canvas-ir.lighting@1` profile: the
 floor and the sphere as `mesh` elements (the floor textured by its resource

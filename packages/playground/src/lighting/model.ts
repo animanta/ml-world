@@ -5,6 +5,7 @@
 import { AuthoringDocument } from "@canvas-ir/world-example/authoring";
 import { lightV1, meshV1, roomOf } from "@canvas-ir/world-example/room";
 import type { Room } from "@canvas-ir/world-example/room";
+import { ROOT_ID } from "ml-collab-codec";
 import {
   openWorldJson,
   openWorldSource,
@@ -17,6 +18,9 @@ import type { ComponentDeclaration, WorldPosition, WorldSnapshot } from "@canvas
 export const lightLimit = 3;
 
 export const pieceLimit = 2;
+
+/** The hours the sun slider spans, from before dawn to after dark. */
+export const hours = { first: 4, last: 23, start: 16 } as const;
 
 const LIGHTING_PROFILE = "canvas-ir.lighting@1";
 
@@ -35,6 +39,12 @@ function pin(id: string, { name, declaration, implementation }: ComponentDeclara
 function part(id: string, position: WorldPosition, extra: Readonly<Record<string, unknown>>) {
   const { x, y, z = 0 } = position;
   return { tag: "entity", id, props: { position: { x, y, z }, ...extra }, content: [] };
+}
+
+function requireHour(hour: number): void {
+  if (!Number.isFinite(hour) || hour < hours.first || hour > hours.last) {
+    throw new Error(`The hour must be between ${String(hours.first)} and ${String(hours.last)}`);
+  }
 }
 
 /** Where the floor, the piece and the lamp are. */
@@ -165,6 +175,20 @@ export class LightingBoard {
     }
     requireRange(this.piece.x, pieceLimit, "Piece");
     requireRange(this.lamp.x, lightLimit, "Lamp");
+    requireHour(this.hour);
+  }
+
+  /** The time of day the room is lit for, a World parameter. */
+  get hour(): number {
+    const hour = this.document.world.parameters?.hour;
+    return typeof hour === "number" ? hour : hours.start;
+  }
+
+  setHour(hour: number): void {
+    requireHour(hour);
+    this.document.change((builder, world) => {
+      builder.set(ROOT_ID, "parameters", { ...world.parameters, hour });
+    });
   }
 
   /** The board's meshes and lights. */

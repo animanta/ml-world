@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import source from "../src/lighting/lighting.world" with { type: "text" };
+import { clock, daylightAt } from "../src/lighting/daylight";
 import { LightingBoard } from "../src/lighting/model";
 import legacy from "./fixtures/lighting-v1.world" with { type: "text" };
 
@@ -65,4 +66,25 @@ test("a light the page cannot read is refused, not guessed", () => {
         ),
       ),
   ).toThrow("The room cannot read");
+});
+
+test("the time of day is saved with the board and lights the room for that hour", () => {
+  const board = new LightingBoard(source);
+  expect(board.hour).toBe(16);
+  board.setHour(7.5);
+  expect(new LightingBoard(board.source()).hour).toBe(7.5);
+  expect(() => {
+    board.setHour(30);
+  }).toThrow("The hour must be between 4 and 23");
+
+  const noon = daylightAt(13);
+  const evening = daylightAt(19.5);
+  const night = daylightAt(22);
+  expect(noon.direction.y).toBeLessThan(-0.8);
+  expect(noon.sunIntensity).toBeGreaterThan(evening.sunIntensity);
+  expect(evening.sunColor[2]).toBeLessThan(noon.sunColor[2]);
+  expect(night.sunIntensity).toBe(0);
+  expect(night.bake).toBeLessThan(noon.bake);
+  expect(night.background[0] + night.background[1]).toBeLessThan(0.1);
+  expect(clock(7.75)).toBe("07:45");
 });

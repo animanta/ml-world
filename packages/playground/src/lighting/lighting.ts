@@ -1,7 +1,8 @@
 import { element } from "../world/controls";
 import { saveWorldFile } from "../world/files";
 import source from "./lighting.world" with { type: "text" };
-import { LightingBoard, lightLimit, pieceLimit } from "./model";
+import { clock } from "./daylight";
+import { LightingBoard, hours, lightLimit, pieceLimit } from "./model";
 import { LightingScene } from "./scene";
 
 function setRange(input: HTMLInputElement, limit: number): void {
@@ -21,6 +22,10 @@ class LightingReview {
 
   private readonly piecePosition = element("piece-position", HTMLInputElement);
 
+  private readonly hour = element("hour", HTMLInputElement);
+
+  private readonly time = element("time", HTMLOutputElement);
+
   private readonly file = element("lighting-file", HTMLInputElement);
 
   private readonly error = element("lighting-error", HTMLParagraphElement);
@@ -30,6 +35,7 @@ class LightingReview {
   constructor() {
     setRange(this.lightPosition, lightLimit);
     setRange(this.piecePosition, pieceLimit);
+    this.wireHour();
     this.lamp.addEventListener("change", () => {
       this.render();
     });
@@ -64,6 +70,20 @@ class LightingReview {
       this.scene.dispose();
     });
     this.render();
+  }
+
+  private wireHour(): void {
+    this.hour.min = String(hours.first);
+    this.hour.max = String(hours.last);
+    this.hour.step = "0.25";
+    this.hour.addEventListener("input", () => {
+      this.time.value = clock(this.hour.valueAsNumber);
+      this.scene.previewHour(this.hour.valueAsNumber);
+    });
+    this.hour.addEventListener("change", () => {
+      this.board.setHour(this.hour.valueAsNumber);
+      this.render();
+    });
   }
 
   private wirePosition(
@@ -104,6 +124,8 @@ class LightingReview {
   private render(): void {
     this.lightPosition.value = String(this.board.lamp.x);
     this.piecePosition.value = String(this.board.piece.x);
+    this.hour.value = String(this.board.hour);
+    this.time.value = clock(this.board.hour);
     this.scene.show(this.board, this.lamp.checked);
   }
 }

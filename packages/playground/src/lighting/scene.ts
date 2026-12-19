@@ -1,19 +1,41 @@
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { Engine } from "@babylonjs/core/Engines/engine";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
-import { Color4 } from "@babylonjs/core/Maths/math.color";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { buildRoom, disposeRoom, moveRoom } from "@canvas-ir/world-example/room-babylon";
 import type { BuiltRoom } from "@canvas-ir/world-example/room-babylon";
+import { daylightAt } from "./daylight";
 import type { LightingBoard } from "./model";
+
+/** The room's sky lights with their authored intensities, which the hour scales. */
+function skyLights(room: BuiltRoom): Map<HemisphericLight, number> {
+  const sky = new Map<HemisphericLight, number>();
+  for (const light of room.lights.values()) {
+    if (light instanceof HemisphericLight) {
+      sky.set(light, light.intensity);
+    }
+  }
+  return sky;
+}
 
 export class LightingScene {
   private readonly engine: Engine;
 
   private readonly scene: Scene;
 
-  private built: { board: LightingBoard; room: BuiltRoom } | null = null;
+  private built: {
+    board: LightingBoard;
+    room: BuiltRoom;
+    sky: Map<HemisphericLight, number>;
+  } | null = null;
+
+  /** The sun, which follows the board's hour; the viewer adds it, the World keeps the hour. */
+  private readonly sun: DirectionalLight;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.engine = new Engine(canvas, true, { preserveDrawingBuffer: true });
@@ -27,6 +49,7 @@ export class LightingScene {
       new Vector3(0, 0, 0),
       this.scene,
     );
+    this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), this.scene);
   }
 
   /** The board's meshes and lights, built again when another board is opened and moved when it is edited. */
@@ -35,7 +58,8 @@ export class LightingScene {
       if (this.built) {
         disposeRoom(this.built.room);
       }
-      this.built = { board, room: buildRoom(this.scene, board.room, board.resources) };
+      const room = buildRoom(this.scene, board.room, board.resources);
+      this.built = { board, room, sky: skyLights(room) };
       this.scene.executeWhenReady(() => {
         this.draw();
         this.canvas.dataset.ready = "true";
@@ -56,7 +80,29 @@ export class LightingScene {
         light.setEnabled(enabled);
       }
     }
+    this.light(board.hour);
     this.draw();
+  }
+
+  previewHour(hour: number): void {
+    this.light(hour);
+    this.draw();
+  }
+
+  /** Lights the room for an hour: the sun, the sky's share, the background and the baked floor. */
+  private light(hour: number): void {
+    const day = daylightAt(hour);
+    this.sun.direction.set(day.direction.x, day.direction.y, day.direction.z);
+    this.sun.diffuse = new Color3(...day.sunColor);
+    this.sun.intensity = day.sunIntensity;
+    this.scene.clearColor = new Color4(...day.background, 1);
+    for (const [light, authored] of this.built?.sky ?? []) {
+      light.intensity = authored * day.sky;
+    }
+    const floor = this.built?.room.meshes.get("floor")?.material;
+    if (floor instanceof StandardMaterial && floor.emissiveTexture) {
+      floor.emissiveTexture.level = day.bake;
+    }
   }
 
   previewLamp(x: number): void {
