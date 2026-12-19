@@ -1,4 +1,4 @@
-import type * as CatalogHost from "./catalog-host";
+import { catalogHost } from "./catalog-host";
 import { expect, test } from "bun:test";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ import {
 import type { PackagePin, LiveDocument } from "@canvas-ir/world-document";
 import type { Provider } from "../src/world/shell-formats";
 
-type Host = typeof CatalogHost;
+type Host = typeof catalogHost;
 
 const pair = { formatId: "runtime-gauge", schemaVersion: "1" };
 
@@ -31,7 +31,9 @@ async function buildHost() {
   }
   const path = build.outputs[0].path;
   expect(await readFile(path, "utf8")).not.toContain(pair.formatId);
-  return (await import(path)) as Host;
+  const built = (await import(path)) as { catalogHost: Host };
+  expect(built.catalogHost.installOffer).not.toBe(catalogHost.installOffer);
+  return built.catalogHost;
 }
 
 async function publish() {

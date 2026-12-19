@@ -1,3 +1,5 @@
+import { createWorldProvider, dial } from "./sample-provider";
+import { checkProvider } from "../src/index";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -142,4 +144,17 @@ test("a provider cannot substitute a different default for a verified manifest",
     ok: false,
     reason: "Provider default differs from the manifest element",
   });
+});
+
+test("additional provider views must have distinct names and support the source format", () => {
+  const provider = createWorldProvider();
+  expect(provider.element).toBe(dial);
+  for (const second of [
+    dial,
+    { ...dial, declaration: { ...dial.declaration, name: "other" }, formats: ["unrelated"] },
+  ]) {
+    expect(() => {
+      checkProvider({ ...provider, elements: [dial, second] });
+    }).toThrow();
+  }
 });
