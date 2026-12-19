@@ -2,8 +2,13 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { readElementManifest, openWorldSource, worldToJson } from "@canvas-ir/world-document";
-import { shellWorldDefinition, shellWorldV3Definition } from "../src/world/shell-authoring";
+import {
+  digestOf,
+  readElementManifest,
+  openWorldSource,
+  worldToJson,
+} from "@canvas-ir/world-document";
+import { shellWorldDefinition, shellWorldV4Definition } from "../src/world/shell-authoring";
 import { worldIcons } from "../src/world/shell-icons";
 import { installProvider } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
@@ -59,7 +64,9 @@ async function appEntry(scratch: string, world: (name: string) => string) {
     return app;
   }
   const folder = resolve(input.harmony, "dist/harmony-stage-package");
-  const read = readElementManifest(await Bun.file(join(folder, "element.json")).json());
+  const manifest = await Bun.file(join(folder, "element.json")).bytes();
+  const read = readElementManifest(JSON.parse(new TextDecoder().decode(manifest)));
+  const origin = { uri: "urn:sha256:" + hash(manifest), digest: await digestOf(manifest) };
   const bytes = await Bun.file(join(folder, "element.js")).bytes();
   if (!read.ok || read.manifest.entry !== "element.js" || read.manifest.sha256 !== hash(bytes)) {
     throw new Error("Invalid Harmony stage package or digest");
@@ -74,7 +81,7 @@ async function appEntry(scratch: string, world: (name: string) => string) {
     import {createWorldProvider} from ${JSON.stringify(stage)};
 
     import {${installProvider.name} as installProvider} from ${JSON.stringify(world("shell-formats.ts"))};
-    installProvider(createWorldProvider());
+    installProvider(createWorldProvider(),${JSON.stringify(origin)});
     await import(${JSON.stringify(app)});
   `,
   );
@@ -219,12 +226,12 @@ const descriptor = JSON.stringify({
   manifest,
   entry: "index.html",
   initial: JSON.stringify(worldToJson(seed.value).root),
-  // Version 4 only adds optional entity properties, so a version 3 World
+  // Version 5 only adds an optional package pin, so a version 4 World
   // upgrades in place when its owner chooses Upgrade document.
   schemaUpgrade: {
     kind: "additive",
-    fromVersion: shellWorldV3Definition.version,
-    fromSha256: hash(JSON.stringify(shellWorldV3Definition)),
+    fromVersion: shellWorldV4Definition.version,
+    fromSha256: hash(JSON.stringify(shellWorldV4Definition)),
   },
 });
 

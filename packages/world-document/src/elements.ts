@@ -2,7 +2,7 @@
 // pinned element must be installed at a version that reads the pin, accept the
 // referenced document's format and the host's mode, and the document must open
 // for this viewer. Anything else leaves the mount read-only, with the reason.
-import { readsVersion } from "./components";
+import { matchesPin } from "./components";
 import { STILL } from "./mounts";
 import type {
   ElementMode,
@@ -36,9 +36,13 @@ export class ElementRegistry {
   private readonly packages: ElementPackage[] = [];
 
   install(element: ElementPackage): void {
-    const { name, declaration } = element.declaration;
+    const { name, declaration, package: origin } = element.declaration;
     const at = this.packages.findIndex(
-      (entry) => entry.declaration.name === name && entry.declaration.declaration === declaration,
+      (entry) =>
+        entry.declaration.name === name &&
+        entry.declaration.declaration === declaration &&
+        entry.declaration.package?.uri === origin?.uri &&
+        entry.declaration.package?.digest === origin?.digest,
     );
     if (at >= 0) {
       this.packages[at] = element;
@@ -56,7 +60,7 @@ export class ElementRegistry {
     }
     const reader = [...named]
       .reverse()
-      .find((entry) => readsVersion(entry.declaration.declaration, declaration));
+      .find((entry) => matchesPin(mount.element, entry.declaration));
     return (
       reader ?? {
         state: "incompatible",

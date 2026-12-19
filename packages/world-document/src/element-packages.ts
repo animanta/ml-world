@@ -5,6 +5,7 @@
 // runs exactly those bytes, and checks that the package it exports is the one
 // the manifest describes. Hosts that may not load code at run time bundle the
 // same module into their own release instead.
+import { digestOf } from "./resources";
 import type { ElementMode, ElementPackage } from "./mounts";
 
 /** What `element.json` says about an element package. */
@@ -50,7 +51,8 @@ const FIELDS: readonly (readonly [keyof ElementManifest, (value: unknown) => boo
   ],
   [
     "entry",
-    (value) => typeof value === "string" && /^[\w./-]+\.js$/u.test(value) && !value.includes(".."),
+    (value) =>
+      typeof value === "string" && /^[\w-][\w./-]*\.js$/u.test(value) && !value.includes(".."),
   ],
   ["sha256", (value) => typeof value === "string" && /^[0-9a-f]{64}$/u.test(value)],
 ];
@@ -81,7 +83,11 @@ function mismatch(found: ElementPackage, manifest: ElementManifest): string | un
   const { declaration } = found.declaration;
   const same = (one: readonly string[], two: readonly string[]) =>
     one.length === two.length && one.every((item) => two.includes(item));
-  if (found.declaration.name !== manifest.name || declaration !== manifest.declaration) {
+  if (
+    found.declaration.name !== manifest.name ||
+    declaration !== manifest.declaration ||
+    found.declaration.implementation !== manifest.implementation
+  ) {
     return `The module is ${found.declaration.name} ${declaration}, not ${manifest.name} ${manifest.declaration}`;
   }
   if (!same(found.formats, manifest.formats) || !same(found.modes, manifest.modes)) {
@@ -96,6 +102,8 @@ export type LoadResult =
 
 /** How a host reaches a package: by default the page's `fetch`, and running verified bytes from a blob. */
 export interface PackageAccess {
+  /** Digest of the manifest bytes supplied independently by the trusted host. */
+  readonly manifestDigest?: string;
   readonly fetch?: (url: string) => Promise<Response>;
   readonly run?: (bytes: Uint8Array) => Promise<unknown>;
 }
@@ -124,6 +132,9 @@ async function verifiedEntry(
   get: (url: string) => Promise<Response>,
 ): Promise<Uint8Array | string> {
   const response = await get(new URL(manifest.entry, manifestUrl).href);
+  if (!response.ok || response.redirected) {
+    return "Package entry unavailable";
+  }
   const bytes = new Uint8Array(await response.arrayBuffer());
   return (await sha256Of(bytes)) === manifest.sha256
     ? bytes
@@ -142,7 +153,8 @@ function checked(module: unknown, manifest: ElementManifest): LoadResult {
 
 async function load(manifestUrl: string, access: PackageAccess): Promise<LoadResult> {
   const get = access.fetch ?? ((url: string) => fetch(url));
-  const read = readElementManifest(await (await get(manifestUrl)).json());
+  const response = await get(manifestUrl);
+  const read = await readManifest(response, access.manifestDigest);
   if (!read.ok) {
     return read;
   }
@@ -185,4 +197,18 @@ export function manifestOf(
     entry,
     sha256,
   };
+}
+
+async function readManifest(
+  response: Response,
+  digest: string | undefined,
+): Promise<ManifestResult> {
+  if (!response.ok || response.redirected) {
+    return { ok: false, reason: "Manifest unavailable" };
+  }
+  const data = new Uint8Array(await response.arrayBuffer());
+  if (digest !== undefined && (await digestOf(data)) !== digest) {
+    return { ok: false, reason: "Manifest does not match its pinned digest" };
+  }
+  return readElementManifest(JSON.parse(new TextDecoder().decode(data)));
 }

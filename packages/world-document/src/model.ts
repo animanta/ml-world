@@ -2,6 +2,11 @@ import type { Diagnostic, JsonObject, Table, TableNode } from "ml-collab-codec";
 import { ROOT_ID } from "ml-collab-codec";
 import type { IRDocument } from "canvas-ir";
 
+export interface PackagePin {
+  readonly uri: string;
+  readonly digest: string;
+}
+
 export interface WorldPosition {
   readonly x: number;
   readonly y: number;
@@ -53,6 +58,7 @@ export interface WorldEntity extends Placement {
  * wrote it. It carries no code; the host gives the pin meaning.
  */
 export interface WorldComponent {
+  readonly package?: PackagePin;
   readonly id: string;
   readonly name: string;
   readonly declaration: string;

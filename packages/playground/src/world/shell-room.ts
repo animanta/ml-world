@@ -1,4 +1,4 @@
-import { providers } from "./shell-formats";
+import { addLabel } from "./shell-formats";
 import { tools } from "./shell-tools";
 import { roomLocations } from "./shell-locations";
 import { previewTexture } from "./shell-texture";
@@ -46,15 +46,12 @@ class ShellRoom {
 
   private readonly mounts: RoomMounts | undefined;
 
-  private readonly boardButton = control(
-    providers.length > 1 ? "Add document" : "Add board",
-    () => {
-      this.status.textContent = "Choose a document in Animanta.";
-      void this.mounts?.add(this.view.facingSpot()).catch((error: unknown) => {
-        this.status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`;
-      });
-    },
-  );
+  private readonly boardButton = control(addLabel(), () => {
+    this.status.textContent = "Choose a document in Animanta.";
+    void this.mounts?.add(this.view.facingSpot()).catch((error: unknown) => {
+      this.status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`;
+    });
+  });
 
   constructor(
     private readonly authoring: ShellWorldAuthoring,

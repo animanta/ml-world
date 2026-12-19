@@ -64,7 +64,7 @@ test("one picker offers bundled pairs and reopens the selected target without a 
   const pair = { formatId: shellWorldDefinition.id, schemaVersion: shellWorldDefinition.version };
   const chosen = documents.choose();
   const picker = calls[0]?.request;
-  expect(picker).toMatchObject({ formats: [pair] });
+  expect(picker).toMatchObject({ formats: [pair, { ...pair, schemaVersion: "4" }] });
   expect(picker).not.toHaveProperty("target");
   expect(picker).not.toHaveProperty("formatId");
   expect(picker).not.toHaveProperty("schemaVersion");

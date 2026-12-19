@@ -5,15 +5,15 @@ import {
   moveEntity,
   projectWorld,
   worldSchemaDefinition,
-  worldSchemaV3Definition,
+  worldSchemaV4Definition,
 } from "@canvas-ir/world-document";
 import type { WorldPosition, WorldSnapshot } from "@canvas-ir/world-document";
 
 export const shellWorldDefinition = { ...worldSchemaDefinition, id: "runtime-canvas-ir-world" };
 
-/** The schema Animanta Worlds had before version 4; they upgrade from it when their owner chooses. */
-export const shellWorldV3Definition = {
-  ...worldSchemaV3Definition,
+/** The schema Animanta Worlds had before version 5; they upgrade from it when their owner chooses. */
+export const shellWorldV4Definition = {
+  ...worldSchemaV4Definition,
   id: "runtime-canvas-ir-world",
 };
 

@@ -2,7 +2,7 @@ import { DiagnosticError, joinClient, SequenceAllocator } from "ml-collab-codec"
 import type { ChangeBuilder, ServerEvent, Table } from "ml-collab-codec";
 import { projectWorld } from "@canvas-ir/world-document";
 import type { EditOutcome, LiveChange, LiveDocument } from "@canvas-ir/world-document";
-import { boards } from "./shell-formats";
+import { isBoard } from "./shell-formats";
 import type { Provider } from "./shell-formats";
 import type { WorldConnection } from "./shell-authoring";
 
@@ -69,7 +69,7 @@ export class ShellLiveWorld implements LiveDocument {
     try {
       this.replica.transact((builder) => {
         write(builder);
-        if (this.provider === boards && !projectWorld(builder.current()).ok) {
+        if (isBoard(this.provider) && !projectWorld(builder.current()).ok) {
           throw new Error("The edit would leave an invalid World");
         }
       });

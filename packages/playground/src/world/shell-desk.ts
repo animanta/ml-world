@@ -1,5 +1,5 @@
 import { deskControls, refreshControls } from "./desk-transform";
-import { providers } from "./shell-formats";
+import { addLabel } from "./shell-formats";
 import { moveEntity } from "@canvas-ir/world-document";
 import type { Board } from "@canvas-ir/toolkit";
 import { DeskLayer } from "./desk-layer";
@@ -54,7 +54,7 @@ function addControl(
 ) {
   const add = document.createElement("button");
   add.type = "button";
-  add.textContent = providers.length > 1 ? "Add document" : "Add board";
+  add.textContent = addLabel();
   add.addEventListener("click", () => {
     const position = board.router.toWorld({ x: innerWidth / 2, y: innerHeight / 2 });
     add.disabled = true;

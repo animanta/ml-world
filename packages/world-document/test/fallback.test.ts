@@ -69,9 +69,9 @@ test("size and fallback are edited and checked", () => {
   expect(openWorldSource(desk.replace('extent.x="16"', 'extent.x="-1"')).ok).toBe(false);
 });
 
-test("version 3 files open as version 4", () => {
+test("version 3 files open as version 5", () => {
   const table = opened(
     '<world id="o" version="3" space="2d"><entity id="a" kind="note" position.x="0" position.y="0" /></world>',
   );
-  expect(worldToSource(table)).toContain('version="4"');
+  expect(worldToSource(table)).toContain('version="5"');
 });

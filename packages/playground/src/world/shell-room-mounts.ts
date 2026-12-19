@@ -15,7 +15,7 @@ import type {
 } from "@canvas-ir/world-document";
 import { fitWorldMount } from "@canvas-ir/world-example/mount";
 import { chooseView } from "./shell-views";
-import { boards, hosted, providers, providerFor } from "./shell-formats";
+import { boards, isBoard, hosted, providers, providerFor } from "./shell-formats";
 import type { JsonObject } from "ml-collab-codec";
 import type { MountDrop, MountLayer, ShownMount } from "./mount-layer";
 
@@ -249,7 +249,7 @@ export class RoomMounts {
     if (typeof source === "string") {
       throw new Error(REFUSALS[source]);
     }
-    const parameters = provider === boards ? this.fit(target) : {};
+    const parameters = isBoard(provider) ? this.fit(target) : {};
     const size = measureView(view, source, parameters);
     const extent = this.viewIsDesk ? deskExtent(size, provider.deskUnitsPerMeter) : size;
     const others = this.occupied();

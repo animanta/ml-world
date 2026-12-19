@@ -126,10 +126,15 @@ table, changes the reverse-shot camera, then undoes both edits.
 
 ## Schema versions
 
-The JSON model declares `schemaId: "canvas-ir.world"` and `schemaVersion: "4"`.
-The tagged source declares `version="4"` on the root. Version 1 to 3 files
-(JSON and tagged source) still open: each version only adds to the one before,
-so they are upgraded on read and saved as version 4.
+The JSON model declares `schemaId: "canvas-ir.world"` and `schemaVersion: "5"`.
+The tagged source declares `version="5"` on the root. Versions 1 through 4
+open as version 5 on file import. Live replicas keep their registered version.
+
+Version 5 adds an optional `package` to a component. Its `uri` identifies the
+manifest and its `digest` is `sha256-` followed by the base64 SHA-256 of the
+manifest bytes. The manifest in turn identifies the exact module bytes.
+A [host must trust the package](mounts.md) before using it. A pin without
+`package` keeps the earlier declaration compatibility rules.
 
 Version 4 adds two entity properties, so a reader without an element's package
 still keeps its place and shows something ([#47](https://github.com/animanta/ml-world/issues/47)):
@@ -155,9 +160,10 @@ drawing, or else a box of the entity's extent labelled with its kind.
 />
 ```
 
-In Animanta, new Worlds start at version 4 from editor 2.0.0. Its release
-declares an additive upgrade from version 3, so an existing World keeps version
-3 and its editor until its owner chooses **Editor settings → Upgrade document**.
+Animanta editor 2.0.0 introduced version 4 and 2.2.0 introduces version 5.
+Each release declares an additive upgrade from the preceding schema. Existing
+Worlds keep their schema and editor until their owner chooses **Editor settings
+→ Upgrade document**.
 
 Version 3 adds an entity `rotation`: how it is turned in its parent's frame.
 In 2D it is an `angle` in radians that turns +x toward +y (clockwise on screen

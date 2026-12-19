@@ -1,4 +1,4 @@
-import { insertEntity, pinComponent } from "@canvas-ir/world-document";
+import { insertEntity, pinComponent, matchesPin } from "@canvas-ir/world-document";
 import type {
   ElementPackage,
   WorldPosition,
@@ -6,7 +6,9 @@ import type {
   WorldSnapshot,
 } from "@canvas-ir/world-document";
 import type { ChangeBuilder, JsonObject } from "ml-collab-codec";
-import { boards, providerFor } from "./shell-formats";
+import { isBoard, providerFor } from "./shell-formats";
+
+import type { Provider } from "./shell-formats";
 
 const PIN = "pin:world-mount";
 
@@ -26,7 +28,7 @@ export function panelWriter(
     view,
     target,
     schemaVersion,
-  }: { provider: typeof boards; view: ElementPackage; target: string; schemaVersion: string },
+  }: { provider: Provider; view: ElementPackage; target: string; schemaVersion: string },
   panel: {
     position: WorldPosition;
     rotation: WorldRotation;
@@ -34,7 +36,7 @@ export function panelWriter(
     parameters: JsonObject;
   },
 ) {
-  const pin = provider === boards ? PIN : "pin:" + view.declaration.name;
+  const pin = isBoard(provider) ? PIN : viewPin(world, view);
   const ref = [...world.documents.values()].find(
     (entry) => providerFor(entry) === provider && entry.target === target,
   )?.id;
@@ -57,4 +59,22 @@ export function panelWriter(
       ...panel,
     });
   };
+}
+
+function viewPin(world: WorldSnapshot, view: ElementPackage) {
+  const { name, package: origin } = view.declaration;
+  if (!origin) {
+    return "pin:" + name;
+  }
+  const existing = [...world.components.values()].find(
+    (pin) => pin.package && matchesPin(pin, view.declaration),
+  );
+  if (existing) {
+    return existing.id;
+  }
+  let index = 1;
+  while (world.components.has("pin:" + name + ":" + String(index))) {
+    index += 1;
+  }
+  return "pin:" + name + ":" + String(index);
 }

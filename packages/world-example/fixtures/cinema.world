@@ -1,4 +1,4 @@
-<world id="cinema" version="4" space="2d" units="m" y="up">
+<world id="cinema" version="5" space="2d" units="m" y="up">
   <entity id="floor" kind="ground" ><script type="application/json">{"position": {"x": 0.0, "y": 0.0}}</script></entity>
   <entity id="visitor" kind="person" ><script type="application/json">{"position": {"x": 1.6, "y": 2.6}}</script></entity>
   <entity id="screen" kind="screen" resource="film" ><script type="application/json">{"position": {"x": 3.6, "y": 2.0}}</script></entity>

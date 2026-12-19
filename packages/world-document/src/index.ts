@@ -13,13 +13,14 @@ import {
 import type { Change, ChangeBuilder, DocumentModel, Result, Table } from "ml-collab-codec";
 import { projectValidatedTable } from "./projection";
 import type { WorldPosition, WorldSnapshot } from "./projection";
-import { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3 } from "./schema";
+import { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4 } from "./schema";
 
-export { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3 };
+export { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4 };
 
-export { worldSchemaDefinition, worldSchemaV3Definition } from "./schema";
+export { worldSchemaDefinition, worldSchemaV3Definition, worldSchemaV4Definition } from "./schema";
 
 export {
+  matchesPin,
   checkComponentWrites,
   componentStatus,
   parameterProblems,
@@ -88,7 +89,7 @@ function upgrade(parsed: Result<DocumentModel>): Result<DocumentModel> {
   };
 }
 
-const OLDER = [worldSchemaV1, worldSchemaV2, worldSchemaV3];
+const OLDER = [worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4];
 
 function olderSource(source: string) {
   const version = /^\s*<world\b[^>]*\sversion="(\d+)"/.exec(source)?.[1];
@@ -117,7 +118,8 @@ export function openWorldJson(json: unknown): Result<Table> {
 // Live Shell replicas stay on their registered schema. Unlike a file import,
 // projecting or serializing them must not silently change their version.
 function tableSchema(table: Table) {
-  return table.get(ROOT_ID)?.props.version === "3" ? worldSchemaV3 : worldSchema;
+  const version = table.get(ROOT_ID)?.props.version;
+  return OLDER.find((schema) => schema.version === version) ?? worldSchema;
 }
 
 export function worldToJson(table: Table): DocumentModel {
@@ -267,11 +269,15 @@ export type {
   PackageAccess,
 } from "./element-packages";
 
+export { resolvePinnedPackages } from "./pinned-packages";
+
 export { ElementRegistry } from "./elements";
 
 export type { LiveDocumentSource, MountHost, MountResult } from "./elements";
 
 export { placeholderOf } from "./fallback";
+
+export type { PackagePin } from "./model";
 
 export type { Placeholder } from "./fallback";
 

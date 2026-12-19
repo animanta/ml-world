@@ -166,7 +166,7 @@ const references = {
 };
 
 function worldDefinition(
-  version: "2" | "3" | "4",
+  version: "2" | "3" | "4" | "5",
   entityProps: Readonly<Record<string, JsonSchema>>,
 ) {
   return {
@@ -210,7 +210,7 @@ export const worldSchemaV3 = defineDocumentSchema(worldSchemaV3Definition);
  * `fallback`, the ID of a resource or of the entity's own drawing to show
  * when the package is missing.
  */
-export const worldSchemaDefinition = worldDefinition("4", {
+const entityFields = {
   rotation,
   extent: {
     type: "object",
@@ -219,6 +219,32 @@ export const worldSchemaDefinition = worldDefinition("4", {
     additionalProperties: false,
   },
   fallback: id,
-});
+} as const;
+
+export const worldSchemaV4Definition = worldDefinition("4", entityFields);
+
+export const worldSchemaV4 = defineDocumentSchema(worldSchemaV4Definition);
+
+const versionFive = worldDefinition("5", entityFields);
+
+/** A component can pin an exact package in addition to its declaration. */
+export const worldSchemaDefinition = {
+  ...versionFive,
+  components: {
+    ...versionFive.components,
+    component: leaf(
+      {
+        ...references.component.props.properties,
+        package: {
+          type: "object",
+          properties: { uri: id, digest: id },
+          required: ["uri", "digest"],
+          additionalProperties: false,
+        },
+      },
+      ["name", "declaration"],
+    ),
+  },
+};
 
 export const worldSchema = defineDocumentSchema(worldSchemaDefinition);

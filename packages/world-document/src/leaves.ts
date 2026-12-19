@@ -1,13 +1,20 @@
 import { ROOT_ID } from "ml-collab-codec";
 import type { TableNode } from "ml-collab-codec";
 import { reference, requiredReference } from "./model";
-import type { WorldComponent, WorldDocumentRef, WorldOpaque, WorldResource } from "./model";
+import type {
+  PackagePin,
+  WorldComponent,
+  WorldDocumentRef,
+  WorldOpaque,
+  WorldResource,
+} from "./model";
 
 export function componentOf(row: TableNode): WorldComponent {
   const implementation = reference(row, "implementation");
   return {
     id: row.id,
     name: requiredReference(row, "name"),
+    ...(row.props.package ? { package: row.props.package as unknown as PackagePin } : {}),
     declaration: requiredReference(row, "declaration"),
     ...(implementation === undefined ? {} : { implementation }),
   };

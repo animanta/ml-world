@@ -164,7 +164,21 @@ An element package from another repository is published as a directory of two fi
 - `element.js`: one bundled ES module whose default export is the `ElementPackage`.
 - `element.json`: its manifest, with the element's `name`, `declaration` and `implementation` versions, `formats`, `modes`, the `entry` file name and the module's `sha256`.
 
-`bun packages/world-document/scripts/pack-element.ts <entry.ts> <export name> <out dir>` writes both from a module that exports the package. A host that may load code calls `loadElementPackage(<url of element.json>)`: it runs the module only if its bytes match the manifest's digest, returns the package only if it is the one the manifest describes, and otherwise says why. The host then installs it in its `ElementRegistry`, which picks the installed version that reads each World's pin. A host that may not load code at run time, such as the Animanta World editor, bundles the same module into its own release.
+`bun packages/world-document/scripts/pack-element.ts <entry.ts> <export name> <out dir>` writes both from a module that exports the package. A host that may load code calls `loadElementPackage(<url of element.json>)`: it runs the module only if its bytes match the manifest's digest, returns the package only if it is the one the manifest describes, and otherwise says why. The host then installs it in its `ElementRegistry`.
+
+For a World with package pins, call `resolvePinnedPackages(world, trusted, access)`.
+Supply the approved manifest URIs and digests from the host’s own catalog.
+Only matching pairs trigger a request. Install the successful results in a
+registry for this document. Resolution checks the manifest digest before
+reading its entry, then the module digest before execution. A different
+package with the same component name cannot satisfy an exact pin. A failed
+pin leaves the mount read-only without opening its source.
+
+The isolated Animanta editor cannot fetch code. For bundled views the build
+uses a content address (`urn:sha256:` followed by the manifest hash in hex)
+and the same manifest digest. A changed bundle needs its own pin. Keep
+earlier packages available for existing pins or their placeholders will
+appear until the matching package is available again.
 
 ## The worked example
 
@@ -176,7 +190,7 @@ The Playground page `mounts.html` shows it in 3D: a board mounted on a table and
 
 Each provider contributes one hosted format and schema pair to the picker. When several views support a document, **Add document** asks which to place. A view is saved by component name and declaration version. Two placements of one document share a connection but keep their own positions and views. Cancelling the view chooser writes nothing.
 
-World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-world`. Older references without a version require an unambiguous match. A provider can also declare standalone aliases on its views. Unsupported pins, incompatible versions and pinned revisions stay unopened.
+World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-world`. The editor offers both version 4 and version 5 boards. Older references without a version require an unambiguous match. A provider can also declare standalone aliases on its views. Unsupported pins, incompatible versions and pinned revisions stay unopened.
 
 The default build includes World. To add Harmony, run `bun run stage:build` in a trusted Harmony checkout with frozen dependencies and pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts`. The build checks the packed module against its manifest digest. Its `createWorldProvider()` supplies the hosted schema, views and desk scale. A hosted score uses `runtime-harmony--score` version 1. Saved `harmony.score` references remain readable. The room uses metres directly.
 

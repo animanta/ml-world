@@ -13,12 +13,14 @@ Reopen the desk and verify the chosen views and positions. Each source keeps
 its own permissions and history. A newly registered compatible provider must
 work with the same World build.
 
-**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). Stage and Sheet
-reopened together in World 2.1.0 but overlapped. Verify separate placements,
-source edits and access loss. Continue [#47](https://github.com/animanta/ml-world/issues/47)
-and [#48](https://github.com/animanta/ml-world/issues/48) while waiting for
-[Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338) and
-[Painter mounts](https://github.com/animanta/ml-painter/issues/5).
+**Next step** — [#59](https://github.com/animanta/ml-world/issues/59). World 2.1.1
+verified separate Harmony placements on desk and room, bidirectional desk
+edits, standalone undo and cancellation. Check read-only access and moving
+a free item between views of the same source in separate Worlds. Verify
+[#48](https://github.com/animanta/ml-world/issues/48) package pins in the
+published editor and continue [#47](https://github.com/animanta/ml-world/issues/47)
+while waiting for [Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
+and [Painter mounts](https://github.com/animanta/ml-painter/issues/5).
 
 ## Order of work
 

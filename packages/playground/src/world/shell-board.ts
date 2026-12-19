@@ -11,7 +11,7 @@ import type { ShellWorldAuthoring } from "./shell-authoring";
 import { syncWorld } from "./world-sync";
 
 /** A board with nothing on it, which the Playground reads as a fresh start. */
-const EMPTY_BOARD = '<world id="playground-board" version="4" space="2d" units="px" y="down" />';
+const EMPTY_BOARD = '<world id="playground-board" version="5" space="2d" units="px" y="down" />';
 
 /** Whether a World is still what Animanta creates: one placeholder table and nothing else. */
 export function isUntouched(world: WorldSnapshot): boolean {

@@ -1,6 +1,6 @@
 import { defineDocumentSchema, DiagnosticError, validateDocument } from "ml-collab-codec";
 import type { ChangeBuilder, JsonObject, JsonSchema, SchemaProfile } from "ml-collab-codec";
-import type { WorldComponent, WorldEntity, WorldSnapshot } from "./model";
+import type { PackagePin, WorldComponent, WorldEntity, WorldSnapshot } from "./model";
 
 /** Who may run an action. The host maps people and agents to a role. */
 export type ActionRole = "author" | "player" | "system";
@@ -26,6 +26,7 @@ export interface EventDeclaration {
  * admitting it is the host's job; the document only pins it.
  */
 export interface ComponentDeclaration {
+  readonly package?: PackagePin;
   readonly name: string;
   readonly declaration: string;
   readonly implementation: string;
@@ -109,6 +110,22 @@ export function readsVersion(installed: string, pinned: string): boolean {
   return major === pinnedMajor && minor >= pinnedMinor;
 }
 
+/** Exact package pins cannot be satisfied by a same-named replacement. */
+export function matchesPin(pin: WorldComponent, candidate: ComponentDeclaration): boolean {
+  if (pin.name !== candidate.name) {
+    return false;
+  }
+  if (!pin.package) {
+    return readsVersion(candidate.declaration, pin.declaration);
+  }
+  return (
+    candidate.package?.uri === pin.package.uri &&
+    candidate.package.digest === pin.package.digest &&
+    candidate.declaration === pin.declaration &&
+    (pin.implementation === undefined || candidate.implementation === pin.implementation)
+  );
+}
+
 function statusOf(
   pin: WorldComponent,
   entity: WorldEntity,
@@ -118,7 +135,7 @@ function statusOf(
   if (installed.length === 0) {
     return { state: "missing", pin, reason: `${pin.name} is not installed` };
   }
-  const declaration = installed.find((entry) => readsVersion(entry.declaration, pin.declaration));
+  const declaration = installed.find((entry) => matchesPin(pin, entry));
   if (!declaration) {
     const versions = installed.map((entry) => entry.declaration).join(", ");
     const reason = `${pin.name} ${pin.declaration} was saved; installed ${versions} cannot read it`;
@@ -236,19 +253,35 @@ export function pinComponent(
   declaration: ComponentDeclaration,
 ): void {
   const row = builder.read(pinId);
-  const props = {
-    name: declaration.name,
-    declaration: declaration.declaration,
-    implementation: declaration.implementation,
-  };
+  const props = pinProperties(declaration);
   if (row === undefined) {
     const root = builder.read("$root");
     builder.insertNode("$root", root?.children.length ?? 0, { tag: "component", id: pinId, props });
     return;
   }
-  for (const [key, value] of Object.entries(props)) {
+  const { package: origin, ...versions } = props;
+  if (
+    row.tag !== "component" ||
+    !samePackage(row.props.package as unknown as PackagePin | undefined, origin)
+  ) {
+    throw new Error("Cannot change the package of an existing pin");
+  }
+  for (const [key, value] of Object.entries(versions)) {
     if (row.props[key] !== value) {
       builder.set(pinId, key, value);
     }
   }
+}
+
+function samePackage(current: PackagePin | undefined, next: PackagePin | undefined) {
+  return current?.uri === next?.uri && current?.digest === next?.digest;
+}
+
+function pinProperties(declaration: ComponentDeclaration) {
+  return {
+    ...(declaration.package ? { package: { ...declaration.package } } : {}),
+    name: declaration.name,
+    declaration: declaration.declaration,
+    implementation: declaration.implementation,
+  };
 }
