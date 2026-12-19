@@ -64,9 +64,7 @@ class ShellRoom {
       bar.append(this.startButton);
     }
     this.mounts = documents && this.mountsIn(documents);
-    if (this.mounts && authoring.writable) {
-      bar.append(this.boardButton);
-    }
+    this.mountControls(bar);
     this.status.className = "room-status";
     this.status.setAttribute("role", "status");
     this.view.element.className = "room-view";
@@ -91,6 +89,15 @@ class ShellRoom {
     this.view.afterFirstFrame(() => {
       opening.ready();
     });
+  }
+
+  private mountControls(bar: HTMLDivElement) {
+    if (this.mounts && this.authoring.writable) {
+      bar.append(this.boardButton);
+    }
+    if (this.mounts) {
+      bar.append(this.mounts.actions.button);
+    }
   }
 
   private connectTools() {

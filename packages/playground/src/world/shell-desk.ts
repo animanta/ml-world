@@ -37,6 +37,7 @@ export function deskMounts(board: Board, prepare: () => Promise<void>, refresh: 
   if (authoring.writable) {
     addControl(board, host, messages);
   }
+  document.querySelector(".playground-links")?.append(host.actions.button);
   redraw();
   const dispose = () => {
     authoring.changed = undefined;

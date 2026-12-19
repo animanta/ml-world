@@ -52,6 +52,7 @@ export const BOARD_PAGE: PageSource = {
  * and places the way back to the board on experiment pages.
  */
 const RELEASE_RULES = [
+  ".mount-actions label,.mount-actions output{display:block;margin-top:10px}.mount-actions input,.mount-actions select{display:block;box-sizing:border-box;width:100%;padding:7px;font:inherit}.mount-actions form button{background:#5946b0;color:white}",
   ".mount-views{border:0;border-radius:12px;padding:18px;min-width:min(240px,70vw);font:15px system-ui}.mount-views::backdrop{background:#14213d66}.mount-views button{display:block;width:100%;margin-top:8px;padding:9px;border:0;border-radius:6px;cursor:pointer;font:inherit;text-align:left}.mount-views button:hover,.mount-views button:focus-visible{background:#5946b0;color:white}.world-tools{position:fixed;z-index:20;right:12px;bottom:12px;max-width:min(280px,85vw);max-height:70vh;overflow:auto;border-radius:12px;padding:10px;background:#fff;color:#182136;box-shadow:0 2px 12px #0003;font:14px system-ui}.world-tools.desk-transform{right:auto;left:12px;max-width:min(230px,60vw)}.desk-transform select{display:block;max-width:100%;padding:6px}.world-tools summary{cursor:pointer;font-weight:600}.world-tools button,.world-tools input{max-width:100%;padding:7px;margin:4px 2px}.world-tools img{display:block;width:100%;max-height:35vh;object-fit:contain}.world-tools output{display:block}",
   // The spatial desk is another board, opened by loading the page again,
   // which closes an Animanta editor.
@@ -71,7 +72,7 @@ const RELEASE_RULES = [
   // Rules reads its mode once, when it starts, so it keeps the one it opened with.
   'a[href^="?mode="]{display:none!important}',
   ".room-view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}",
-  ".room-bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}",
+  ".room-bar{position:fixed;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 24px)}",
   ".room-bar button,.back-to-board{font:14px system-ui;padding:6px 12px;border-radius:8px;border:1px solid #8884;background:#fffd;color:#111}",
   ".room-status{position:fixed;left:12px;bottom:12px;margin:0;max-width:min(560px,90vw);font:14px system-ui;color:#fff;text-shadow:0 1px 2px #000}",
   ".back-to-board{position:fixed;right:12px;bottom:12px;z-index:10}",

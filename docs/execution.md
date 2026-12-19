@@ -17,8 +17,10 @@ work with the same World build.
 verified pinned Harmony views on the desk and in a room, bidirectional
 edits, undo, separate consent for two formats and a carried item staying in
 one World. Read-only and revoked access have been simulated locally.
-Verify native [#47](https://github.com/animanta/ml-world/issues/47) sizing
-and fallback on the published editor. Continue trusted provider integration
+World 2.2.1 verified native sizing and fallback on the desk and in rooms
+([#47](https://github.com/animanta/ml-world/issues/47)). Verify source editing
+tools on both surfaces under [#49](https://github.com/animanta/ml-world/issues/49).
+Continue trusted provider integration
 under [#48](https://github.com/animanta/ml-world/issues/48) when
 [Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
 and [Painter mounts](https://github.com/animanta/ml-painter/issues/5) arrive.
@@ -46,8 +48,6 @@ AR, timeline and cross-World transfer checks of #42 to verify separately.
   published format alone does not supply a compatible element package.
   While awaiting host support, progress the registry, sizing, pinning and
   read-only fallback checks with independent fixtures.
-- Schema 4 supports stored dimensions. Check native Playground and Animanta
-  entities as well as live mounts before closing #47.
 - Run #46 checks alongside releases when a physical phone and independent
   permission changes are available. Keep emulated touch evidence separate.
 - Recheck delegated preview persistence when Shell supports owner preview

@@ -1,3 +1,4 @@
+import { MountActions } from "./mount-actions";
 import { panelWriter } from "./shell-panel";
 import type { Rect } from "canvas-ir";
 import { deskScale } from "./desk-transform";
@@ -67,6 +68,8 @@ export interface RoomParts {
 }
 
 export class RoomMounts {
+  readonly actions = new MountActions();
+
   private readonly registry = new ElementRegistry();
 
   private readonly mounted = new Map<string, MountResult>();
@@ -138,6 +141,7 @@ export class RoomMounts {
       );
     }
     this.layer.show(shown);
+    this.actions.update(shown, this.documents);
     this.reportProblems(shown);
   }
 
@@ -273,6 +277,7 @@ export class RoomMounts {
       }
     }
     this.mounted.clear();
+    this.actions.dispose();
     this.documents.dispose();
   }
 
