@@ -17,18 +17,15 @@ type ConnectWorld = (options: {
 }) => Promise<WorldConnection>;
 
 /** Connects to the document Shell opened this editor on, replaying what arrives meanwhile. */
-async function connectWorld(connect: ConnectWorld): Promise<{
+async function connectWorld(
+  connect: ConnectWorld,
+  parentOrigin: string,
+): Promise<{
   connection: WorldConnection;
   authoring: ShellWorldAuthoring;
   deliverTo: (receive: Receive) => void;
   parentOrigin: string;
 }> {
-  const parentOrigin = document.querySelector<HTMLMetaElement>(
-    'meta[name="shell-origin"]',
-  )?.content;
-  if (!parentOrigin) {
-    throw new Error("Missing Shell origin");
-  }
   const pending: ServerEvent[][] = [];
   let deliver: Receive = (events) => {
     pending.push(events);
@@ -60,9 +57,22 @@ export async function openShellWorld(
   mount: MountWorld,
   sdk: WorldSdk,
 ): Promise<void> {
-  const opened = await connectWorld(connect);
-  serveReleaseData();
-  handOff({ ...opened, mount, sdk });
-  // The rest of the editor, `app.js`, beside this script (shell-app.ts).
-  await import(new URL("./app.js", import.meta.url).href);
+  const parentOrigin = document.querySelector<HTMLMetaElement>(
+    'meta[name="shell-origin"]',
+  )?.content;
+  if (!parentOrigin) {
+    throw new Error("Missing Shell origin");
+  }
+  const opening = sdk.connectDocumentOpening(parentOrigin);
+
+  try {
+    const opened = await connectWorld(connect, parentOrigin);
+    serveReleaseData();
+    handOff({ ...opened, mount, sdk, opening });
+    // The rest of the editor, `app.js`, beside this script (shell-app.ts).
+    await import(new URL("./app.js", import.meta.url).href);
+  } catch (error) {
+    opening.close();
+    throw error;
+  }
 }

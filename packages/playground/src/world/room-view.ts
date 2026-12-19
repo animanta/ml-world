@@ -94,6 +94,13 @@ export class RoomView {
     });
   }
 
+  /** Wait for the scene materials to compile and a complete frame to render. */
+  afterFirstFrame(ready: () => void): void {
+    this.scene.executeWhenReady(() => {
+      this.scene.onAfterRenderObservable.addOnce(ready);
+    });
+  }
+
   /** Matches the drawing size to the size the page gives the canvas. */
   resize(): void {
     this.engine.resize();

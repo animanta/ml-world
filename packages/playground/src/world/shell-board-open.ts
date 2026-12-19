@@ -6,6 +6,7 @@ import { boardLocations } from "./shell-locations";
 import { hostBoard } from "./board-host";
 import { furnishStarter } from "./room-starter";
 import { ShellBoard, isUntouched } from "./shell-board";
+import { opening } from "./shell-readiness";
 import { received } from "./shell-handoff";
 import { leaveBoard, openPage } from "./shell-pages";
 
@@ -138,3 +139,8 @@ const closeDesk = deskMounts(
 );
 // Catch any edits received while the board was loading.
 refresh();
+
+// Board and card rendering were queued by main before this frame.
+requestAnimationFrame(() => {
+  opening.ready();
+});

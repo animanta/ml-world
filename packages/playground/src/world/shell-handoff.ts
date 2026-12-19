@@ -1,7 +1,7 @@
 // How `editor.js` hands the open World to the script it loads next
 // (`board.js` or `room.js`). They are separate bundles, so the hand-off goes
 // through a global slot rather than a shared module.
-import type { WorldSdk } from "./shell-sdk";
+import type { OpeningChannel, WorldSdk } from "./shell-sdk";
 import type { ServerEvent } from "ml-collab-codec";
 import type { ShellWorldAuthoring } from "./shell-authoring";
 import type { MountWorld } from "./shell-mounts";
@@ -9,6 +9,7 @@ import type { MountWorld } from "./shell-mounts";
 export type Receive = (events: ServerEvent[]) => void;
 
 export interface HandOff {
+  readonly opening: OpeningChannel;
   readonly sdk: WorldSdk;
   readonly connection: unknown;
   readonly authoring: ShellWorldAuthoring;

@@ -110,6 +110,7 @@ export async function shellPage(
     `<meta name="shell-origin" content="${release.origin}">`,
     `<meta name="editor-version" content="${release.version}">`,
     `<link rel="stylesheet" href="${source.name}.css">`,
+    '<link rel="modulepreload" href="app.js">',
   ].join("");
   const html = page
     .replace(style, head)

@@ -60,12 +60,24 @@ export class ShellWorldAuthoring {
     return projected.value;
   }
 
+  /** The accepted table and its matching revision, excluding optimistic writes. */
+  get saved() {
+    const { confirmed, revision } = this.replica.state;
+    return { table: confirmed, revision };
+  }
+
+  savedChanged: (() => void) | undefined;
+
   /** Includes transitions delivered alongside a local save receipt. */
   changed: (() => void) | undefined;
 
   receive(events: ServerEvent[]): void {
     const before = this.table;
+    const revision = this.replica.state.revision;
     this.replica.receive(events);
+    if (revision !== this.replica.state.revision) {
+      this.savedChanged?.();
+    }
     if (this.table !== before) {
       this.changed?.();
     }

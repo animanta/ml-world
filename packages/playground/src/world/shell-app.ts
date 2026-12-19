@@ -5,8 +5,17 @@
 // room, any other World the board.
 import { isUntouched } from "./shell-board";
 import { received } from "./shell-handoff";
+import { opening } from "./shell-readiness";
 
-const { world } = received().authoring;
+const { authoring, sdk, parentOrigin } = received();
+
+const { world } = authoring;
+
+void sdk.discoverHost(parentOrigin).then(({ savedPreview }) => {
+  if (savedPreview && authoring.writable) {
+    opening.watch(authoring);
+  }
+});
 
 await (world.space === "3d" && !isUntouched(world)
   ? import("./shell-room")

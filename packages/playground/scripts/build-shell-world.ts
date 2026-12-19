@@ -139,7 +139,7 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
     await validateIcons(sdk);
     await Bun.write(
       entrypoint,
-      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument, discoverHost, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument, {discoverHost, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile});`,
+      `import {${editorExport}} from ${JSON.stringify(world("shell-open.ts"))}; import {connectEditor, mountDocument, connectDocumentOpening, discoverHost, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile} from ${JSON.stringify(sdk)}; await ${editorExport}(connectEditor, mountDocument, {connectDocumentOpening, discoverHost, connectContents, connectDocumentSearch, connectEntryName, chooseMaterialFile, streamMaterialFile, onMaterialFileDrop, saveFile});`,
     );
     const scripts = new Map([
       ["editor.js", await bundle(entrypoint)],

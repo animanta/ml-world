@@ -20,10 +20,17 @@ bun packages/playground/scripts/build-shell-world.ts "$shell_checkout" \
 Build a second version in a separate directory. Supply each `release.json` and its
 manifest assets to Shell. The builder imports the shared editor SDK from the supplied
 Shell checkout. Use a revision that exports Contents, document search, entry names,
-Materials, file downloads, document mounts, `discoverHost` and `isIconPath`.
+Materials, file downloads, document mounts, `discoverHost`, `isIconPath` and `connectDocumentOpening`.
 The build validates all World icon paths against that SDK.
 
-`editor.js` connects to Shell and loads `app.js`, which starts the board or room.
+The page preloads `app.js` while `editor.js` connects to Shell. World reports
+readiness after the board paints or the room renders its first ready frame.
+On supported hosts the owner’s editor sends a summary and a schematic PNG
+after opening and after confirmed revisions settle for 600 ms. Shell can show
+that preview on the next authorized open. It uses only shared, top-level
+positions and fixed categories. Private regions, mounted documents, external
+resources, aliases and unsaved edits stay out of the preview.
+
 The isolated frame cannot fetch external data. Maps, books and Havok WebAssembly
 ship as gzipped, Z85-encoded scripts under `data/`, loaded on demand in parts up to
 4 MiB each. Shell allows up to 64 MiB across 64 assets. Check the target host before publishing.

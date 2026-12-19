@@ -31,8 +31,22 @@ export type Selection =
 
 type Picker = Parent & { accept: string[] };
 
+export interface SavedPreview {
+  revision: number;
+  description: string;
+  image?: { png: string; alt: string };
+}
+
+export interface OpeningChannel {
+  visible(): void;
+  interactive(): void;
+  preview(value: SavedPreview): void;
+  close(): void;
+}
+
 export interface WorldSdk {
-  discoverHost(parentOrigin: string): Promise<{ contentsIcons?: number }>;
+  connectDocumentOpening(parentOrigin: string): OpeningChannel;
+  discoverHost(parentOrigin: string): Promise<{ contentsIcons?: number; savedPreview?: number }>;
   connectContents(options: Parent & { select(id: string): boolean }): Channel & {
     update(rows: (Match & { parentId: string | null; iconPath?: string })[], active?: string): void;
     activate(id?: string): void;

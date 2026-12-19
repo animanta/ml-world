@@ -1,3 +1,6 @@
+import type { SavedPreview } from "../src/world/shell-sdk";
+import { WorldOpening } from "../src/world/shell-opening";
+import { savedPreview } from "../src/world/shell-preview";
 import { expect, test } from "bun:test";
 import {
   Authority,
@@ -186,4 +189,58 @@ test("a stale child edit cannot revive a deleted or replaced parent or a removed
   const panel = await staleSave(original, painting({ colors: "flat" }), local);
   expect(panel?.parameters).toEqual({ colors: "flat" });
   expect(await staleSave(original, source(1, 2), local)).toBeUndefined();
+});
+
+test("opening reports readiness once and previews only confirmed revisions", async () => {
+  const { join } = session();
+  const { authoring, board } = join("writer");
+  const signals: string[] = [];
+  const previews: SavedPreview[] = [];
+  const opening = new WorldOpening({
+    visible() {
+      signals.push("visible");
+    },
+    interactive() {
+      signals.push("interactive");
+    },
+    preview(value) {
+      previews.push(value);
+    },
+    close() {
+      signals.push("closed");
+    },
+  });
+  opening.watch(authoring);
+  opening.ready();
+  opening.ready();
+  expect(signals).toEqual(["visible", "interactive"]);
+  const before = authoring.saved;
+  board.setItem(BOARD_KEY, source(10, 2));
+  expect(authoring.saved).toEqual(before);
+  await board.flush();
+  board.setItem(BOARD_KEY, source(20, 2));
+  await board.flush();
+  expect(previews).toHaveLength(0);
+  await Bun.sleep(670);
+  expect(previews).toEqual([{ revision: 2, description: "2D board with 2 notes." }]);
+  board.setItem(BOARD_KEY, source(30, 2));
+  await board.flush();
+  opening.close();
+  await Bun.sleep(670);
+  expect(previews).toHaveLength(1);
+  expect(signals).toEqual(["visible", "interactive", "closed"]);
+});
+
+test("saved previews omit private trees, relative placements, works and mounted content", () => {
+  const extra =
+    '<entity id="private" kind="note" owner="writer" position.x="0" position.y="0"><entity id="secret" kind="light" position.x="1" position.y="0"/></entity>' +
+    '<entity id="offset" kind="icon" position.x="0" position.y="0"><script type="application/json">{"relativeTo":"private"}</script></entity>' +
+    '<entity id="alias" kind="work" position.x="0" position.y="0"/>' +
+    '<document id="ref" format="canvas-ir.world" target="child"/>' +
+    '<entity id="mount" kind="board" document="ref" position.x="0" position.y="0"/>';
+  const { authoring } = session(source(1, 2, extra)).join("writer");
+  expect(savedPreview(authoring.world, 7)).toEqual({
+    revision: 7,
+    description: "2D board with 2 notes.",
+  });
 });

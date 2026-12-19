@@ -6,6 +6,7 @@ import type { ServerEvent } from "ml-collab-codec";
 import { startHere, toggleWalk, togglePlay } from "./room-play";
 import { RoomView } from "./room-view";
 import type { ShellWorldAuthoring } from "./shell-authoring";
+import { opening } from "./shell-readiness";
 import { received } from "./shell-handoff";
 import { ShellDocuments } from "./shell-mounts";
 import { RoomMounts } from "./shell-room-mounts";
@@ -90,6 +91,9 @@ class ShellRoom {
     window.addEventListener("resize", fit);
     fit();
     this.draw();
+    this.view.afterFirstFrame(() => {
+      opening.ready();
+    });
   }
 
   private connectTools() {
