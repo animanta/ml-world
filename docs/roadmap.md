@@ -8,18 +8,30 @@ A workflow counts as available once someone has verified it end to end in the pu
 [Open Animanta](https://animanta.com/), sign in and choose **Create material → Canvas IR World**.
 Name the board, create it and drag a card to rearrange the scene. Reopen the World from
 Materials to find the card and its connected arrows where you left them.
-The full authoring and sharing check also requires real assets and interaction after reopening.
-The [standalone editor](https://animanta.github.io/ml-world/world/) and demos test individual
-tools. Verify each [complete workflow](quality.md#product-verification) in Animanta itself.
+
+### Edit a Harmony score inside a World
+
+In [Animanta](https://animanta.com/), create a **Harmony Score** or use one you can edit.
+Open a World on the desk or in a **3D room**. Choose **Add document**, open the score
+and choose **Sheet**. Repeat with **Stage** to keep both views of the score open.
+
+Drag a note on the sheet or use **Document tools** to change its pitch. Open the score
+in another window to see the change live. Edits appear in the score’s **History**.
+The World remembers the views and where you placed them. Reopen it and approve access
+to the score to resume editing. If you decline, the panels keep their places.
 
 ## Remaining user outcomes
+
+The [standalone editor](https://animanta.github.io/ml-world/world/) and demos test individual
+tools. Verify each [complete workflow](quality.md#product-verification) in Animanta itself,
+including sharing real assets and working with them after reopening.
 
 - Organize and revisit my real work on a spatial desk on desktop or phone. [GitHub #29](https://github.com/animanta/ml-world/issues/29)
 - Create and share a 3D world that someone else can enter. [GitHub #39](https://github.com/animanta/ml-world/issues/39)
 - Stage and shoot a scene I can watch in my animatic. [GitHub #40](https://github.com/animanta/ml-world/issues/40)
 - Build and share a playable physics game. [GitHub #22](https://github.com/animanta/ml-world/issues/22)
 - Create a private tabletop game, play with friends and share the public round. [GitHub #41](https://github.com/animanta/ml-world/issues/41)
-- Work on another app's document inside a World. [GitHub #42](https://github.com/animanta/ml-world/issues/42)
+- Work on other apps’ documents inside a World, starting with Painter alongside Harmony. [GitHub #42](https://github.com/animanta/ml-world/issues/42)
 
 When a scenario is available, move it above with a direct product link and what the user can do.
 Keep implementation and verification details in its issue.
