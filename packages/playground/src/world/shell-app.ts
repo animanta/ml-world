@@ -22,5 +22,5 @@ void sdk.discoverHost(parentOrigin).then(({ savedPreview }) => {
 });
 
 await (world.space === "3d" && !isUntouched(world)
-  ? import("./shell-room")
+  ? import("./shell-scene")
   : import("./shell-board-open"));

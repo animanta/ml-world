@@ -120,7 +120,7 @@ export const buildMachine = (
     materials.set(hex, found);
     return found;
   };
-  const meshes: Mesh[] = [];
+  let meshes: Mesh[] = [];
   const place = (part: MachinePart): Mesh => {
     const mesh = meshOf(part, scene);
     mesh.material = materialOf(part.color);
@@ -188,6 +188,7 @@ export const buildMachine = (
       p.mesh.dispose();
     }
     parts = [];
+    meshes = meshes.filter((mesh) => !mesh.isDisposed());
     for (const one of design.parts.filter(remade)) {
       makePart(one);
     }

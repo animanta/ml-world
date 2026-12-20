@@ -24,7 +24,7 @@ Materials, file downloads, document mounts, `discoverHost`, `isIconPath` and `co
 The build validates all World icon paths against that SDK.
 
 The page preloads `app.js` while `editor.js` connects to Shell. World reports
-readiness after the board paints or the room renders its first ready frame.
+readiness after the board paints or the 3D scene renders its first ready frame.
 On supported hosts the owner’s editor sends a summary and a schematic PNG
 after opening and after confirmed revisions settle for 600 ms. Shell can show
 that preview on the next authorized open. It uses only shared, top-level
@@ -34,7 +34,7 @@ resources, aliases and unsaved edits stay out of the preview.
 The isolated frame cannot fetch external data. Maps, books and Havok WebAssembly
 ship as gzipped, Z85-encoded scripts under `data/`, loaded on demand in parts up to
 4 MiB each. Shell allows up to 64 MiB across 64 assets. Check the target host before publishing.
-Play, Breakable and Rules require `'wasm-unsafe-eval'` in the frame's `script-src`.
+Play, Breakable, Rules and the Goldberg machine require `'wasm-unsafe-eval'` in the frame's `script-src`.
 If unavailable, Play reports the limitation.
 
 ### Board and room
@@ -49,7 +49,8 @@ To give a sample its own history and permissions, create a World and choose
 **Sample document** before editing. Each window above starts with
 a window and launcher. The [physics sandbox](mounts.md#physics-sandbox) also
 saves its pieces and their bodies. **Force graph** starts with editable drawings
-and links. Open the sample directly from Materials.
+and links. **Goldberg machine** opens its own [3D simulation](mounts.md#goldberg-machine).
+Open any sample directly from Materials.
 On a second desk, use **Add document** to [sort the live table](mounts.md#live-table),
 [paint the landscape](mounts.md#paint-by-numbers), [move graph nodes](mounts.md#force-graph)
 or [navigate another sample](mounts.md#sample-windows). Converting the remaining

@@ -1,4 +1,5 @@
 import type { MountContext } from "@canvas-ir/world-document";
+import { machineWindow } from "./machine-window";
 import { SandboxWindow } from "./sandbox-window";
 import { paintWindow } from "./paint-window";
 import { Components, EventRouter, Scene } from "canvas-ir";
@@ -30,14 +31,16 @@ export function sampleContent(name: string, render: () => void, context: MountCo
   const painting = name === "paint" ? paintWindow(components, context) : undefined;
   const physics =
     name === "physics" ? new SandboxWindow({ scene, components }, context, render) : undefined;
-  const demo = physics ?? painting ?? create(name, { scene, router }, host);
+  const machine = name === "machine" ? machineWindow(components, context, render) : undefined;
+  const shared = machine ?? physics ?? painting;
+  const demo = shared ?? create(name, { scene, router }, host);
   return {
     scene,
     router,
     images,
     demo,
     physics,
-    shared: painting ?? physics,
+    shared,
     flush() {
       if (demo instanceof WorldMap) {
         demo.flush();

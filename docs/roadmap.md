@@ -30,6 +30,12 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Add pieces to a shared physics sandbox
+
+Choose **Sample document → Physics sandbox** in a new World and mount it
+on another desk. Use **Drop 6 more** in either window. Both windows get the
+new pieces. Each simulates locally from the saved setup.
+
 ### Paint a landscape from another desk
 
 Start a World with **Sample document → Paint by numbers** and mount it in a

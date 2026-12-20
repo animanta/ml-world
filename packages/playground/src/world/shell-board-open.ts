@@ -143,7 +143,7 @@ async function displayWorld(): Promise<void> {
       store.stop();
       detach();
       leaveBoard();
-      await import("./shell-room");
+      await import("./shell-scene");
       return;
     }
   }

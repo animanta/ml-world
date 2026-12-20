@@ -132,6 +132,17 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Goldberg machine
+
+Choose **Sample document → Goldberg machine** in a new World. Use **Run**
+to open the gate. The red ball starts a chain of dominoes that sends the
+gold ball to the target. **Change view** switches between the side and
+overhead cameras. **Reset** restores the saved starting positions.
+
+Use **Add document** on another desk to play the machine there. Each view
+runs independently at 60 physics steps per simulated second. Playback and
+camera changes leave both documents unchanged.
+
 ### Physics sandbox
 
 Choose **Sample document → Physics sandbox** in a new World. Open it from

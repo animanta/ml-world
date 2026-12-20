@@ -260,3 +260,16 @@ test("sandbox drops append native bodies to the source, preserving existing piec
   expect(singleSample(builder.current())).toBeUndefined();
   expect(openBoardLayout(worldToSource(builder.current())).sandbox).toBeUndefined();
 });
+
+test("a Goldberg sample is a standalone 3D World and retains its dedicated mount", () => {
+  const builder = seed();
+  startSample(builder, "machine");
+  const reopened = openWorldSource(worldToSource(builder.current()));
+  if (!reopened.ok) {
+    throw new Error("Machine missing");
+  }
+  expect(singleSample(reopened.value)).toBe("machine");
+  expect(sampleViews.get("machine")?.declaration.name).toBe("canvas-ir.machine-view");
+  expect(builder.read("domino3/body")).toBeDefined();
+  expect(builder.read("target")).toBeDefined();
+});

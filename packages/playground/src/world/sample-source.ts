@@ -1,3 +1,4 @@
+import { machineWorld } from "./machine-sample";
 import { setup } from "./sandbox-setup";
 import { matchesPin, projectWorld } from "@canvas-ir/world-document";
 import type { WorldComponent, WorldSnapshot } from "@canvas-ir/world-document";
@@ -21,7 +22,13 @@ function supports(world: WorldSnapshot, name: string) {
 
 export function sampleSource(table: Table, name: string) {
   const world = projectWorld(table);
-  if (!world.ok || world.value.profile !== BOARD_PROFILE || !supports(world.value, name)) {
+  if (!world.ok) {
+    return undefined;
+  }
+  if (name === "machine") {
+    return machineWorld(world.value) ? world.value : undefined;
+  }
+  if (world.value.profile !== BOARD_PROFILE || !supports(world.value, name)) {
     return undefined;
   }
   return name === "physics" && !setup(world.value) ? undefined : world.value;
@@ -30,16 +37,22 @@ export function sampleSource(table: Table, name: string) {
 /** Only a single sample gets the dedicated view. Mixed Worlds keep their full board. */
 export function singleSample(table: Table) {
   const world = projectWorld(table);
-  if (world.ok && isGraph(world.value)) {
+  if (!world.ok) {
+    return undefined;
+  }
+  if (machineWorld(world.value)) {
+    return "machine";
+  }
+  if (isGraph(world.value)) {
     const network = graph(table);
     return network && network.nodes.size + network.links.length === world.value.entities.size
       ? "graph"
       : undefined;
   }
-  if (world.ok && supports(world.value, "physics")) {
+  if (supports(world.value, "physics")) {
     return onlySandbox(world.value);
   }
-  return singleWindow(world.ok ? world.value : undefined);
+  return singleWindow(world.value);
 }
 
 function onlySandbox(world: WorldSnapshot) {
@@ -51,8 +64,8 @@ function onlySandbox(world: WorldSnapshot) {
     : undefined;
 }
 
-function singleWindow(world: WorldSnapshot | undefined) {
-  if (!world || world.profile !== BOARD_PROFILE || world.entities.size > 2) {
+function singleWindow(world: WorldSnapshot) {
+  if (world.profile !== BOARD_PROFILE || world.entities.size > 2) {
     return undefined;
   }
   const keys = [...world.entities.keys()];

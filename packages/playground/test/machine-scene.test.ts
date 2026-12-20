@@ -1,3 +1,5 @@
+import { initialMachine, savedMachine } from "../src/world/machine-sample";
+import { openWorldSource } from "@canvas-ir/world-document";
 import { expect, test } from "bun:test";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -30,7 +32,7 @@ test("the machine saves as a World file of placed, turned parts with bodies", ()
   expect(fixture).toContain('<entity id="domino3" kind="box" component="pin:box"');
 });
 
-function runFor(steps: number, design: ReturnType<typeof machineDesign>) {
+function tableScene() {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   scene.enablePhysics(new Vector3(0, -9.81, 0), new HavokPlugin(true, wasm));
@@ -42,24 +44,43 @@ function runFor(steps: number, design: ReturnType<typeof machineDesign>) {
     256,
     new DirectionalLight("sun", new Vector3(0, -1, 0), scene),
   );
-  const target = new Vector3(2, 0, -1);
+  return { engine, scene, shadows };
+}
+
+function runFor(
+  steps: number,
+  design: ReturnType<typeof machineDesign>,
+  target = new Vector3(2, 0, -1),
+) {
+  const { engine, scene, shadows } = tableScene();
+  let arrived = false;
   const along = new Vector3(1, 0, 0);
   const machine = buildMachine(
     scene,
     shadows,
-    { target, along, onArrive: () => undefined },
+    {
+      target,
+      along,
+      onArrive: () => {
+        arrived = true;
+      },
+    },
     design,
   );
   const start = machine.snapshot();
-  machine.run();
-  for (let step = 0; step < steps; step++) {
-    scene.getPhysicsEngine()?._step(1 / 60);
-    scene.onAfterPhysicsObservable.notifyObservers(scene);
-  }
-  const end = machine.snapshot();
+  const play = () => {
+    machine.run();
+    for (let step = 0; step < steps; step++) {
+      scene.getPhysicsEngine()?._step(1 / 60);
+      scene.onAfterPhysicsObservable.notifyObservers(scene);
+    }
+    return machine.snapshot();
+  };
+  const end = play();
+  const replay = play();
   scene.dispose();
   engine.dispose();
-  return { start, end };
+  return { start, end, arrived, replay };
 }
 
 test("the machine built from its file runs as the one designed in code", () => {
@@ -70,4 +91,22 @@ test("the machine built from its file runs as the one designed in code", () => {
   // Four seconds in, it has rolled down the ramps.
   expect(fromFile.end[0]?.[1]).toBeLessThan(0.5);
   expect(fromFile.end).toEqual(runFor(240, machineDesign()).end);
+});
+
+test("the saved standalone machine tips every domino and carries the last ball to the target", () => {
+  const opened = openWorldSource(initialMachine());
+  if (!opened.ok) {
+    throw new Error("Missing machine");
+  }
+  const design = savedMachine(opened.value);
+  const result = runFor(355, design, Vector3.Zero());
+  expect(result.replay).toEqual(result.end);
+  expect(result.arrived).toBe(true);
+  expect(result.end[0]?.[0]).toBeGreaterThan(4);
+  const tiles = result.end.slice(1, -1);
+  expect(tiles.length).toBeGreaterThan(10);
+  for (const position of tiles) {
+    expect(position[1]).toBeLessThan(0.28);
+  }
+  expect(runFor(355, design, Vector3.Zero()).end).toEqual(result.end);
 });

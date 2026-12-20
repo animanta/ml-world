@@ -1,3 +1,4 @@
+import { machineName } from "./machine-sample";
 import { GraphView } from "./graph-view";
 import { RecordingContext, multiply, replayDocument } from "canvas-ir";
 import type { Matrix2D, Point, WheelInput } from "canvas-ir";
@@ -12,6 +13,9 @@ type Content = ReturnType<typeof sampleContent>;
 
 // Full frame in demo pixels. Measuring a mount must not load a book or allocate a series.
 function dimensions(name: string) {
+  if (name === "machine") {
+    return { width: 1120, height: 686 };
+  }
   if (name === "physics") {
     return { width: 652, height: 532 };
   }
@@ -203,7 +207,7 @@ export class SampleView {
     ctx.fillRect(0, 0, width, (2 * y) / scale);
     ctx.fillStyle = "#183453";
     ctx.font = "600 19px system-ui";
-    ctx.fillText(samples.get(this.name) ?? "Sample", 16, 30);
+    ctx.fillText(samples.get(this.name) ?? machineName, 16, 30);
     if (this.content) {
       this.drawBody(ctx, frame, this.content);
     } else {
@@ -279,5 +283,8 @@ function view(name: string): ElementPackage {
 }
 
 export const sampleViews = new Map<string, ElementPackage>(
-  [...samples.keys(), "graph"].map((name) => [name, name === "table" ? tableView : view(name)]),
+  [...samples.keys(), "graph", "machine"].map((name) => [
+    name,
+    name === "table" ? tableView : view(name),
+  ]),
 );

@@ -1,3 +1,4 @@
+import { initialMachine, machineName } from "./machine-sample";
 import { batch } from "../physics-demo";
 import { sandboxNodes } from "../physics-scene";
 import { graphLayout } from "./graph-document";
@@ -9,19 +10,25 @@ import { saveBoardLayout } from "./board-source";
 import { isUntouched } from "./shell-board";
 import { syncWorld } from "./world-sync";
 
-const choices = new Map(samples).set("graph", "Force graph");
+const choices = new Map(samples).set("graph", "Force graph").set("machine", machineName);
 
 export function startSample(builder: ChangeBuilder, name: string) {
   const current = projectWorld(builder.current());
   if (!choices.has(name) || !current.ok || !isUntouched(current.value)) {
     throw new Error("Choose a sample in a new, untouched World.");
   }
-  const layout = name === "graph" ? graphLayout() : windowLayout(name);
-  const source = openWorldSource(saveBoardLayout(layout));
+  const source = openWorldSource(sampleFile(name));
   if (!source.ok) {
     throw new Error("Could not create the sample World");
   }
   syncWorld(builder, source.value);
+}
+
+function sampleFile(name: string) {
+  if (name === "machine") {
+    return initialMachine();
+  }
+  return saveBoardLayout(name === "graph" ? graphLayout() : windowLayout(name));
 }
 
 function windowLayout(name: string) {
