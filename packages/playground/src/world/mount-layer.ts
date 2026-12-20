@@ -94,7 +94,7 @@ export class MountLayer {
   /** Whether items can be dragged: on in edit mode, off when presenting. */
   editable = true;
 
-  private readonly drag: MountDrag;
+  readonly drag: MountDrag;
 
   private readonly scene: Scene;
 

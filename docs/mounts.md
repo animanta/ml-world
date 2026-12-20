@@ -376,9 +376,15 @@ tracked scene cancels an unfinished drag. **Скачать стол с доск�
 a JSON pair of World sources. Reopening it restores both the board edits and
 the table placements. These copies stay local. See the [setup guide](ar-table.md).
 
+After touch calibration, enable **Брать карточки щипком** to direct the hand
+to cards while the board is visible. Open the hand, aim the index finger,
+pinch and move, then release. The index tip picks through the camera image.
+The hand and touchscreen share one drag at a time. Losing the hand cancels
+its drag. Turning this option off restores hand interaction with physics objects.
+
 ## Still to build
 
 1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Removing one while another waits has been verified with Docong and Harmony. Test revoking access during use. Repeat the [verified desk and room carry and return](roadmap.md#take-an-item-off-a-mounted-board-or-harmony-stage) on the AR table. Verify score editing with an independent viewer.
 2. **Element packages in the Animanta World editor.** Extend the build to additional elements as their packages and schemas become available.
-3. **AR controls.** Extend touch to tracked hand gestures and verify live mounted documents in a hosted AR view. Camera access for isolated editors needs [Shell #358](https://github.com/animanta/ml-collab-shell/issues/358).
+3. **AR controls.** Check pinch and touch on a physical phone and verify live mounted documents in a hosted AR view. Camera access for isolated editors needs [Shell #358](https://github.com/animanta/ml-collab-shell/issues/358).
 4. **Animatic integration.** Connect the standalone clip renderer directly to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.

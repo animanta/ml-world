@@ -495,6 +495,7 @@ el<HTMLSelectElement>("anchor").onchange = () => reset();
 
 const calibrate = (): void => {
   journal.pinFor(6500);
+  scene?.board?.cancelHand();
   hand.calibrate(performance.now());
   lastStatus = "";
   button("touch").hidden = false;
@@ -588,12 +589,7 @@ const applyHand = (result: HandLandmarkerResult, now: number): void => {
     scene.loseHand(true);
     lastAction = { action: "idle", reason: "field-editing", target: null };
   } else if (estimate.points) {
-    lastAction = scene.hand(
-      estimate.points,
-      estimate.calibrated,
-      performance.now(),
-      estimate.pinch,
-    );
+    lastAction = scene.trackedHand(estimate, performance.now());
   } else {
     scene.loseHand();
     lastAction = { action: "idle", reason: estimate.reason, target: null };

@@ -1,3 +1,4 @@
+import type { HandEstimate } from "./hand";
 import type { TableBoard } from "./table-board";
 // AR is an adapter around startBabylon, not a second sandbox. All board content,
 // crates, balls, labels, control components and Havok bodies belong to babylon.ts.
@@ -409,6 +410,24 @@ export class ARScene {
     this.engine.clear(new Color4(0, 0, 0, 0), true, true, true);
   }
 
+  trackedHand(estimate: HandEstimate, now: number): InteractionResult {
+    if (!estimate.points || this.editing) {
+      this.loseHand(true);
+      return this.result;
+    }
+    if (!this.board?.usesHand) {
+      return this.hand(estimate.points, estimate.calibrated, now, estimate.pinch);
+    }
+    this.lastHand = performance.now();
+    this.original.hands.clear();
+    this.fingertip.isVisible = false;
+    return (this.result = this.board.hand(estimate, this.original.hands.options) ?? {
+      action: "idle",
+      reason: estimate.calibrated ? "card-hover" : "calibrate-touch",
+      target: null,
+    });
+  }
+
   hand(points: V3[], allow3D: boolean, now: number, pinchRatio?: number): InteractionResult {
     if (this.editing) {
       this.loseHand(true);
@@ -473,6 +492,7 @@ export class ARScene {
     if (!immediate && performance.now() - this.lastHand <= this.handTimeout) {
       return;
     }
+    this.board?.cancelHand();
     this.volume.hide();
     this.fingertip.isVisible = false;
     this.original.hands.clear();

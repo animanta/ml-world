@@ -24,8 +24,12 @@ interface Item {
   readonly node: ElementNode;
 }
 
+type Pointer = number | "hand";
+
+type Pixel = [number, number];
+
 interface Dragging extends Item {
-  readonly pointer: number;
+  readonly pointer: Pointer;
   readonly mesh: AbstractMesh;
   readonly camera: Camera;
   readonly start: Vector3;
@@ -44,13 +48,17 @@ export class MountDrag {
   ) {
     const { canvas } = stage;
     canvas.addEventListener("pointerdown", (event) => {
-      this.start(event);
+      if (event.button === 0) {
+        this.begin(event.pointerId, this.point(event));
+      }
     });
     canvas.addEventListener("pointermove", (event) => {
-      this.follow(event);
+      if (this.active?.pointer === event.pointerId) {
+        this.follow(event.pointerId, this.point(event));
+      }
     });
     canvas.addEventListener("pointerup", (event) => {
-      this.end(event);
+      this.end(event.pointerId);
     });
     for (const type of ["pointercancel", "lostpointercapture"] as const) {
       canvas.addEventListener(type, (event) => {
@@ -79,12 +87,12 @@ export class MountDrag {
     ];
   }
 
-  private start(event: PointerEvent) {
-    if (this.active || !this.editable() || event.button !== 0) {
+  begin(pointer: Pointer, point: Pixel) {
+    if (this.active || !this.editable()) {
       return;
     }
     const { scene, canvas } = this.stage;
-    const [x, y] = this.point(event);
+    const [x, y] = point;
     const mesh = scene.pick(x, y, (candidate) => this.items.has(candidate)).pickedMesh;
     if (!mesh) {
       return;
@@ -93,7 +101,7 @@ export class MountDrag {
     if (!item) {
       return;
     }
-    const start = this.onPlane(event, item.root);
+    const start = this.onPlane(point, item.root);
     if (!start) {
       return;
     }
@@ -101,23 +109,26 @@ export class MountDrag {
     if (!this.stage.tracked) {
       camera.detachControl();
     }
-    canvas.setPointerCapture(event.pointerId);
+    if (pointer !== "hand") {
+      canvas.setPointerCapture(pointer);
+    }
     this.active = {
       ...item,
       mesh,
       start,
-      pointer: event.pointerId,
+      pointer,
       camera,
       visibility: mesh.visibility,
     };
+    return item.node.id;
   }
 
   private activeCamera() {
     return this.stage.scene.activeCamera ?? this.stage.camera;
   }
 
-  private onPlane(event: PointerEvent, root: TransformNode) {
-    const [x, y] = this.point(event);
+  private onPlane(point: Pixel, root: TransformNode) {
+    const [x, y] = point;
     const { scene } = this.stage;
     const ray = scene.createPickingRay(x, y, Matrix.Identity(), this.activeCamera());
     const world = root.getWorldMatrix();
@@ -131,12 +142,12 @@ export class MountDrag {
     return Vector3.TransformCoordinates(hit, Matrix.Invert(world));
   }
 
-  private follow(event: PointerEvent) {
+  follow(pointer: Pointer, point: Pixel) {
     const drag = this.active;
-    if (!drag || drag.pointer !== event.pointerId) {
+    if (!drag || drag.pointer !== pointer) {
       return;
     }
-    const at = this.onPlane(event, drag.root);
+    const at = this.onPlane(point, drag.root);
     if (!at) {
       return;
     }
@@ -146,9 +157,9 @@ export class MountDrag {
     drag.mesh.position.y = position.y + (at.y - drag.start.y);
   }
 
-  cancel() {
+  cancel(pointer?: Pointer) {
     const drag = this.active;
-    if (!drag) {
+    if (!drag || (pointer !== undefined && drag.pointer !== pointer)) {
       return;
     }
     this.active = undefined;
@@ -156,7 +167,7 @@ export class MountDrag {
     drag.mesh.position.x = drag.node.position.x;
     drag.mesh.position.y = drag.node.position.y;
     const { canvas, scene } = this.stage;
-    if (canvas.hasPointerCapture(drag.pointer)) {
+    if (drag.pointer !== "hand" && canvas.hasPointerCapture(drag.pointer)) {
       canvas.releasePointerCapture(drag.pointer);
     }
     if (!this.stage.tracked && scene.activeCamera === drag.camera) {
@@ -164,9 +175,9 @@ export class MountDrag {
     }
   }
 
-  private end(event: PointerEvent) {
+  end(pointer: Pointer) {
     const drag = this.active;
-    if (!drag || drag.pointer !== event.pointerId) {
+    if (!drag || drag.pointer !== pointer) {
       return;
     }
     const { x, y } = drag.mesh.position;

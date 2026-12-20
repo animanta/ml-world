@@ -1,3 +1,6 @@
+import { CardPinch } from "./card-pinch";
+import type { HandOptions } from "../hands";
+import type { HandEstimate } from "./hand";
 import { MountLayer } from "../world/mount-layer";
 import { BOARD } from "../world/sample-board";
 import { BoardDocument } from "./board-document";
@@ -28,13 +31,25 @@ export class TableBoard {
 
   private readonly status = control("#board-status", HTMLElement);
 
-  constructor(stage: RoomStage, download: (text: string) => void) {
+  private readonly pinching = control("#board-pinch", HTMLInputElement);
+
+  private readonly gesture: CardPinch;
+
+  constructor(
+    private readonly stage: RoomStage,
+    download: (text: string) => void,
+  ) {
     this.layer = new MountLayer(stage, (drop) => {
       if (this.current) {
         this.status.textContent = feedback[this.current.move(drop)];
         this.redraw();
       }
     });
+    this.gesture = new CardPinch(this.layer.drag);
+    this.pinching.onchange = () => {
+      this.cancelHand();
+      this.hint();
+    };
     this.layer.editable = false;
     this.toggle.onclick = () => {
       this.current ??= new BoardDocument(BOARD);
@@ -76,8 +91,49 @@ export class TableBoard {
     this.visible = visible;
     this.toggle.textContent = visible ? "Скрыть доску" : "Показать доску";
     this.save.disabled = false;
-    this.status.textContent = visible ? "Перетащите карточку пальцем по экрану" : "";
+    this.cancelHand();
+    this.hint();
     this.redraw();
+  }
+
+  private hint() {
+    const text = this.pinching.checked
+      ? "Возьмите карточку щипком или перетащите по экрану"
+      : "Перетащите карточку пальцем по экрану";
+    this.status.textContent = this.visible ? text : "";
+  }
+
+  get usesHand() {
+    return this.visible && this.pinching.checked && this.layer.editable;
+  }
+
+  cancelHand() {
+    this.gesture.cancel();
+  }
+
+  hand(estimate: HandEstimate, options: HandOptions) {
+    const tip = estimate.pixels[8];
+    const { canvas, scene } = this.stage;
+    if (
+      !estimate.calibrated ||
+      !tip ||
+      tip.x < 0 ||
+      tip.x > canvas.width ||
+      tip.y < 0 ||
+      tip.y > canvas.height
+    ) {
+      this.cancelHand();
+      return null;
+    }
+    const engine = scene.getEngine();
+    return this.gesture.update(
+      {
+        x: (tip.x * engine.getRenderWidth()) / canvas.width,
+        y: (tip.y * engine.getRenderHeight()) / canvas.height,
+        pinch: estimate.pinch,
+      },
+      options,
+    );
   }
 
   private redraw() {
@@ -86,6 +142,7 @@ export class TableBoard {
 
   track(active: boolean) {
     if (this.layer.editable && !active) {
+      this.cancelHand();
       this.layer.cancelDrag();
     }
     this.layer.editable = active;
