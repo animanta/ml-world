@@ -1,9 +1,11 @@
+import type { MountPin } from "./shot-mounts";
 import type { Shot } from "./camera-take";
 import type { Performance } from "./room-performers";
 
 interface Selection {
   source: { sourceId: string; sourceRevision: string; historyEpoch: string };
   shot: Shot;
+  mounts?: MountPin[] | undefined;
   performers: Performance[];
   startMs: number;
   endMs: number;
@@ -59,9 +61,11 @@ export async function shotIdentity(selection: Selection, sha256: string, legacy 
       return legacy ? { time, eye, target } : { eye, target, time };
     }),
   );
+  const mounted = selection.mounts?.length ? { mounts: selection.mounts } : undefined;
   const shotFields = {
     ...source,
-    performanceId: await identity(performers),
+    ...mounted,
+    performanceId: await identity(mounted ? { performers, ...mounted } : performers),
     cameraId: shot.camera,
     viewId: shot.view,
     ...(shot.track.length > 1 && { cameraTakeId: track }),

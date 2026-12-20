@@ -21,6 +21,7 @@ async function choose(stage: RoomStage, file: File) {
     {
       source: authoring.shotSource,
       cameras: shots(world),
+      mounts: stage.mounts?.pins(),
       performers,
       length: stage.length,
     },

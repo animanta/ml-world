@@ -1,3 +1,4 @@
+import type { RoomMounts } from "./shell-room-mounts";
 import { filmPanel } from "./film-panel";
 import { FilmCamera } from "./shell-camera";
 import type { RoomView } from "./room-view";
@@ -144,8 +145,8 @@ function playbackPanel(stage: RoomStage) {
   return panel;
 }
 
-export function stagePanel(view: RoomView) {
-  const stage = new RoomStage(view.scene);
+export function stagePanel(view: RoomView, mounts: RoomMounts | undefined) {
+  const stage = new RoomStage(view.scene, mounts);
   const film = new FilmCamera(view, stage);
   const panel = document.createElement("details");
   panel.className = "room-stage";

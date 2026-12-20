@@ -1,3 +1,4 @@
+import type { RoomMounts } from "./shell-room-mounts";
 import { add, v } from "@canvas-ir/motion";
 import type { Direction } from "./camera-framing";
 import type { Scene } from "@babylonjs/core/scene";
@@ -112,7 +113,10 @@ export class RoomStage {
 
   readonly seek = document.createElement("input");
 
-  constructor(private readonly scene: Scene) {
+  constructor(
+    private readonly scene: Scene,
+    readonly mounts: Pick<RoomMounts, "pins" | "render"> | undefined,
+  ) {
     this.seek.type = "range";
     this.seek.min = "0";
     this.seek.step = "1";

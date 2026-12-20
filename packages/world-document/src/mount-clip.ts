@@ -5,8 +5,7 @@ import { renderFrames } from "./playback";
 import type { FrameRange } from "./playback";
 
 /** Render a single authorized snapshot. The element has no write access or live subscription. */
-function snapshot(document: LiveDocument): LiveDocument {
-  const table = document.table();
+export function snapshotDocument(document: LiveDocument, table = document.table()): LiveDocument {
   return {
     format: document.format,
     formatVersion: document.formatVersion,
@@ -84,5 +83,5 @@ function resolveSnapshot(mount: Mount, source: LiveDocumentSource) {
   ) {
     throw new Error("The document does not match the mounted format and version");
   }
-  return snapshot(opened);
+  return snapshotDocument(opened);
 }

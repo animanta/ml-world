@@ -217,9 +217,13 @@ In the Shell editor build, **Add document** places a live World at the centre of
 
 `mountClip(mount, { registry, source, group }, { fps, count, start })` renders a read-only snapshot into a Canvas IR clip. The caller must resolve the authorized revision first. The clip starts at zero and holds each drawing for one frame, sampling the element from `start` seconds. Changes to the source do not update an existing clip.
 
+The [room movie exporter](motion.md#render-a-shot) samples mounted views directly
+at the camera clock. The exported MP4 can play in Animatic through a World shot
+binding. It contains the rendered view. Editing the source requires a new render.
+
 ## Still to build
 
 1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits, denied access and revocation. Repeat the [verified desk carry and return](roadmap.md#take-an-item-off-a-mounted-board-or-harmony-stage) in a 3D room and on the AR table. Verify score editing with an independent viewer.
 2. **Element packages in the Animanta World editor.** Extend the build to additional elements as their packages and schemas become available.
 3. **Desk and AR controls.** Add selection, sizing and turning on the desk. Paint mounts on the AR table and route gestures through `moveItem`.
-4. **Animatic integration.** Connect the clip renderer to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.
+4. **Animatic integration.** Connect the standalone clip renderer directly to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.

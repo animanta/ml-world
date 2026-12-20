@@ -25,7 +25,7 @@ class ShellRoom {
 
   private readonly view = new RoomView();
 
-  private readonly performers = stagePanel(this.view);
+  private readonly performers: ReturnType<typeof stagePanel>;
 
   private readonly status = document.createElement("p");
 
@@ -67,6 +67,7 @@ class ShellRoom {
       bar.append(this.startButton);
     }
     this.mounts = documents && this.mountsIn(documents);
+    this.performers = stagePanel(this.view, this.mounts);
     this.mountControls(bar);
     bar.append(this.performers.panel);
     this.status.className = "room-status";

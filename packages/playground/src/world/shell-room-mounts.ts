@@ -1,3 +1,4 @@
+import { mountSources, mountFrames } from "./shot-mounts";
 import { MountActions } from "./mount-actions";
 import { panelWriter } from "./shell-panel";
 import type { Rect } from "canvas-ir";
@@ -143,6 +144,20 @@ export class RoomMounts {
     this.layer.show(shown);
     this.actions.update(shown, this.documents);
     this.reportProblems(shown);
+  }
+
+  pins() {
+    return mountSources(this.authoring.world, this.documents).map((source) => source.pin);
+  }
+
+  render() {
+    return mountFrames(mountSources(this.authoring.world, this.documents), {
+      registry: this.registry,
+      layer: this.layer,
+      restore: () => {
+        this.show(this.authoring.world);
+      },
+    });
   }
 
   private reportProblems(shown: readonly ShownMount[]) {

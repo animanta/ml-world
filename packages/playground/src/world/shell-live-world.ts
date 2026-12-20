@@ -1,6 +1,6 @@
 import { DiagnosticError, joinClient, SequenceAllocator } from "ml-collab-codec";
 import type { ChangeBuilder, ServerEvent, Table } from "ml-collab-codec";
-import { projectWorld } from "@canvas-ir/world-document";
+import { projectWorld, snapshotDocument } from "@canvas-ir/world-document";
 import type { EditOutcome, LiveChange, LiveDocument } from "@canvas-ir/world-document";
 import { isBoard } from "./shell-formats";
 import type { Provider } from "./shell-formats";
@@ -56,6 +56,25 @@ export class ShellLiveWorld implements LiveDocument {
 
   get writable(): boolean {
     return !this.closed && this.connection.bootstrap.writable;
+  }
+
+  snapshot() {
+    const { confirmed, revision, pending } = this.replica.state;
+    if (this.closed || pending.length) {
+      throw new Error("Wait for mounted documents to open and finish saving.");
+    }
+    const { historyEpoch } = this.replica.options;
+    return {
+      revision,
+      historyEpoch,
+      document: snapshotDocument(this, confirmed),
+      verify: () => {
+        const state = this.replica.state;
+        if (this.closed || state.pending.length || state.revision !== revision) {
+          throw new Error("Mounted document changed or closed. Render again.");
+        }
+      },
+    };
   }
 
   table(): Table {

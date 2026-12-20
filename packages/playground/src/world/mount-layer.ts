@@ -104,7 +104,7 @@ export class MountLayer {
   }
 
   /** Draws the mounts anew. */
-  show(mounts: readonly ShownMount[]): void {
+  show(mounts: readonly ShownMount[], time = this.time): void {
     this.drag.clear();
     for (const part of this.parts) {
       part.dispose();
@@ -112,7 +112,7 @@ export class MountLayer {
     this.parts = [];
 
     for (const shown of mounts) {
-      this.build(shown);
+      this.build(shown, time);
     }
   }
 
@@ -127,7 +127,7 @@ export class MountLayer {
     return paint;
   }
 
-  private build(shown: ShownMount): void {
+  private build(shown: ShownMount, time: ElementTime): void {
     const { mount, element } = shown;
     const { entity } = mount;
     const root = new TransformNode(`mount/${entity.id}`, this.scene);
@@ -137,7 +137,7 @@ export class MountLayer {
     if (turn && "w" in turn) {
       root.rotationQuaternion = new Quaternion(turn.x, turn.y, turn.z, turn.w).normalize();
     }
-    const picture = element?.draw?.(this.time);
+    const picture = element?.draw?.(time);
     this.panel(root, shown, picture);
     for (const node of element ? placedNodes(element.nodes(), mount.placements) : []) {
       this.item({ root, mountId: entity.id, node }, picture);

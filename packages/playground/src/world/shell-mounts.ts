@@ -3,7 +3,7 @@
 // connection, with the viewer's own rights to it, and shown on its mount's
 // panel. An edit through a mount (dragging a card on a board) is saved in
 // that document; a card dragged off its board is placed by the room.
-import type { LiveDocument, LiveDocumentSource } from "@canvas-ir/world-document";
+import type { LiveDocumentSource } from "@canvas-ir/world-document";
 import { boards, hosted, providers } from "./shell-formats";
 import type { HostedPair as MountFormat, Provider } from "./shell-formats";
 import type { WorldConnection } from "./shell-authoring";
@@ -112,7 +112,7 @@ export class ShellDocuments implements LiveDocumentSource {
     private readonly parentOrigin: string,
   ) {}
 
-  open(target: string): LiveDocument | "missing" | "forbidden" | "unavailable" {
+  open(target: string): ShellLiveWorld | "missing" | "forbidden" | "unavailable" {
     const found = this.opened.get(target);
     if (found instanceof ShellLiveWorld) {
       return found;

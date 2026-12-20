@@ -13,6 +13,16 @@ export interface Director {
   selected: () => Shot | undefined;
 }
 
+function mountedViews(stage: RoomStage) {
+  if (!received().authoring.world.documents.size) {
+    return undefined;
+  }
+  if (!stage.mounts) {
+    throw new Error("Open all mounted documents before rendering.");
+  }
+  return stage.mounts.render();
+}
+
 function selection(director: Director, range: ReturnType<typeof interval>) {
   const { authoring } = received();
   const shot = director.selected();
@@ -20,18 +30,18 @@ function selection(director: Director, range: ReturnType<typeof interval>) {
     throw new Error("Stop walking and physics, then select a saved camera.");
   }
   const { world, table } = authoring;
-  if (world.documents.size) {
-    throw new Error("This room has live documents. Render a room without live mounts.");
-  }
   const performers = roles.flatMap((role) => savedPerformance(table, world, role) ?? []);
   if (!performers.length || !director.stage.length) {
     throw new Error("Wait for both selected recordings to load.");
   }
-  return { source: authoring.shotSource, shot, performers, ...range };
+  const source = authoring.shotSource;
+  const panels = mountedViews(director.stage);
+  return { source, shot, performers, ...range, panels, mounts: panels?.pins };
 }
 
 function verify(director: Director, selected: ReturnType<typeof selection>, signal: AbortSignal) {
   signal.throwIfAborted();
+  selected.panels?.verify();
   const { authoring } = received();
   if (
     document.hidden ||
@@ -64,6 +74,7 @@ async function encode(
         throw new Error("Room size changed. Render again.");
       }
       stage.seekTo(at);
+      selected.panels?.draw(at);
       view.scene.render();
       progress.textContent =
         "Rendering " +
@@ -98,7 +109,7 @@ async function renderShot(
   try {
     const result = await encode(director, selected, { progress, signal: controller.signal });
     verify(director, selected, controller.signal);
-    return result;
+    return { ...result, verify: selected.panels?.verify };
   } catch (error) {
     // A cancelled SDK stream can surface as a generic fetch failure.
     controller.signal.throwIfAborted();
@@ -108,12 +119,19 @@ async function renderShot(
     progress.removeEventListener("cancel", cancel);
     stage.seekTo(time);
     stage.playing = playing;
+    selected.panels?.dispose();
   }
 }
 
 type Rendered = Awaited<ReturnType<typeof renderShot>>;
 
 function save(movie: Rendered, bundle: boolean, status: HTMLElement) {
+  try {
+    movie.verify?.();
+  } catch (error) {
+    status.textContent = message(error);
+    return;
+  }
   const { sdk, parentOrigin } = received();
   const name = "World-" + movie.manifest.renditionId.slice(0, 12);
   const filename = name + (bundle ? ".zip" : ".mp4");

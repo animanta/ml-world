@@ -163,3 +163,37 @@ test("fresh and reopened moves keep the same identity and accept both 2.13.0 exp
     await rejects(linkMovie(stage, data, { ...file, sha256: "4".repeat(64) }), /match/);
   }
 });
+
+test("all angles must use the same mounted history, revision and package", async () => {
+  const pin = {
+    mountId: "stage-1",
+    referenceId: "score-ref",
+    format: "score",
+    version: "1",
+    historyEpoch: "act",
+    revision: 3,
+    element: "stage",
+    declaration: "1",
+    implementation: "1",
+    packageDigest: "a",
+  };
+  const mounts = [pin];
+  const original = await shotManifest({ ...selected, mounts }, bytes);
+  const stage = { source, cameras: [shot], performers: [lead], mounts, length: 4000 };
+  const file = {
+    fileId: "still",
+    mediaType: "video/mp4",
+    size: bytes.length,
+    sha256: original.sha256,
+  };
+  const first = await linkMovie(stage, original, file);
+  const other = { ...selected, shot: { ...shot, view: "B/view", camera: "B" } };
+  const second = await shotManifest({ ...other, mounts }, bytes);
+  expect(film([first, { ...second, fileId: "other" }])).toContain('world-camera="B"');
+  for (const change of [{ revision: 4 }, { historyEpoch: "new" }, { packageDigest: "b" }]) {
+    const changed = [{ ...pin, ...change }];
+    await rejects(linkMovie({ ...stage, mounts: changed }, original, file), /match/);
+    const newer = await shotManifest({ ...other, mounts: changed }, bytes);
+    expect(() => film([first, { ...newer, fileId: "other" }])).toThrow("another view");
+  }
+});

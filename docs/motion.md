@@ -268,14 +268,20 @@ the phone is still part of [#40](https://github.com/animanta/ml-world/issues/40)
 In **Performers**, select a saved camera and enter start and end times in seconds.
 Leave the end blank to use the full remaining performance. Choose **Render MP4**
 and keep the room visible and unchanged. Cancel to return to the previous playhead.
-Rendering requires H.264 encoding via WebCodecs, access to the saved recordings
-and a room without live document mounts. The silent movie samples the room at
-20 fps with a maximum long edge of 960 pixels.
+Rendering requires H.264 encoding via WebCodecs and access to the saved recordings.
+The silent movie samples the room at 20 fps with a maximum long edge of 960 pixels.
+
+Open every mounted document and wait for edits to save. Each view must support
+rendering. World samples a read-only snapshot at the performance time, so a shot
+starting at 2 seconds also starts a mounted Harmony Stage at 2 seconds. If a
+document changes or closes before download, reopen it and render again. Keep
+the same mounted revisions across camera angles and when linking the movies.
 
 Choose **MP4** for the movie alone. **MP4 + shot data** downloads a ZIP with
 `shot.mp4` and `shot.json`. The JSON includes private World and history identifiers,
 revision, camera, view, performer positions, recording and movie hashes and the
-source interval in milliseconds. The movie starts at zero. Render another camera
+source interval in milliseconds. Mounted views add their local reference, history,
+revision and element pins. The movie starts at zero. Render another camera
 at the same revision and interval to keep the same performance across angles.
 **Discard** clears the in-memory result.
 
