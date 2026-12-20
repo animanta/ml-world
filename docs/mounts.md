@@ -302,7 +302,7 @@ appear until the matching package is available again.
 
 ## The worked example
 
-`@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Since 1.1, `x` and `y` name the mounted World's point at the space's centre, and `item` the size of an item with no size of its own; `fitWorldMount(world, longest)` picks all of them so a whole board fits. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. Its `draw` gives each item as a card of its size, the same at any time. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
+`@canvas-ir/world-example/mount` holds the first element, `canvas-ir.world-mount`: it mounts another World, such as a board on a table in a room. Its parameters are the space's `width` and `height` (and `depth`) in the mounted World's units, and a `scale` from those units to the room's. Since 1.1, `x` and `y` name the mounted World's point at the space's centre, and `item` the size of an item with no size of its own; `fitWorldMount(world, longest)` picks all of them so a whole board fits. Its items are the mounted World's top-level entities, sized by their `width` and `height` parameters when they have them. A drag inside the space moves the entity in the mounted World's own document, and every mount of the same document sees it. It draws measured native vector artwork inside each item's frame and uses a card for other items. `LocalWorlds` is a host's shelf of World documents open live in one page, used by the Playground and the tests (`packages/world-example/test/world-mount.test.ts`).
 
 The Playground page `mounts.html` shows it in 3D: a board mounted on a table and on a wall of the same room. Dragging a card on the table moves it in the board document, and the wall shows the move. Dragging a card off the board places it in the room, while the board keeps it where it was. Both documents are shown as text beside the view. The page is checked by `packages/playground/scripts/check-mounts.ts`. The room view draws mounts with `MountLayer` (`packages/playground/src/world/mount-layer.ts`). An item is drawn on the front of its mount's panel, the side toward −z in Babylon's left-handed view, and an element whose World has y pointing down turns y up for the mount. When the element draws, the layer paints its space onto the panel and each item it draws on its own onto a card of the item's size; other items are boxes. **Present** on the page mounts the elements again in present mode, turns dragging off and shows **Play**, which runs the page's `Playback` and redraws the mounts at its time.
 
@@ -335,7 +335,16 @@ even if you add the same source again.
 
 Press **A** and drag an arrow from a desk shape to a card on a mounted board, or the other way around. The end follows the card in that particular view, even when the panel turns or the card moves. A hollow orange circle marks a loose end while the card is missing or the source is unavailable. Reopening the same source restores the connection if the card still exists. The host stores the panel, source and item IDs with the arrow. Linking needs no write access to the source.
 
-The desk draws `mountPicture` in its overlay and keeps the saved panel bounds if access is unavailable. Mounted Worlds currently show cards, so their original drawings and controls still need work.
+Press **S** on a board and click to place a sticker. Open that board on another
+desk with **Add document**. Drag the sticker off the panel to place it on
+the desk. Its source position stays the same. Drop it back inside to move
+the original and clear the desk placement. Ownership stays with the source.
+
+The desk draws `mountPicture` in its overlay. Solid fills, strokes and text
+with normal compositing use the item's own saved vector drawing. Images,
+filters and drawings that could erase the host use cards. Read-only boards
+and drawings with unavailable pins still allow connections. Without access
+the desk keeps the panel bounds and hides the contents.
 
 `mountClip(mount, { registry, source, group }, { fps, count, start })` renders a read-only snapshot into a Canvas IR clip. The caller must resolve the authorized revision first. The clip starts at zero and holds each drawing for one frame, sampling the element from `start` seconds. Changes to the source do not update an existing clip.
 

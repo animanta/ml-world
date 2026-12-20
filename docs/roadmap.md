@@ -30,6 +30,12 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Inspect a motion take
+
+Choose **Sample document → Motion take** and add it to a second desk.
+Change the movement or speed in either window. Both show the saved settings.
+Pause, turn the figure or seek along the time bar to inspect a pose in one view.
+
 ### Ride a course on a desk
 
 Choose **Sample document → Pelican Ride** in a new World. Use **Add document**

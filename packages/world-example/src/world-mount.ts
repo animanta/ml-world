@@ -3,6 +3,7 @@
 // entities; a drag inside the space moves the entity in the mounted World's
 // own document. `LocalWorlds` is a host's shelf of World documents open live
 // in this page, for the Playground and tests; Animanta opens them through Shell.
+import { mountedDrawing, movable } from "./mounted-drawing";
 import {
   applyWorldChanges,
   moveEntity,
@@ -100,7 +101,7 @@ function cardSize(entity: WorldEntity, fallback: number) {
   };
 }
 
-function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
+function nodeOf(entity: WorldEntity, axes: Axes, allowed: boolean): ElementNode {
   const half = cardSize(entity, axes.item);
   const { rotation } = entity;
   return {
@@ -109,7 +110,7 @@ function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
     position: mapped(entity.position, axes),
     ...(rotation === undefined ? {} : { rotation }),
     extent: { x: half.x * axes.x, y: half.y * axes.x, z: 0 },
-    move: "free",
+    move: allowed ? "free" : "fixed",
   };
 }
 
@@ -184,15 +185,27 @@ class MountedWorld implements MountedElement {
     if (!world.ok) {
       return [];
     }
-    const axes = this.axes(world.value.y === "down");
-    return [...world.value.entities.values()]
-      .filter((entity) => entity.parentId === undefined)
-      .map((entity) => nodeOf(entity, axes));
+    return this.items(world.value);
   }
 
-  /** Each top-level entity as a card; the space itself is left to the host's panel. A World has no playback, so time does not change it. */
+  private items(world: WorldSnapshot) {
+    const axes = this.axes(world.y === "down");
+    return [...world.entities.values()]
+      .filter((entity) => entity.parentId === undefined)
+      .map((entity) => nodeOf(entity, axes, this.document.writable && movable(world, entity)));
+  }
+
+  /** Draw measured vector art at item scale and use cards for other entities. */
   draw(): ElementPicture {
-    return { nodes: new Map(this.nodes().map((node) => [node.id, card(node)])) };
+    const world = projectWorld(this.document.table());
+    if (!world.ok) {
+      return {};
+    }
+    const nodes = new Map<string, IRDocument>();
+    for (const node of this.items(world.value)) {
+      nodes.set(node.id, mountedDrawing(world.value, node.id, this.scale) ?? card(node));
+    }
+    return { nodes };
   }
 
   edit(edit: ElementEdit): EditOutcome {
@@ -202,6 +215,10 @@ class MountedWorld implements MountedElement {
     const world = projectWorld(this.document.table());
     if (!world.ok) {
       return { ok: false, reason: "The mounted World does not open" };
+    }
+    const entity = world.value.entities.get(edit.node);
+    if (!entity || !movable(world.value, entity)) {
+      return { ok: false, reason: "This item cannot move in this view" };
     }
     const { x, y, z } = unmapped(edit.to.position, this.axes(world.value.y === "down"));
     const to = world.value.space === "2d" ? { x, y } : { x, y, z };
