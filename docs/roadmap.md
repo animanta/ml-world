@@ -16,6 +16,13 @@ Other windows on the same World show the same open demos without moving their
 cameras. Centre the table and choose **View in 3D** to see it standing on the
 desk. **Look from above** returns it to the board. Reopen the World to resume.
 
+### Sort a table from another desk
+
+In a new World choose **Sample document → A million rows**. On another desk,
+choose **Add document** and open that World. Click **Name** in the mounted
+table to sort the original. Click the same heading in the original to reverse
+the order on both desks. The sample World owns the change.
+
 ### Edit a Harmony score inside a World
 
 In [Animanta](https://animanta.com/), create a **Harmony Score** or use one you can edit.

@@ -1,3 +1,4 @@
+import { SampleView } from "./sample-view";
 import { beside } from "./desk-anchors";
 import type { ViewRequest } from "./desk-anchors";
 import { DeskLinks, cardKey } from "./desk-links";
@@ -25,13 +26,15 @@ function dimensions({ mount, element }: ShownMount) {
 function panel(shown: ShownMount) {
   const { mount, element, problem } = shown;
   const anchors = element?.anchors?.() ?? [];
+  const surface = element instanceof SampleView ? element : undefined;
   return {
     anchors,
     element,
     ...dimensions(shown),
     entity: mount.entity,
     target: mount.ref.target,
-    picture: element && mountPicture(element, mount.placements),
+    surface,
+    picture: element && !surface ? mountPicture(element, mount.placements) : undefined,
     nodes: element ? [...placedNodes(element.nodes(), mount.placements), ...anchors] : [],
     available: !!element,
     problem,
@@ -80,7 +83,9 @@ function draw(ctx: CanvasRenderingContext2D, device: Matrix2D, entry: Panel) {
     ctx.fillText(entry.problem ?? "Document unavailable", 0, 5, size.x * 1.9);
   }
   ctx.restore();
-  if (picture) {
+  if (entry.surface) {
+    entry.surface.paint(ctx, view);
+  } else if (picture) {
     replayDocument(ctx, picture, { view });
   }
   return view;
@@ -125,20 +130,16 @@ export class DeskLayer {
       overlay?.(ctx, device, scale);
       this.paint(ctx, device);
     };
-    const click = board.hooks.overlayClick?.bind(board.hooks);
-    board.hooks.overlayClick = (event) => {
-      const match = this.pick(event.point);
-      if (!match) {
-        return click?.(event) ?? false;
+    const wheel = board.hooks.overlayWheel?.bind(board.hooks);
+    board.hooks.overlayWheel = (point, input) => {
+      const entry = this.pick(point)?.entry;
+      if (entry?.surface) {
+        return entry.surface.wheel(localPoint(entry, point), input);
       }
-      const anchor = match.entry.anchors.find((item) => item === match.node);
-      if (anchor) {
-        this.activate(match.entry, anchor);
-      } else {
-        actions.choose(match.entry.entity.id);
-      }
-      return true;
+      return wheel?.(point, input) ?? false;
     };
+    const click = board.hooks.overlayClick?.bind(board.hooks);
+    board.hooks.overlayClick = (event) => this.click(event.point) || (click?.(event) ?? false);
     board.hooks.grab = (event) => {
       const start = {
         x: event.point.x - (event.total?.x ?? 0),
@@ -147,6 +148,24 @@ export class DeskLayer {
       const match = this.pick(start);
       return match ? this.drag(match.entry, start, match.node) : (grab?.(event) ?? null);
     };
+  }
+
+  private click(point: Point) {
+    const match = this.pick(point);
+    if (!match) {
+      return false;
+    }
+    const { entry, node } = match;
+    if (entry.surface?.click(localPoint(entry, point))) {
+      return true;
+    }
+    const anchor = entry.anchors.find((item) => item === node);
+    if (anchor) {
+      this.activate(entry, anchor);
+    } else {
+      this.actions.choose(entry.entity.id);
+    }
+    return true;
   }
 
   private paint(ctx: CanvasRenderingContext2D, device: Matrix2D) {
@@ -220,6 +239,17 @@ export class DeskLayer {
 
   private drag(entry: Panel, start: Point, node?: ElementNode) {
     const { entity } = entry;
+    if (entry.surface) {
+      const grab = entry.surface.grab(localPoint(entry, start));
+      if (grab) {
+        return {
+          drag: (point: Point) => {
+            grab.drag(localPoint(entry, point));
+          },
+          end: grab.end,
+        };
+      }
+    }
     return {
       drag: (point: Point) => {
         if (this.editable) {

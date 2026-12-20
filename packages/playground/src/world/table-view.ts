@@ -1,42 +1,13 @@
 import { Components, EventRouter, RecordingContext, Scene, replayDocument } from "canvas-ir";
-import { matchesPin, projectWorld, worldSchema } from "@canvas-ir/world-document";
-import type {
-  ElementAnchor,
-  ElementPackage,
-  MountContext,
-  WorldSnapshot,
-} from "@canvas-ir/world-document";
+import { worldSchema } from "@canvas-ir/world-document";
+import type { ElementAnchor, ElementPackage, MountContext } from "@canvas-ir/world-document";
 import { ROOT_ID } from "ml-collab-codec";
 import type { Table } from "ml-collab-codec";
 import { MillionRows, tableHeaders } from "../table-demo";
-import { BOARD_COMPONENTS } from "./board-components";
-import { BOARD_PROFILE } from "./board-state";
+import { sampleSource } from "./sample-source";
 
 function source(table: Table) {
-  const world = projectWorld(table);
-  if (!world.ok || world.value.profile !== BOARD_PROFILE) {
-    return undefined;
-  }
-  return supportsTable(world.value) ? world.value : undefined;
-}
-
-function supportsTable(world: WorldSnapshot) {
-  const window = world.entities.get("windows:table");
-  const pin = window?.componentId && world.components.get(window.componentId);
-  const declaration = BOARD_COMPONENTS.find((item) => item.name === "canvas-ir.board.window");
-  return (
-    window?.parameters?.demo === "table" && !!pin && !!declaration && matchesPin(pin, declaration)
-  );
-}
-
-export function singleTable(table: Table) {
-  const world = source(table);
-  return (
-    !!world &&
-    [...world.entities.values()].every(
-      (item) => item.id === "windows:table" || item.id === "icons:table",
-    )
-  );
+  return sampleSource(table, "table");
 }
 
 class TableView {

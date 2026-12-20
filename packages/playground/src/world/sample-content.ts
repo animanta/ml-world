@@ -1,0 +1,58 @@
+import { Components, EventRouter, Scene } from "canvas-ir";
+import { ImageRegistry } from "@canvas-ir/toolkit";
+import type { GalaxyHost } from "../galaxy-demo";
+import type { ReaderHost } from "../reader";
+import { Reader } from "../reader";
+import { declaration } from "../declaration-demo";
+import { warAndPeace } from "../book-demo";
+import { TenMillionPoints } from "../points-demo";
+import { WorldMap } from "../map-demo";
+import { StarsAndPlanets } from "../galaxy-demo";
+
+export function sampleContent(name: string, render: () => void) {
+  const scene = new Scene({ version: 1, ops: [] });
+  const router = new EventRouter(scene);
+  const components = new Components(scene, router);
+  const images = new ImageRegistry({ trace: false });
+  const host = {
+    render,
+    log() {},
+    zoom: () => 1,
+    components: () => components,
+    recorder: { captureSource: false, describeImage: images.describe },
+    toPage: (x: number, y: number) => ({ x, y }),
+  };
+  const demo = create(name, { scene, router }, host);
+  return {
+    scene,
+    router,
+    images,
+    demo,
+    flush() {
+      if (demo instanceof WorldMap) {
+        demo.flush();
+      }
+    },
+  };
+}
+
+function create(
+  name: string,
+  { scene, router }: { scene: Scene; router: EventRouter },
+  host: ReaderHost & GalaxyHost,
+) {
+  switch (name) {
+    case "map":
+      return new WorldMap(scene, router, { ...host, reader: () => host });
+    case "galaxy":
+      return new StarsAndPlanets(scene, router, host);
+    case "points":
+      return new TenMillionPoints(scene, router, host);
+    case "book":
+      return new Reader(scene, router, host, warAndPeace);
+    case "declaration":
+      return new Reader(scene, router, host, declaration);
+    default:
+      throw new Error("Unknown sample");
+  }
+}

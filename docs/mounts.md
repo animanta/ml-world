@@ -132,6 +132,18 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Sample windows
+
+For either book, the world map, the galaxy or the ten-million-point chart,
+choose **Sample document** in a new World and open it with **Add document**
+on a second desk. Drag the title to move the window. Scroll inside a book,
+pan the map or galaxy, or pinch to zoom the chart before dragging along its
+time axis. Ctrl + wheel also zooms the chart.
+
+Navigation stays local and resets on reopen. The desk saves the panel and
+its reference. Each viewer needs access to the source. These interactive
+views support editing and presentation hosts and have no movie renderer.
+
 ### Word links and quotes on the desk
 
 Use **Add document** with a Docong v5 article. Draw an arrow to a word, drag

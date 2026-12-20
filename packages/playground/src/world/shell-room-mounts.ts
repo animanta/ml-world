@@ -1,4 +1,5 @@
-import { singleTable, tableView } from "./table-view";
+import { singleSample } from "./sample-source";
+import { sampleViews } from "./sample-view";
 import { mountSources, mountFrames } from "./shot-mounts";
 import { MountActions } from "./mount-actions";
 import { panelWriter } from "./shell-panel";
@@ -208,9 +209,8 @@ export class RoomMounts {
       return provider && chooseView(provider);
     }
     const document = this.documents.open(chosen.target);
-    return typeof document !== "string" && singleTable(document.table())
-      ? tableView
-      : provider.element;
+    const name = typeof document !== "string" && singleSample(document.table());
+    return name ? sampleViews.get(name) : provider.element;
   }
 
   /** Lets the viewer choose a World in Animanta and stands it in the room as a board. */
@@ -285,7 +285,9 @@ export class RoomMounts {
       throw new Error(REFUSALS[source]);
     }
     const parameters =
-      view === tableView ? { width: this.width() } : this.parameters(provider, target);
+      isBoard(provider) && view !== provider.element
+        ? { width: this.width() }
+        : this.parameters(provider, target);
     const size = measureView(view, source, parameters);
     const extent = this.viewIsDesk ? deskExtent(size, provider.deskUnitsPerMeter) : size;
     const others = this.occupied();

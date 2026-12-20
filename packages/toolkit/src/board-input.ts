@@ -2,7 +2,7 @@
 // draws, two fingers pinch the view, and the board's router gets the rest.
 import type { EventRouter, Point } from "canvas-ir";
 import type { Pointing } from "./board-pointer";
-import type { BoardOptions, Modifiers } from "./board-types";
+import type { BoardHooks, BoardOptions, Modifiers } from "./board-types";
 import type { CardLayer } from "./cards";
 import type { TextInput } from "./controls";
 import type { Gestures } from "./gestures";
@@ -19,6 +19,7 @@ export type WheelInput = Point & Modifiers & { deltaX: number; deltaY: number; t
 /** What the input acts on: the board's canvas, tools, fingers, view and pointer, and its router, read each time. */
 export interface InputHost {
   readonly options: BoardOptions;
+  readonly hooks: BoardHooks;
   readonly cards: CardLayer | undefined;
   readonly text: TextInput;
   readonly tools: Tools;
@@ -74,7 +75,8 @@ export class BoardInput {
    */
   offer(input: WheelInput): boolean {
     const { cards } = this.host;
-    if (cards?.hits(input) && cards.wheel(input)) {
+    const overCard = cards?.hits(input) && cards.wheel(input);
+    if (overCard || this.host.hooks.overlayWheel?.(this.host.router.toWorld(input), input)) {
       return true;
     }
     this.wheelFree = false;

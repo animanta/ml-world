@@ -12,6 +12,7 @@ import type {
   RouterEvent,
   Scene,
   SnapKind,
+  WheelInput,
 } from "canvas-ir";
 import type { CardLayer } from "./cards";
 import type { ConnectorStyle } from "./connectors";
@@ -64,6 +65,8 @@ export interface BoardHooks {
   /** The view moved: anything keeping its own copy of it follows. */
   viewChanged?(view: Matrix2D): void;
 
+  /** A host overlay can consume scrolling before the board underneath. */
+  overlayWheel?(point: Point, input: WheelInput): boolean;
   /** Handle a click on an overlay before selecting objects underneath. */
   overlayClick?(event: RouterEvent): boolean;
   /** A press on something the host drags itself (a body in a simulation); null to let the board drag it. */
