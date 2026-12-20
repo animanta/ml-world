@@ -191,6 +191,18 @@ test("a stale child edit cannot revive a deleted or replaced parent or a removed
   expect(await staleSave(original, source(1, 2), local)).toBeUndefined();
 });
 
+test("a shot can use the confirmed revision as soon as a local edit settles", async () => {
+  const { authoring } = session().join("director");
+  const saving = authoring.save({ kind: "entity", id: "left", position: { x: 12, y: 0 } });
+  expect(() => authoring.shotSource).toThrow("finish saving");
+  await saving;
+  expect(authoring.shotSource).toEqual({
+    sourceId: "board",
+    historyEpoch: "epoch",
+    sourceRevision: "1",
+  });
+});
+
 test("opening reports readiness once and previews only confirmed revisions", async () => {
   const { join } = session();
   const { authoring, board } = join("writer");

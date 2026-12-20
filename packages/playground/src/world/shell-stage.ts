@@ -126,13 +126,25 @@ export function stagePanel(view: RoomView) {
   const playback = playbackPanel(stage);
   const hint = document.createElement("p");
   hint.textContent = "Choose a Motion Lab ZIP from Materials.";
-  panel.append(title, hint, ...slots.map((item) => item.row), playback, film.panel);
+  panel.append(
+    title,
+    hint,
+    ...slots.map((item) => item.row),
+    playback,
+    film.panel,
+    ...film.exportControls(),
+  );
   function update() {
     if (!document.hidden) {
       playback.hidden = !slots.map((item) => item.refresh()).some(Boolean);
       film.update();
     }
   }
+  watchVisibility(stage, update);
+  return { panel, update };
+}
+
+function watchVisibility(stage: RoomStage, update: () => void) {
   const clear = () => {
     for (const role of roles) {
       stage.clear(role);
@@ -147,5 +159,4 @@ export function stagePanel(view: RoomView) {
   });
   window.addEventListener("pagehide", clear);
   window.addEventListener("pageshow", update);
-  return { panel, update };
 }

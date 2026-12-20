@@ -1,3 +1,4 @@
+import { moviePanel } from "./shot-export";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { RoomView } from "./room-view";
 import type { RoomStage } from "./room-stage";
@@ -86,6 +87,10 @@ export class FilmCamera {
         this.release("Recording cancelled");
       }
     });
+  }
+
+  exportControls() {
+    return moviePanel({ view: this.view, stage: this.stage, selected: () => this.current });
   }
 
   update() {

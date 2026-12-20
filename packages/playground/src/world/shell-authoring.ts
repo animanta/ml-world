@@ -63,6 +63,15 @@ export class ShellWorldAuthoring {
     return projected.value;
   }
 
+  get shotSource() {
+    const { documentId, historyEpoch } = this.replica.options;
+    const { pending, revision } = this.replica.state;
+    if (pending.length) {
+      throw new Error("Wait for the room to finish saving.");
+    }
+    return { sourceId: documentId, historyEpoch, sourceRevision: String(revision) };
+  }
+
   /** The accepted table and its matching revision, excluding optimistic writes. */
   get saved() {
     const { confirmed, revision } = this.replica.state;

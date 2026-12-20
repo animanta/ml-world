@@ -71,6 +71,11 @@ export class RoomStage {
     return lengths.length && lengths.every((value) => value > 0) ? Math.max(...lengths) : 0;
   }
 
+  seekTo(time: number) {
+    this.time = time;
+    this.playing = false;
+  }
+
   restart() {
     this.time = 0;
     this.playing = true;
@@ -97,8 +102,7 @@ export class RoomStage {
     this.seek.step = "1";
     this.seek.setAttribute("aria-label", "Performance time");
     this.seek.oninput = () => {
-      this.time = this.seek.valueAsNumber;
-      this.playing = false;
+      this.seekTo(this.seek.valueAsNumber);
     };
     scene.onBeforeRenderObservable.add(() => {
       this.frame();

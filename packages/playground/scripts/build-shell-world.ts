@@ -99,6 +99,11 @@ async function bundle(entrypoint: string): Promise<Uint8Array> {
       {
         name: "separate-space",
         setup(build) {
+          // Keep the encoder out of initial editor loading.
+          build.onResolve({ filter: /^\.\/movie-encoder$/u }, () => ({
+            path: "./movie.js",
+            external: true,
+          }));
           // The three.js room loads on demand so app.js fits Shell's per-file limit.
           build.onResolve({ filter: /^\.\/shell-space$/u }, () => ({
             path: "./space.js",
@@ -147,6 +152,7 @@ async function editorScripts(shell: string): Promise<Map<string, Uint8Array>> {
       ["editor.js", await bundle(entrypoint)],
       ["app.js", await bundle(await appEntry(scratch, world))],
       ["space.js", await bundle(world("shell-space.ts"))],
+      ["movie.js", await bundle(world("movie-encoder.ts"))],
     ]);
     return scripts;
   } finally {

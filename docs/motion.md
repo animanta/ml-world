@@ -217,8 +217,26 @@ Each camera looks at a separate `camera-target` entity whose `parameters.track`
 holds eye and target positions in metres with times in milliseconds. A single
 sample gives a fixed shot. A move interpolates positions between samples and
 holds its final angle after the last one. The track records the virtual viewpoint.
-Physical capture calibration stays with Motion Lab. Retained movies and Animatic
-playback remain in [#40](https://github.com/animanta/ml-world/issues/40).
+Physical capture calibration stays with Motion Lab.
+
+### Render a shot
+
+In **Performers**, select a saved camera and enter start and end times in seconds.
+Leave the end blank to use the full remaining performance. Choose **Render MP4**
+and keep the room visible and unchanged. Cancel to return to the previous playhead.
+Rendering requires H.264 encoding via WebCodecs, access to the saved recordings
+and a room without live document mounts. The silent movie samples the room at
+20 fps with a maximum long edge of 960 pixels.
+
+Choose **MP4** for the movie alone. **MP4 + shot data** downloads a ZIP with
+`shot.mp4` and `shot.json`. The JSON includes private World and history identifiers,
+revision, camera, view, performer positions, recording and movie hashes and the
+source interval in milliseconds. The movie starts at zero. Render another camera
+at the same revision and interval to keep the same performance across angles.
+**Discard** clears the in-memory result.
+
+To keep a copy in Materials, import the MP4 separately. Linking retained shots
+to Animatic remains part of [#40](https://github.com/animanta/ml-world/issues/40).
 
 ## The bench
 
