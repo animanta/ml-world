@@ -80,6 +80,11 @@ class Reader {
 
   constructor(private readonly context: MountContext) {
     this.load();
+    const initial = context.parameters.start;
+    if (typeof initial === "string" && this.find(initial) >= 0) {
+      this.index = this.find(initial);
+      this.focus = initial;
+    }
     this.stop = context.document.subscribe(() => {
       this.load();
       context.changed();
@@ -146,7 +151,14 @@ class Reader {
     if (this.sticker) {
       return this.index < 0
         ? []
-        : [{ ...area("source", 0, 26), extent: half(98, 16), follow: this.sticker }];
+        : [
+            {
+              ...area("source", 0, 26),
+              extent: half(98, 16),
+              follow: this.sticker,
+              open: { parameters: { start: this.sticker }, extent: pageSize },
+            },
+          ];
     }
     const anchors = this.words.map(wordAnchor);
     if (!this.fixed && this.words[0]) {
@@ -231,6 +243,7 @@ const reader: ElementPackage = {
       properties: {
         quote: { type: "string" },
         page: { type: "string" },
+        start: { type: "string" },
         deskScale: { type: "number" },
       },
       additionalProperties: false,

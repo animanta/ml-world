@@ -1,3 +1,4 @@
+import { removeControl } from "./desk-remove";
 import { deskExtent } from "./mount-placement";
 import {
   mountsOf,
@@ -46,6 +47,14 @@ export function deskControls(
     };
     panel.append(button);
   }
+  panel.append(
+    removeControl(authoring, select, (error) => {
+      if (error) {
+        report(error);
+      }
+      redraw();
+    }),
+  );
   document.body.append(panel);
   return panel;
 }

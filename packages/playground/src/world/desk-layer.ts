@@ -163,9 +163,10 @@ export class DeskLayer {
   }
 
   private activate(entry: Panel, anchor: ElementAnchor) {
-    if (anchor.follow) {
-      this.follow(entry, anchor.follow);
-    } else if (anchor.open && this.editable) {
+    if (anchor.follow && this.follow(entry, anchor.follow)) {
+      return;
+    }
+    if (anchor.open && this.editable) {
       const units = entry.nativeUnits;
       const { position, frame } = beside(entry, anchor.open.extent, this.entries);
       this.actions.addView?.({ entity: entry.entity, units, view: anchor.open, position });
@@ -189,6 +190,7 @@ export class DeskLayer {
         height: 2 * radius,
       });
     }
+    return !!source;
   }
 
   show(mounts: readonly ShownMount[]) {

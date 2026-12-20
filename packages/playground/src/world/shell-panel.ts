@@ -1,3 +1,4 @@
+import { panelHasLinks } from "./desk-links";
 import { insertEntity, pinComponent, matchesPin } from "@canvas-ir/world-document";
 import type {
   ElementPackage,
@@ -15,7 +16,7 @@ const PIN = "pin:world-mount";
 function unused(world: WorldSnapshot, stem: string): string {
   let n = 1;
   const id = () => `${stem}-${String(n)}`;
-  while (world.entities.has(id()) || world.documents.has(id())) {
+  while (world.entities.has(id()) || world.documents.has(id()) || panelHasLinks(world, id())) {
     n += 1;
   }
   return id();

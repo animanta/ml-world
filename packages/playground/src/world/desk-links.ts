@@ -1,7 +1,7 @@
 import { fromMeta } from "@canvas-ir/toolkit";
 import type { Board, End } from "@canvas-ir/toolkit";
 import { turnOf } from "@canvas-ir/world-document";
-import type { ElementNode, WorldEntity } from "@canvas-ir/world-document";
+import type { ElementNode, WorldEntity, WorldSnapshot } from "@canvas-ir/world-document";
 import { replayDocument } from "canvas-ir";
 import type { Point, Rect, Matrix2D, Group, IRDocument } from "canvas-ir";
 
@@ -18,6 +18,24 @@ export type LinkBoard = Pick<Board, "hooks" | "scene" | "documentOf"> & {
 };
 
 const prefix = "mount:";
+
+// Keep a removed panel's connectors loose when the same document is added again.
+export function panelHasLinks(world: WorldSnapshot, id: string) {
+  const start = prefix + "[" + JSON.stringify(id) + ",";
+  return [...world.entities.values()].some((entity) => {
+    if (entity.kind !== "link") {
+      return false;
+    }
+    return [entity.parameters?.from, entity.parameters?.to].some(
+      (end) =>
+        !!end &&
+        typeof end === "object" &&
+        "key" in end &&
+        typeof end.key === "string" &&
+        end.key.startsWith(start),
+    );
+  });
+}
 
 // The same source may occur more than once. A replacement source must not inherit its links.
 export function cardKey(panel: Panel, node: ElementNode) {

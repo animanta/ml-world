@@ -122,3 +122,14 @@ test("page anchors exclude inline comments", () => {
   expect(words.slice(0, 2)).toEqual(["Before", "after"]);
   expect(words).not.toContain("Private");
 });
+
+test("a surviving quote can reopen a reader on the quoted page", () => {
+  const view = reader("departure");
+  const id = anchors(view)[0]?.id;
+  anchor(view, "next").activate?.();
+  const word = anchors(view).find((item) => item.offer);
+  const sticker = reader("departure", word?.offer?.parameters);
+  const reopened = reader("departure", anchor(sticker, "source").open?.parameters);
+  expect(anchors(reopened).some((item) => item.id === word?.id)).toBe(true);
+  expect(anchors(reopened).some((item) => item.id === id)).toBe(false);
+});

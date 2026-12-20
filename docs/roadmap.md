@@ -20,9 +20,17 @@ in another window to see the change live. Edits appear in the score’s **Histor
 The World remembers the views and where you placed them. Reopen it and approve access
 to the score to resume editing. If you decline, the panels keep their places.
 
+### Read an article beside a score
+
+Use **Add document** twice to place a Docong v5 article and a Harmony sheet
+on the same desk. Drag a word out to quote it, choose **Pin this page** to
+keep a page in view, or use **Show in document** on a quote to find its source.
+On reopening, approve each document separately. You can still read the article
+if you decline the score, or edit the score if you decline the article.
+
 ### Take an item off a mounted board or Harmony stage
 
-On the 2D desk, use **Add document** to open another World or choose **Stage**
+On the 2D desk or in a 3D room, use **Add document** to open another World or choose **Stage**
 for a Harmony score. Drag a card or the harmonica beyond the panel edge.
 Reopen the host and approve access again. The item stays where you left it
 in this World. A second World showing the same source still shows it inside.

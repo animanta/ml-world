@@ -136,7 +136,9 @@ system. Like nodes, they have stable IDs and half extents. A click can invoke
 `activate` locally, `follow` a source via `focusAnchor`, or `open` another view.
 Dragging an `offer` outside creates a view of the same authorized document
 with the offered parameters and size. The desk saves the reference and
-placement. Reading, following and paging leave both histories unchanged.
+placement. Paging and following a word in an existing reader leave both
+histories unchanged. If no reader can follow the word, **Show in document**
+adds a reader at that word to an editable World.
 
 The reader reflows static body text into its own pages. It skips comments,
 form values and conditional content. A pin follows the first word of its page.
@@ -223,7 +225,7 @@ Each provider contributes one hosted format and schema pair to the picker. When 
 
 World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-world`. The editor offers boards on versions 4, 5 and 5.1. Older references without a version require an unambiguous match. A provider can also declare standalone aliases on its views. Unsupported pins, incompatible versions and pinned revisions stay unopened.
 
-The default build includes World. To add Harmony, run `bun run stage:build` in a trusted Harmony checkout with frozen dependencies and pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts`. The build checks the packed module against its manifest digest. Its `createWorldProvider()` supplies the hosted schema, views and desk scale. A hosted score uses `runtime-harmony--score` version 1. Saved `harmony.score` references remain readable. The room uses metres directly.
+The default build includes World and the Docong v5 reader. To add Harmony, run `bun run stage:build` in a trusted Harmony checkout with frozen dependencies and pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts`. The build checks the packed module against its manifest digest. Its `createWorldProvider()` supplies the hosted schema, views and desk scale. A hosted score uses `runtime-harmony--score` version 1. Saved `harmony.score` references remain readable. The room uses metres directly.
 
 For hosts that can receive trusted packages, `installOffer(offer, access)`
 checks the manifest and module digests and matches the offered hosted pair
@@ -238,6 +240,11 @@ bundles its providers pending [Shell discovery and verified delivery](https://gi
 ## Desk and timeline hosts
 
 On the 2D desk, **Add document** places a panel near the centre of the view. Click it or choose it in **Arrange**. A blue border marks the selection. **Smaller** and **Larger** scale it about its centre. **Turn left** and **Turn right** rotate it 15° at a time. Drag the background to move it, or drag a card inside, outside and back. Selection leaves history unchanged. Each placement saves its own size, angle and position in the host World.
+
+Use **Arrange → Remove view** to remove the selected panel and its carried items
+from this World. The source document and sibling views stay intact. Removing the
+last view drops the document reference. Arrows to a removed panel stay loose
+even if you add the same source again.
 
 Press **A** and drag an arrow from a desk shape to a card on a mounted board, or the other way around. The end follows the card in that particular view, even when the panel turns or the card moves. A hollow orange circle marks a loose end while the card is missing or the source is unavailable. Reopening the same source restores the connection if the card still exists. The host stores the panel, source and item IDs with the arrow. Linking needs no write access to the source.
 
@@ -261,7 +268,7 @@ the table placements. These copies stay local. See the [setup guide](ar-table.md
 
 ## Still to build
 
-1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits, denied access and revocation. Repeat the [verified desk carry and return](roadmap.md#take-an-item-off-a-mounted-board-or-harmony-stage) in a 3D room and on the AR table. Verify score editing with an independent viewer.
+1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits and revoking access during use. Repeat the [verified desk and room carry and return](roadmap.md#take-an-item-off-a-mounted-board-or-harmony-stage) on the AR table. Verify score editing with an independent viewer.
 2. **Element packages in the Animanta World editor.** Extend the build to additional elements as their packages and schemas become available.
 3. **AR controls.** Extend touch to tracked hand gestures and verify live mounted documents in a hosted AR view. Camera access for isolated editors needs [Shell #358](https://github.com/animanta/ml-collab-shell/issues/358).
 4. **Animatic integration.** Connect the standalone clip renderer directly to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.
