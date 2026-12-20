@@ -71,6 +71,12 @@ try {
   results.forEach(reportFixture);
   console.log(`\n${results.length - failed} of ${results.length} fixtures replay pixel-equal\n`);
 
+  const images = await page.evaluate(() => window.checkImages());
+  for (const [form, ok] of Object.entries(images)) {
+    console.log(`${ok ? "pass" : "FAIL"}  viewBox image replay: ${form}`);
+    failed += ok ? 0 : 1;
+  }
+
   // Hit tests must agree with Chromium's isPointInPath / isPointInStroke away from edges.
   const geometry = await page.evaluate(() =>
     (globalThis as unknown as { runGeometry: () => GeometryResult[] }).runGeometry(),

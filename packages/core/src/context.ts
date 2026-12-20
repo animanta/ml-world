@@ -1,3 +1,4 @@
+import { imageMode } from "./image-mode";
 import { canvasColor } from "./color";
 import { buildShape, shapeContains } from "./geometry/shape";
 import { IDENTITY, allFinite, multiply } from "./math";
@@ -1160,6 +1161,7 @@ export class RecordingContext {
       ...this.opBase(),
       image: ref,
       source,
+      ...imageMode(args.length, source, ref),
       dest,
       smoothing: {
         enabled: this.state.imageSmoothingEnabled,

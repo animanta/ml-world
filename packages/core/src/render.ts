@@ -3,7 +3,7 @@ import { expandBox, isEmptyBox, rectToBox } from "./geometry/bounds";
 import type { Box } from "./geometry/bounds";
 import type { Scene, SceneChange } from "./geometry/scene";
 import { applyToPoint, invert, multiply } from "./math";
-import { replayOp } from "./replay";
+import { drawImageLevel, replayOp } from "./replay";
 import type { ReplayTarget } from "./replay";
 import type { FillOp, ImageOp, Matrix2D, Op, Rect, TextOp } from "./types";
 
@@ -751,7 +751,12 @@ export class Renderer {
       const fh = k === 1 ? height : Math.max(1, Math.ceil(height / 2 ** (k - 1)));
       surface.context.imageSmoothingEnabled = true;
       surface.context.imageSmoothingQuality = "high";
-      surface.context.drawImage(from as never, 0, 0, fw, fh, 0, 0, w, h);
+      drawImageLevel(surface.context, from, {
+        width: w,
+        height: h,
+        sourceWidth: fw,
+        sourceHeight: fh,
+      });
       chain.push(surface);
     }
     const s = 2 ** level;

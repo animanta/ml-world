@@ -692,7 +692,7 @@
   },
   "packages/core/src/replay.ts": {
     "@typescript-eslint/naming-convention": {
-      "count": 8
+      "count": 6
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6

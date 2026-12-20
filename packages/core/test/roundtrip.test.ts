@@ -142,6 +142,29 @@ describe("replay", () => {
     return { target, calls };
   };
 
+  test("custom targets receive nine arguments and re-recording keeps the image call form", () => {
+    const img = { src: "tile.png", width: 40, height: 20 };
+    const doc = record((ctx) => {
+      ctx.drawImage(img, 1, 2);
+      ctx.drawImage(img, 3, 4, 80, 40);
+      ctx.drawImage(img, 0, 0, 40, 20, 3, 4, 80, 40);
+      ctx.drawImage(img, 7, 5, 20, 10, 3, 4, 80, 40);
+    });
+    const parsed = deserializeDocument(serializeDocument(doc));
+    const { target, calls } = callLog();
+    const options = { images: () => img };
+    replayDocument(target, parsed, options);
+    expect(calls.filter((call) => call.startsWith("drawImage("))).toEqual([
+      "drawImage([object Object],0,0,40,20,1,2,40,20)",
+      "drawImage([object Object],0,0,40,20,3,4,80,40)",
+      "drawImage([object Object],0,0,40,20,3,4,80,40)",
+      "drawImage([object Object],7,5,20,10,3,4,80,40)",
+    ]);
+    const recorder = new RecordingContext();
+    replayDocument(recorder, parsed, options);
+    expect(recorder.getDocument()).toEqual(doc);
+  });
+
   test("a path started by arc or ellipse is replayed without a moveTo", () => {
     const doc = record((ctx) => {
       ctx.ellipse(10, 10, 5, 3, 0, 0, Math.PI * 2);

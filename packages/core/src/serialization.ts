@@ -214,6 +214,7 @@ const op = z.discriminatedUnion("kind", [
       ...base,
       image: imageRef,
       source: sizedRect,
+      drawMode: z.enum(["natural", "crop"]).optional(),
       dest: sizedRect,
       smoothing: z
         .object({ enabled: z.boolean(), quality: z.enum(["low", "medium", "high"]) })

@@ -1,6 +1,9 @@
+import { RecordingContext } from "./context";
+import { wholeSource } from "./image-mode";
 import { IDENTITY, multiply, sameMatrix } from "./math";
 import type {
   Group,
+  ImageOp,
   JsonValue,
   ClipPath,
   Compositing,
@@ -289,6 +292,64 @@ const applyClip = (
   }
 };
 
+// ReplayTarget only promises the nine-argument call. Keep that contract for
+// custom backends, including those running without browser globals.
+function supportsWhole(
+  target: ReplayTarget,
+): target is RecordingContext | CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D {
+  return (
+    target instanceof RecordingContext ||
+    (typeof CanvasRenderingContext2D !== "undefined" &&
+      target instanceof CanvasRenderingContext2D) ||
+    (typeof OffscreenCanvasRenderingContext2D !== "undefined" &&
+      target instanceof OffscreenCanvasRenderingContext2D)
+  );
+}
+
+/** Build each smaller copy from the complete image, even for an SVG with only a viewBox. */
+export function drawImageLevel(
+  target: ReplayTarget,
+  image: unknown,
+  size: { width: number; height: number; sourceWidth: number; sourceHeight: number },
+) {
+  if (supportsWhole(target)) {
+    target.drawImage(image as CanvasImageSource, 0, 0, size.width, size.height);
+  } else {
+    target.drawImage(
+      image as never,
+      0,
+      0,
+      size.sourceWidth,
+      size.sourceHeight,
+      0,
+      0,
+      size.width,
+      size.height,
+    );
+  }
+}
+
+function drawRecordedImage(target: ReplayTarget, image: unknown, op: ImageOp) {
+  const { source: src, dest } = op;
+  if (op.drawMode === "crop" || !wholeSource(src, op.image) || !supportsWhole(target)) {
+    target.drawImage(
+      image as never,
+      src.x,
+      src.y,
+      src.width,
+      src.height,
+      dest.x,
+      dest.y,
+      dest.width,
+      dest.height,
+    );
+  } else if (op.drawMode === "natural" && dest.width === src.width && dest.height === src.height) {
+    target.drawImage(image as CanvasImageSource, dest.x, dest.y);
+  } else {
+    target.drawImage(image as CanvasImageSource, dest.x, dest.y, dest.width, dest.height);
+  }
+}
+
 export const replayOp = (target: ReplayTarget, op: Op, options: ReplayOptions = {}): void => {
   const view = options.view ?? IDENTITY;
   const transform = multiply(view, op.transform);
@@ -348,8 +409,7 @@ export const replayOp = (target: ReplayTarget, op: Op, options: ReplayOptions = 
       target.imageSmoothingEnabled = op.smoothing.enabled;
       target.imageSmoothingQuality = op.smoothing.quality;
       setMatrix(target, transform);
-      const { source: s, dest: d } = op;
-      target.drawImage(image as never, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
+      drawRecordedImage(target, image, op);
       break;
     }
     case "text":

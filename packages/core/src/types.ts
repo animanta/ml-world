@@ -261,11 +261,13 @@ export interface EmbedOp {
 
 export type ImageSmoothingQuality = "low" | "medium" | "high";
 
-/** `drawImage`, normalized to its nine-argument form: `source` within the image, drawn into `dest`. */
+/** `drawImage` with normalized geometry for bounds, hit testing and export. */
 export interface ImageOp extends OpBase {
   readonly kind: "image";
   readonly image: ImageRef;
   readonly source: Rect;
+  /** Distinguishes implicit destination size and an explicit full-size crop from a scaled draw. */
+  readonly drawMode?: "natural" | "crop";
   readonly dest: Rect;
   readonly smoothing: { readonly enabled: boolean; readonly quality: ImageSmoothingQuality };
 }

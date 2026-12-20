@@ -265,6 +265,17 @@ router.on("*", "enter", (e) => e.op?.kind === "embed" && layer.passThrough(e.op.
 
 ## Images
 
+Canvas replay preserves all three `drawImage` forms. For an SVG with only a
+`viewBox`, use `drawImage(image, x, y, width, height)` to fit the whole image
+into a known frame. An explicit source rectangle can crop it even when the
+rectangle matches the browser’s reported natural size.
+
+Image ops keep normalized rectangles for geometry. The optional `drawMode`
+distinguishes an omitted destination size (`natural`) and an explicit crop
+equal to the full bounds (`crop`). Older records lack that distinction.
+Replay treats an unmarked full rectangle as a scaled whole image and other
+rectangles as crops. Custom replay targets still receive nine arguments.
+
 `traceImageOutline(imageData, { threshold, tolerance, minArea })` traces where an image is opaque into rings in its pixel space: pixel edges, simplified to within `tolerance`. Give it to the recording context through `describeImage`, and hit tests, closest points, snapping and text layout use the silhouette instead of the box. `traceImageSource(image, width, height)` does the reading through an `OffscreenCanvas`.
 
 ```ts

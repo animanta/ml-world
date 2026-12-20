@@ -15,6 +15,7 @@ import {
 import type { IRDocument, Matrix2D, Op, RecordingContextOptions, ReplayOptions } from "canvas-ir";
 import { HEIGHT, WIDTH, fixtures } from "./fixtures";
 import type { FixtureEnv } from "./fixtures";
+import "./image-page";
 import "./outline-page";
 import "./render-page";
 import "./text-page";
