@@ -69,7 +69,7 @@ class ShellRoom {
     this.mounts = documents && this.mountsIn(documents);
     this.performers = stagePanel(this.view, this.mounts);
     this.mountControls(bar);
-    bar.append(this.performers.panel);
+    bar.append(this.performers.panel, this.performers.cinema.panel);
     this.status.className = "room-status";
     this.status.setAttribute("role", "status");
     this.view.element.className = "room-view";
@@ -163,6 +163,7 @@ class ShellRoom {
       tools.navigation.update(roomLocations(world));
       this.mounts?.show(world);
       this.performers.update();
+      this.performers.cinema.update();
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : String(error);
     }

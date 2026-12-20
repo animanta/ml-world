@@ -1,3 +1,4 @@
+import { movieScreen } from "./screen-source";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Room } from "@canvas-ir/world-example/room";
@@ -14,7 +15,7 @@ import type { Scene } from "@babylonjs/core/scene";
 
 /** Unavailable packages cannot supply a mesh or a collider. Live mounts have their own layer. */
 export function roomContents(world: WorldSnapshot) {
-  const states = componentStatus(world, [meshV1, lightV1, surfaceV1, bodyV12]);
+  const states = componentStatus(world, [meshV1, lightV1, surfaceV1, bodyV12, movieScreen]);
   const entities = new Map(world.entities);
   const missing: WorldEntity[] = [];
   for (const [id, status] of states) {

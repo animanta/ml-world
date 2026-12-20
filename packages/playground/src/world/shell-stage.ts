@@ -1,3 +1,4 @@
+import { screenPanel } from "./screen-panel";
 import type { RoomMounts } from "./shell-room-mounts";
 import { filmPanel } from "./film-panel";
 import { FilmCamera } from "./shell-camera";
@@ -146,7 +147,8 @@ function playbackPanel(stage: RoomStage) {
 }
 
 export function stagePanel(view: RoomView, mounts: RoomMounts | undefined) {
-  const stage = new RoomStage(view.scene, mounts);
+  const cinema = screenPanel(view);
+  const stage = new RoomStage(view.scene, cinema.player, mounts);
   const film = new FilmCamera(view, stage);
   const panel = document.createElement("details");
   panel.className = "room-stage";
@@ -172,7 +174,7 @@ export function stagePanel(view: RoomView, mounts: RoomMounts | undefined) {
     }
   }
   watchVisibility(stage, update);
-  return { panel, update };
+  return { panel, update, cinema };
 }
 
 function watchVisibility(stage: RoomStage, update: () => void) {

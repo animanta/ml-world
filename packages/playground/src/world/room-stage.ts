@@ -1,3 +1,4 @@
+import type { ScreenPlayer } from "./screen-player";
 import type { RoomMounts } from "./shell-room-mounts";
 import { add, v } from "@canvas-ir/motion";
 import type { Direction } from "./camera-framing";
@@ -115,6 +116,7 @@ export class RoomStage {
 
   constructor(
     private readonly scene: Scene,
+    readonly cinema: ScreenPlayer,
     readonly mounts: Pick<RoomMounts, "pins" | "render"> | undefined,
   ) {
     this.seek.type = "range";

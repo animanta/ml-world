@@ -10,6 +10,25 @@ The [original project index](https://github.com/animanta/ml-world/issues/8) link
 [clocks and simulation](https://github.com/animanta/ml-world/issues/5) and
 [observation and source identity](https://github.com/animanta/ml-world/issues/6).
 
+## Play a movie in a hosted room
+
+Import an MP4 into Materials in [Animanta](https://animanta.com/). In a 3D World,
+face the place you want the screen and open **Cinema → Choose movie**. The room
+stores one screen with a file reference and SHA-256 digest. **Move screen here**
+places it in front of you. **Replace movie** keeps the placement. **Remove screen**
+leaves the MP4 in Materials.
+
+Choose **Play movie** to loop silently at normal speed. Drag the time slider to
+pause and seek independently of walking, physics and performers. [Camera exports](motion.md#render-a-shot)
+sample the movie from time zero on the performance clock, wrapping at its duration,
+then restore your viewing position.
+
+The browser loads and verifies the whole MP4 before playback. Use a browser-supported
+encoding and a file that fits in memory. Leaving the tab clears the decoder. Returning
+reloads the saved movie paused at zero. World checks access every five seconds while
+visible, including when paused. A failed check clears the picture. Use **Reload movie**
+to try again. An unavailable movie prevents camera export but leaves the room usable.
+
 ## Open the browser demos
 
 [World demos](https://animanta.github.io/ml-world/world-demos/) includes

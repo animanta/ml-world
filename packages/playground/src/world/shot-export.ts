@@ -35,8 +35,18 @@ function selection(director: Director, range: ReturnType<typeof interval>) {
     throw new Error("Wait for both selected recordings to load.");
   }
   const source = authoring.shotSource;
-  const panels = mountedViews(director.stage);
-  return { source, shot, performers, ...range, panels, mounts: panels?.pins };
+  return { ...range, shot, source, performers, ...surfaces(director.stage) };
+}
+
+function surfaces(stage: RoomStage) {
+  const panels = mountedViews(stage);
+  try {
+    const screen = stage.cinema.capture();
+    return { panels, screen, mounts: panels?.pins };
+  } catch (error) {
+    panels?.dispose();
+    throw error;
+  }
 }
 
 function verify(director: Director, selected: ReturnType<typeof selection>, signal: AbortSignal) {
@@ -65,10 +75,12 @@ async function encode(
   for (const { file } of selected.performers) {
     await readRecording(file, signal);
   }
+  await selected.screen?.verify();
   const movie = await encodeMovie({
     ...selected,
     canvas: view.element,
-    frame(at) {
+    async frame(at) {
+      await selected.screen?.draw(at);
       verify(director, selected, signal);
       if (view.element.width !== width || view.element.height !== height) {
         throw new Error("Room size changed. Render again.");
@@ -109,7 +121,10 @@ async function renderShot(
   try {
     const result = await encode(director, selected, { progress, signal: controller.signal });
     verify(director, selected, controller.signal);
-    return { ...result, verify: selected.panels?.verify };
+    const check = selected.screen?.verify;
+    await check?.();
+    verify(director, selected, controller.signal);
+    return { ...result, verify: selected.panels?.verify, check };
   } catch (error) {
     // A cancelled SDK stream can surface as a generic fetch failure.
     controller.signal.throwIfAborted();
@@ -119,14 +134,16 @@ async function renderShot(
     progress.removeEventListener("cancel", cancel);
     stage.seekTo(time);
     stage.playing = playing;
+    selected.screen?.restore();
     selected.panels?.dispose();
   }
 }
 
 type Rendered = Awaited<ReturnType<typeof renderShot>>;
 
-function save(movie: Rendered, bundle: boolean, status: HTMLElement) {
+async function save(movie: Rendered, bundle: boolean, status: HTMLElement) {
   try {
+    await movie.check?.();
     movie.verify?.();
   } catch (error) {
     status.textContent = message(error);
@@ -190,10 +207,10 @@ function showDownloads(downloads: HTMLElement, movie: Rendered, status: HTMLElem
   downloads.append(cameraId + " · " + String(startMs / 1000) + "–" + String(endMs / 1000) + " s");
   downloads.append(
     action("MP4", () => {
-      save(movie, false, status);
+      void save(movie, false, status);
     }),
     action("MP4 + shot data", () => {
-      save(movie, true, status);
+      void save(movie, true, status);
     }),
     action("Discard", () => {
       downloads.replaceChildren();

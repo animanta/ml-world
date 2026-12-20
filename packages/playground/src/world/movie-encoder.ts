@@ -6,7 +6,7 @@ interface Render {
   canvas: HTMLCanvasElement;
   startMs: number;
   endMs: number;
-  frame: (time: number) => void;
+  frame: (time: number) => Promise<void>;
 }
 
 function scaled(source: HTMLCanvasElement) {
@@ -33,7 +33,7 @@ export async function encodeMovie(render: Render) {
     await output.start();
     for (let index = 0; index < frames; index++) {
       const elapsed = index * 50;
-      render.frame(render.startMs + elapsed);
+      await render.frame(render.startMs + elapsed);
       context.drawImage(render.canvas, 0, 0, width, height);
       await video.add(elapsed / 1000, Math.min(50, duration - elapsed) / 1000);
       await new Promise((resolve) => setTimeout(resolve, 0));
