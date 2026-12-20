@@ -47,7 +47,7 @@ export interface DrawPart {
 /** Something the host drags itself, as a simulated body follows the pointer: the board hands it the drag's points. */
 export interface Grab {
   drag(world: Point): void;
-  end(): void;
+  end(cancelled?: boolean): void;
 }
 
 export interface BoardHooks {
@@ -64,6 +64,8 @@ export interface BoardHooks {
   /** The view moved: anything keeping its own copy of it follows. */
   viewChanged?(view: Matrix2D): void;
 
+  /** Handle a click on an overlay before selecting objects underneath. */
+  overlayClick?(event: RouterEvent): boolean;
   /** A press on something the host drags itself (a body in a simulation); null to let the board drag it. */
   grab?(e: RouterEvent): Grab | null;
   /** What moves with these, such as a window's frame and everything it holds. Default the ids themselves. */

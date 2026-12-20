@@ -1,4 +1,4 @@
-import { deskControls, refreshControls } from "./desk-transform";
+import { deskControls, refreshControls, panelSelection } from "./desk-transform";
 import { addLabel } from "./shell-formats";
 import { moveEntity } from "@canvas-ir/world-document";
 import type { Board } from "@canvas-ir/toolkit";
@@ -22,9 +22,9 @@ export function deskMounts(board: Board, prepare: () => Promise<void>, refresh: 
   const documents = new ShellDocuments(mount, parentOrigin);
   const messages = feedback();
 
-  const view = deskView(board, redraw, messages.report);
-  const host = new RoomMounts({ view, authoring, documents, prepare }, messages.say, redraw);
   const controls = deskControls(authoring, redraw, messages.report);
+  const view = deskView(board, { redraw, controls }, messages.report);
+  const host = new RoomMounts({ view, authoring, documents, prepare }, messages.say, redraw);
   function redraw() {
     host.show(authoring.world);
     refreshControls(controls, authoring);
@@ -82,7 +82,11 @@ function feedback() {
   return { status, say, report };
 }
 
-function deskView(board: Board, redraw: () => void, report: (error: unknown) => void) {
+function deskView(
+  board: Board,
+  { redraw, controls }: { redraw: () => void; controls: HTMLDetailsElement },
+  report: (error: unknown) => void,
+) {
   const { authoring } = received();
   return {
     reveal: board.reveal.bind(board),
@@ -90,6 +94,7 @@ function deskView(board: Board, redraw: () => void, report: (error: unknown) => 
       Math.min(420, innerWidth * 0.65, innerHeight * 0.65) / Math.hypot(board.view.a, board.view.b),
     mounts: (drop: (event: MountDrop) => void) =>
       new DeskLayer(board, {
+        ...panelSelection(controls, board.render.bind(board)),
         drop,
         move: (entity, position) => {
           void authoring

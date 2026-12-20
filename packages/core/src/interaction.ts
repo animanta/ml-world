@@ -58,6 +58,8 @@ export interface RouterEvent {
   /** Drag events: world-space movement since the previous drag event, and since the drag started. */
   readonly delta?: Point;
   readonly total?: Point;
+  /** A cancelled drag still ends so listeners can discard their preview. */
+  readonly cancelled?: boolean;
   readonly input: PointerInput | WheelInput | KeyInput;
   stopPropagation(): void;
 }
@@ -341,7 +343,7 @@ export class EventRouter {
           press.target,
           at,
           screen,
-          { delta: { x: 0, y: 0 }, total: sub(press.lastWorld, press.startWorld) },
+          { cancelled: true, delta: { x: 0, y: 0 }, total: sub(press.lastWorld, press.startWorld) },
           press.path,
         );
       }
@@ -422,7 +424,7 @@ export class EventRouter {
     target: string | null,
     input: PointerInput | WheelInput | KeyInput,
     screen: Point | null,
-    extra: { delta?: Point; total?: Point } = {},
+    extra: Pick<RouterEvent, "delta" | "total" | "cancelled"> = {},
     given?: readonly string[],
   ): void {
     // An op redrawn since the press is gone; its groups, remembered from then, still get the event.
@@ -466,7 +468,7 @@ export class EventRouter {
     path: readonly string[],
     screen: Point | null,
     input: PointerInput | WheelInput | KeyInput,
-    extra: { delta?: Point; total?: Point } = {},
+    extra: Pick<RouterEvent, "delta" | "total" | "cancelled"> = {},
   ): RouterEvent {
     const op = target === null ? null : (this.scene.get(target) ?? null);
     const at = screen ?? { x: NaN, y: NaN };

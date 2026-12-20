@@ -67,9 +67,22 @@ function draw(ctx: CanvasRenderingContext2D, device: Matrix2D, entry: Panel) {
   if (picture) {
     replayDocument(ctx, picture, { view });
   }
+  return view;
+}
+
+function outline(ctx: CanvasRenderingContext2D, view: Matrix2D, size: Point) {
+  ctx.save();
+  ctx.setTransform(view);
+  const gap = 3 / Math.hypot(view.a, view.b);
+  ctx.strokeStyle = "#0284c7";
+  ctx.lineWidth = gap;
+  ctx.strokeRect(-size.x - gap, -size.y - gap, 2 * (size.x + gap), 2 * (size.y + gap));
+  ctx.restore();
 }
 
 interface Actions {
+  selected(): string | undefined;
+  choose(id: string): void;
   drop(event: MountDrop): void;
   move(entity: WorldEntity, position: Point): void;
 }
@@ -82,7 +95,7 @@ export class DeskLayer {
   private preview: Point | undefined;
 
   constructor(
-    private readonly board: Board,
+    private readonly board: Pick<Board, "hooks" | "render">,
     private readonly actions: Actions,
   ) {
     const overlay = board.hooks.overlay?.bind(board.hooks);
@@ -90,25 +103,32 @@ export class DeskLayer {
     board.hooks.overlay = (ctx, device, scale) => {
       overlay?.(ctx, device, scale);
       for (const entry of this.entries) {
-        draw(ctx, device, entry);
+        const view = draw(ctx, device, entry);
+        if (entry.entity.id === actions.selected()) {
+          outline(ctx, view, entry.size);
+        }
       }
       if (this.preview) {
-        ctx.save();
-        ctx.setTransform(device);
-        ctx.fillStyle = "#0284c7";
-        ctx.beginPath();
-        ctx.arc(this.preview.x, this.preview.y, 6, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.restore();
+        marker(ctx, device, this.preview);
       }
     };
-    board.hooks.grab = (event) =>
-      this.pick({
+    const click = board.hooks.overlayClick?.bind(board.hooks);
+    board.hooks.overlayClick = (event) => {
+      const match = this.pick(event.point);
+      if (!match) {
+        return click?.(event) ?? false;
+      }
+      actions.choose(match.entry.entity.id);
+      return true;
+    };
+    board.hooks.grab = (event) => {
+      const start = {
         x: event.point.x - (event.total?.x ?? 0),
         y: event.point.y - (event.total?.y ?? 0),
-      }) ??
-      grab?.(event) ??
-      null;
+      };
+      const match = this.pick(start);
+      return match ? this.drag(match.entry, start, match.node) : (grab?.(event) ?? null);
+    };
   }
 
   show(mounts: readonly ShownMount[]) {
@@ -121,7 +141,7 @@ export class DeskLayer {
       const point = localPoint(entry, start);
       const node = [...entry.nodes].reverse().find((item) => hit(item, point));
       if (node || (Math.abs(point.x) <= entry.size.x && Math.abs(point.y) <= entry.size.y)) {
-        return this.drag(entry, start, node);
+        return { entry, node };
       }
     }
     return null;
@@ -136,28 +156,15 @@ export class DeskLayer {
         }
         this.board.render();
       },
-      end: () => {
+      end: (cancelled = false) => {
         const point = this.preview;
         this.preview = undefined;
         this.board.render();
-        if (!point || !this.entries.includes(entry)) {
+        if (cancelled || !point || !this.entries.includes(entry)) {
           return;
         }
         if (node) {
-          const before = localPoint(entry, start);
-          const after = localPoint(entry, point);
-          const position = {
-            x: node.position.x + after.x - before.x,
-            y: node.position.y + after.y - before.y,
-          };
-          this.actions.drop({
-            mountId: entity.id,
-            node,
-            to: {
-              position,
-              ...(node.rotation ? { rotation: { angle: turnOf(node.rotation) } } : {}),
-            },
-          });
+          this.drop(entry, node, { start, point });
         } else if (!entity.parentId && !entity.relativeTo) {
           this.actions.move(entity, {
             x: entity.position.x + point.x - start.x,
@@ -167,4 +174,31 @@ export class DeskLayer {
       },
     };
   }
+
+  private drop(entry: Panel, node: ElementNode, { start, point }: { start: Point; point: Point }) {
+    const before = localPoint(entry, start);
+    const after = localPoint(entry, point);
+    const position = {
+      x: node.position.x + after.x - before.x,
+      y: node.position.y + after.y - before.y,
+    };
+    this.actions.drop({
+      mountId: entry.entity.id,
+      node,
+      to: {
+        position,
+        ...(node.rotation ? { rotation: { angle: turnOf(node.rotation) } } : {}),
+      },
+    });
+  }
+}
+
+function marker(ctx: CanvasRenderingContext2D, device: Matrix2D, point: Point) {
+  ctx.save();
+  ctx.setTransform(device);
+  ctx.fillStyle = "#0284c7";
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, 6, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.restore();
 }

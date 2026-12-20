@@ -108,8 +108,8 @@ export class Pointing {
     router.on("*", "drag", (event) => {
       this.drag(event);
     });
-    router.on("*", "dragend", () => {
-      this.dragEnd();
+    router.on("*", "dragend", (event) => {
+      this.dragEnd(event.cancelled);
     });
     router.on("*", "keydown", (event) => {
       const { key } = event.input as { key: string };
@@ -142,6 +142,9 @@ export class Pointing {
   }
 
   private click(event: RouterEvent): void {
+    if (this.host.hooks.overlayClick?.(event)) {
+      return;
+    }
     const id = objectOf(event);
     const alone = id === null ? [] : [id];
     this.host.select(shifted(event) ? toggled(this.host.selected, id) : alone);
@@ -236,8 +239,8 @@ export class Pointing {
     );
   }
 
-  private dragEnd(): void {
-    this.grabbed?.end();
+  private dragEnd(cancelled = false): void {
+    this.grabbed?.end(cancelled);
     this.grabbed = null;
     if (this.lasso && this.lasso.length > 2) {
       const picked = lassoPick(this.host.scene, this.lasso);

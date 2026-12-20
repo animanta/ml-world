@@ -50,6 +50,23 @@ export function deskControls(
   return panel;
 }
 
+export function panelSelection(panel: HTMLDetailsElement, render: () => void) {
+  const select = panel.querySelector("select");
+  panel.ontoggle = render;
+  panel.onchange = render;
+  return {
+    selected: () => (panel.open ? select?.value : undefined),
+    choose(id: string) {
+      if (!select || panel.hidden) {
+        return;
+      }
+      select.value = id;
+      panel.open = true;
+      render();
+    },
+  };
+}
+
 export function refreshControls(panel: HTMLElement, authoring: ShellWorldAuthoring) {
   const select = panel.querySelector("select");
   if (!select) {
