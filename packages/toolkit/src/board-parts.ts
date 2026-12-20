@@ -15,7 +15,6 @@ import type { BoardEvents, BoardOptions, SnapSettings } from "./board-types";
 import type { TextInput } from "./controls";
 import { Gestures } from "./gestures";
 import { Tools } from "./tools";
-import type { ToolName } from "./tools";
 import type { Viewport } from "./viewport";
 
 /** What a board's parts act on: the board, read each time. */
@@ -55,31 +54,34 @@ const snapPoint = (board: PartsHost, world: Point) => {
 
 /** The board's drawing tools: what they draw is committed as a group of its own, and selected. */
 export const toolsFor = (board: PartsHost): Tools =>
-  new Tools({
-    scene: () => board.scene,
-    toWorld: (screen) => board.router.toWorld(screen),
-    pixel: () => 1 / board.viewport.zoom,
-    snap: (world) => snapPoint(board, world),
-    keyAt: (screen) => board.keyAt(screen),
-    boxOf: (key) => board.boxOf(key),
-    connect: (from, to) => {
-      board.connect(from, to);
+  new Tools(
+    {
+      scene: () => board.scene,
+      toWorld: (screen) => board.router.toWorld(screen),
+      pixel: () => 1 / board.viewport.zoom,
+      snap: (world) => snapPoint(board, world),
+      keyAt: (screen) => board.keyAt(screen),
+      boxOf: (key) => board.boxOf(key),
+      connect: (from, to) => {
+        board.connect(from, to);
+      },
+      commit: (id, draw) => {
+        board.drawGroup(id, draw);
+        board.select([id]);
+        board.emit("changed", { kind: "drawn", ids: [id] });
+      },
+      recorder: board.options.recorder ?? {},
+      stage: board.options.stage,
+      redraw: () => {
+        board.render();
+      },
+      text: () => board.text,
+      log: (line) => {
+        board.emit("log", line);
+      },
     },
-    commit: (id, draw) => {
-      board.drawGroup(id, draw);
-      board.select([id]);
-      board.emit("changed", { kind: "drawn", ids: [id] });
-    },
-    recorder: board.options.recorder ?? {},
-    stage: board.options.stage,
-    redraw: () => {
-      board.render();
-    },
-    text: () => board.text,
-    log: (line) => {
-      board.emit("log", line);
-    },
-  });
+    board.options.toolPackages,
+  );
 
 /** Screen readers and Tab reach the board's controls through a DOM mirror; Enter or Space presses where one is drawn. */
 export const mirrorFor = (board: PartsHost): AccessibilityLayer =>
@@ -119,12 +121,9 @@ export const pinchFor = (board: PartsHost): Gestures =>
   });
 
 /** The cursor: what is under the pointer asks for one, or the tool's. */
-export const cursorFor = (asked: string | null, tool: ToolName): string => {
+export const cursorFor = (asked: string | null, tool: Tools): string => {
   if (asked !== null) {
     return asked;
   }
-  if (tool === "select") {
-    return "";
-  }
-  return tool === "text" ? "text" : "crosshair";
+  return tool.cursor;
 };

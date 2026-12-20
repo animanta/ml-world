@@ -352,7 +352,7 @@ export class Board {
   }
 
   cursor(): string {
-    return cursorFor(this.components.cursor, this.tools.current);
+    return cursorFor(this.components.cursor, this.tools);
   }
 
   /** For the board's pointer: what is dragged is drawn on its own over two cached layers, until it is let go. */

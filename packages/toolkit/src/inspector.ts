@@ -8,7 +8,9 @@ import type { CardLayer } from "./cards";
 import type { ButtonLook } from "./controls";
 import { Panel } from "./panel";
 import type { PanelItem } from "./panel";
-import type { ToolName } from "./tools";
+import { drawingPackages } from "./drawing-tools";
+import { toolCatalog } from "./tool-package";
+import type { ToolEntry } from "./tool-package";
 import { nth } from "./nth";
 import type { SnapControls } from "./snap-controls";
 
@@ -16,20 +18,9 @@ export { snapControls, snapSettings } from "./snap-controls";
 
 export type { SnapControls } from "./snap-controls";
 
-export interface ToolEntry {
-  readonly name: ToolName;
-  readonly text: string;
-  readonly key: string;
-}
+export type { ToolEntry } from "./tool-package";
 
-export const TOOLS: readonly ToolEntry[] = [
-  { name: "select", text: "Select", key: "V" },
-  { name: "pen", text: "Pen", key: "P" },
-  { name: "rect", text: "Rectangle", key: "R" },
-  { name: "ellipse", text: "Ellipse", key: "O" },
-  { name: "text", text: "Text", key: "T" },
-  { name: "arrow", text: "Arrow", key: "A" },
-];
+export const TOOLS: readonly ToolEntry[] = toolCatalog(drawingPackages).entries;
 
 export interface ActionEntry {
   readonly text: string;
@@ -39,7 +30,10 @@ export interface ActionEntry {
 }
 
 /** The tool buttons, the current one shown as on. */
-export const toolItems = (board: Board, tools: readonly ToolEntry[] = TOOLS): PanelItem => ({
+export const toolItems = (
+  board: Board,
+  tools: readonly ToolEntry[] = board.tools.entries,
+): PanelItem => ({
   kind: "buttons",
   buttons: tools.map((t) => ({
     id: `tool-${t.name}`,

@@ -30,7 +30,7 @@ import {
   CardLayer,
   Desktop,
   ImageRegistry,
-  TOOLS,
+  drawingPackages,
   bindTheme,
   colorPairs,
   colorScheme,
@@ -161,6 +161,7 @@ const cards = new CardLayer(cardCanvas, stage, {
 // The board (the toolkit's): picking, outlines, dragging with snapping, the lasso, the tools, connectors, the cards'
 // pointers, pinch and wheel zoom, and the frame loop. What is on it, and what a change means, is this page's.
 export const board: Board = new Board({
+  toolPackages: drawingPackages,
   stage,
   canvas,
   overlay,
@@ -1868,7 +1869,7 @@ const hostedPages = boardPages();
 const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
   board,
   feed,
-  tools: TOOLS,
+  tools: board.tools.entries,
   actions: [
     {
       text: "Play Pelican Ride",

@@ -16,7 +16,9 @@ import type {
 import type { CardLayer } from "./cards";
 import type { ConnectorStyle } from "./connectors";
 import type { TextInput, Theme } from "./controls";
-import type { ToolName } from "./tools";
+import { drawingPackages } from "./drawing-tools";
+import { toolCatalog } from "./tool-package";
+import type { ToolName, ToolPackage } from "./tool-package";
 
 /** How the board snaps a dragged thing or a tool's point, read each time it does. */
 export interface SnapSettings {
@@ -125,6 +127,7 @@ export interface BoardOptions {
   /** The renderer's options, read each time it is made (`resetRenderer`). */
   readonly renderer?: () => RendererOptions;
   readonly snap?: () => SnapSettings;
+  readonly toolPackages?: readonly ToolPackage[];
   /** Keys that choose a tool. Default V, P, R, O, T and A. */
   readonly toolKeys?: Readonly<Record<string, ToolName>>;
   /** Where the text tool takes typing from. Default the cards' text input, or the shared `textSink()`. */
@@ -138,14 +141,9 @@ export interface BoardOptions {
   readonly hooks?: BoardHooks;
 }
 
-export const TOOL_KEYS: Readonly<Record<string, ToolName>> = {
-  v: "select",
-  p: "pen",
-  r: "rect",
-  o: "ellipse",
-  t: "text",
-  a: "arrow",
-};
+export const TOOL_KEYS: Readonly<Record<string, ToolName>> = Object.fromEntries(
+  toolCatalog(drawingPackages).shortcuts,
+);
 
 export const SNAP_DEFAULT: SnapSettings = {
   on: true,

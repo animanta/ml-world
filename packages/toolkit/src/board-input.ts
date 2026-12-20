@@ -2,7 +2,6 @@
 // draws, two fingers pinch the view, and the board's router gets the rest.
 import type { EventRouter, Point } from "canvas-ir";
 import type { Pointing } from "./board-pointer";
-import { TOOL_KEYS } from "./board-types";
 import type { BoardOptions, Modifiers } from "./board-types";
 import type { CardLayer } from "./cards";
 import type { TextInput } from "./controls";
@@ -178,9 +177,10 @@ export class BoardInput {
     // Keeps focus where it is, so the text tool's hidden textarea keeps the keyboard.
     event.preventDefault();
     this.host.text.release();
+    canvas.focus({ preventScroll: true });
     const at = this.point(event);
     // The arrow tool starts on cards too, to hold on to what is there.
-    if (cards?.hits(at) && tools.current !== "arrow") {
+    if (cards?.hits(at) && !tools.overCards) {
       this.cardPress = true;
       this.keysToCards = true;
       cards.down(at, event);
@@ -334,7 +334,8 @@ export class BoardInput {
     if (event.ctrlKey || event.metaKey || event.altKey) {
       return undefined;
     }
-    return (this.host.options.toolKeys ?? TOOL_KEYS)[event.key.toLowerCase()];
+    const { toolKeys } = this.host.options;
+    return toolKeys ? toolKeys[event.key.toLowerCase()] : this.host.tools.shortcut(event.key);
   }
 
   private listenTo<K extends keyof HTMLElementEventMap>(

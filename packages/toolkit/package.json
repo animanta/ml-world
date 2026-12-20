@@ -27,6 +27,8 @@
     "./window": "./src/window.ts",
     "./connectors": "./src/connectors.ts",
     "./connector-draw": "./src/connector-draw.ts",
+    "./tool-package": "./src/tool-package.ts",
+    "./drawing-tools": "./src/drawing-tools.ts",
     "./tools": "./src/tools.ts",
     "./tool-drawing": "./src/tool-drawing.ts",
     "./board": "./src/board.ts",

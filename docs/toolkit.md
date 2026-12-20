@@ -99,8 +99,15 @@ Use `BoardHooks` to connect content and history.
   right-angle paths, width, dashes and open, filled, dot or absent tips. Labels sit beside
   hand-drawn bows or on a pill over clean lines. `arrowPath()` returns geometry, label
   position and end angles. Persist group metadata via `toMeta()` and `fromMeta()`.
-- `tools.ts` previews and records drawings. `ToolHost` supplies snapping, target keys
-  and boxes, group commits and connections.
+- [Drawing packages](../packages/toolkit/src/drawing-tools.ts) supply pen, shapes,
+  text and connectors. Pass `toolPackages` to `Board` to choose the set. The default
+  is `drawingPackages`. An empty list leaves selection available.
+  Each [creation tool](../packages/toolkit/src/tool-package.ts) declares its name,
+  label, shortcut, cursor and whether it can start on cards. Its `begin` returns
+  a session for preview, movement and cancellation. Drag tools commit on `finish`.
+  Text keeps the editor open until blur or Enter. Escape discards the draft.
+  The board supplies snapping, target keys, group commits and connections.
+  Duplicate package IDs, tool names or shortcuts fail during setup.
 - `controls.ts` mounts buttons, toggles, sliders, swatches, text boxes, fields, headings
   and palette on a `Surface` such as a card. Replace `draw` on buttons, toggles and sliders
   while retaining accessible behavior (`behaviours.ts`).
@@ -124,6 +131,8 @@ Redraw on `onChange`. `draw(ctx, key, ...)` draws or starts loading.
 ### Toolbars and inspectors
 
 `boardPanels(board, layer, options)` creates the default toolbar and inspector.
+Use `board.tools.entries` for a custom toolbar. The board derives shortcuts
+from the same packages unless the host overrides `toolKeys`.
 Compose custom `Panel` cards (`panel.ts`) from headings, wrapping button rows, full-width
 buttons, controls or custom components. Values come from callbacks. Use `refresh()` for
 changed values and `rebuild()` for item changes.
