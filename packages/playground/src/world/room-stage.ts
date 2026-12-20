@@ -155,7 +155,7 @@ export class RoomStage {
       () => {
         if (this.players.get(role) === player) {
           status.textContent = "Ready";
-          this.time = 0;
+          this.time = current && !this.playing ? Math.min(this.time, this.length) : 0;
         }
       },
       () => {

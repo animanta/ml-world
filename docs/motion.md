@@ -195,6 +195,10 @@ people captured in it. Hosted staging and animatic shots remain tracked in
    Each role has a separate recording and position. Turn or walk and choose
    **Move here** to place the performer in front of you.
 3. Pause or scrub both performances together. The shorter take holds its last frame.
+4. Choose **Replace take** to try another recording at the same position. The other
+   performer and saved cameras stay in place. Pause before replacing to compare
+   at the same time, up to the end of the new performance. Render again to use
+   the new performance in a film.
    **Remove** clears one role from this World and leaves its file in Materials.
 
 The room retains a digest and a Materials reference. Each viewer needs access

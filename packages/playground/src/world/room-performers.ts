@@ -70,18 +70,34 @@ function resource(
   });
 }
 
+function recordingProperties(file: Material) {
+  return {
+    uri: "urn:sha256:" + file.sha256,
+    type: "application/json",
+    digest: materialDigest(file),
+    shellAsset: { ...file },
+  };
+}
+
+// A picker may stay open while another director moves the actor or changes the take.
+export function replaceRecording(builder: ChangeBuilder, previous: Performance, file: Material) {
+  const { take } = ids(previous.role);
+  const current = builder.read(take)?.props.shellAsset as unknown as Material | undefined;
+  if (current?.fileId !== previous.file.fileId || current.sha256 !== previous.file.sha256) {
+    throw new Error("The recording changed while choosing a take");
+  }
+  for (const [key, value] of Object.entries(recordingProperties(file))) {
+    builder.set(take, key, value);
+  }
+}
+
 export function stagePerformance(builder: ChangeBuilder, performance: Performance) {
   const { role, position, file } = performance;
   const { actor, model, take, motion } = ids(role);
   pinComponent(builder, actor + "/rig", characterV1);
   pinComponent(builder, actor + "/play", motionV1);
   resource(builder, model, { uri: modelUri });
-  resource(builder, take, {
-    uri: "urn:sha256:" + file.sha256,
-    type: "application/json",
-    digest: materialDigest(file),
-    shellAsset: { ...file },
-  });
+  resource(builder, take, recordingProperties(file));
   insertEntity(builder, {
     id: actor,
     kind: "character",

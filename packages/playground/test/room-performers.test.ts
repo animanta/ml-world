@@ -8,7 +8,13 @@ import {
   worldToSource,
 } from "@canvas-ir/world-document";
 import { SCRIPTS, loadTake, synthesize } from "@canvas-ir/motion";
-import { clearPerformance, stagePerformance, savedPerformance } from "../src/world/room-performers";
+import { shots, writeShot } from "../src/world/camera-take";
+import {
+  replaceRecording,
+  clearPerformance,
+  stagePerformance,
+  savedPerformance,
+} from "../src/world/room-performers";
 import { decodeRecording } from "../src/world/room-take";
 
 function read(source: string) {
@@ -56,6 +62,40 @@ test("hosted cast retains both takes through serialization and removes just the 
   expect(savedPerformance(solo.table, solo.world, "Partner")).toEqual(partner);
   expect(savedPerformance(solo.table, solo.world, "Lead")).toBeUndefined();
   expect(worldToSource(solo.table)).not.toContain(lead.file.sha256);
+});
+
+test("replacing a take preserves a concurrent move, partner and camera and rejects a stale picker", () => {
+  const { table } = read('<world id="stage" version="5.1" space="3d" />');
+  const builder = new ChangeBuilder(table, { replica: "stage", seq: 1 });
+  const lead = { role: "Lead", position: { x: 1, y: 1, z: 0 }, file: recording(0).file } as const;
+  const partner = {
+    role: "Partner",
+    position: { x: -1, y: 1, z: 0 },
+    file: recording(1).file,
+  } as const;
+  stagePerformance(builder, lead);
+  stagePerformance(builder, partner);
+  const start = { time: 0, eye: { x: 0, y: 2, z: 3 }, target: lead.position };
+  writeShot(builder, "Move", [start, { ...start, time: 1000, eye: { x: 2, y: 1, z: 4 } }]);
+  const scene = read(worldToSource(applyWorldChanges(table, builder.changes)));
+  const update = new ChangeBuilder(scene.table, { replica: "stage", seq: 2 });
+  const position = { x: 3, y: 1, z: 2 };
+  update.set("cast/Lead", "position", position);
+  const file = recording(2).file;
+  replaceRecording(update, lead, file);
+  const saved = read(worldToSource(applyWorldChanges(scene.table, update.changes)));
+  expect(savedPerformance(saved.table, saved.world, "Lead")).toEqual({ ...lead, position, file });
+  expect(savedPerformance(saved.table, saved.world, "Partner")).toEqual(partner);
+  expect(shots(saved.world)).toEqual(shots(scene.world));
+  const stale = new ChangeBuilder(saved.table, { replica: "other", seq: 1 });
+  expect(() => {
+    replaceRecording(stale, lead, partner.file);
+  }).toThrow("changed");
+  expect(stale.changes).toHaveLength(0);
+  clearPerformance(stale, "Lead");
+  expect(() => {
+    replaceRecording(stale, { ...lead, file }, partner.file);
+  }).toThrow("changed");
 });
 
 test("a hosted recording samples from its stage origin, holds at the end and rejects altered bytes", async () => {

@@ -2,7 +2,13 @@ import { filmPanel } from "./film-panel";
 import { FilmCamera } from "./shell-camera";
 import type { RoomView } from "./room-view";
 import { received } from "./shell-handoff";
-import { roles, savedPerformance, stagePerformance, clearPerformance } from "./room-performers";
+import {
+  roles,
+  replaceRecording,
+  savedPerformance,
+  stagePerformance,
+  clearPerformance,
+} from "./room-performers";
 import type { Role } from "./room-performers";
 import { RoomStage, readRecording } from "./room-stage";
 
@@ -29,6 +35,7 @@ function position(view: RoomView, role: Role) {
 
 async function choose(view: RoomView, role: Role, status: HTMLElement) {
   const { authoring, sdk, parentOrigin } = received();
+  const previous = savedPerformance(authoring.table, authoring.world, role);
   const selection = await sdk.chooseMaterialFile({
     parentOrigin,
     accept: [".zip", "application/zip", ".json", "application/json"],
@@ -40,7 +47,15 @@ async function choose(view: RoomView, role: Role, status: HTMLElement) {
   status.textContent = "Checking recording…";
   const { file } = selection;
   await readRecording(file, new AbortController().signal);
+  if (previous && previous.file.fileId === file.fileId && previous.file.sha256 === file.sha256) {
+    status.textContent = "Already selected";
+    return;
+  }
   await authoring.edit((builder) => {
+    if (previous) {
+      replaceRecording(builder, previous, file);
+      return;
+    }
     stagePerformance(builder, { role, file, position: position(view, role) });
   });
 }
@@ -64,40 +79,53 @@ function moveButton(role: Role, { view, update }: Stage, status: HTMLElement) {
   return place;
 }
 
-function slot(role: Role, { view, stage, update }: Stage) {
+function takeControls(role: Role, { view, update }: Stage, status: HTMLElement) {
   const { authoring } = received();
-  const row = document.createElement("div");
-  const status = document.createElement("output");
-  const place = moveButton(role, { view, stage, update }, status);
-  const control = button("Choose take", () => {
-    const task =
-      control.textContent === "Remove"
-        ? authoring.edit((builder) => {
-            clearPerformance(builder, role);
-          })
-        : choose(view, role, status);
-    control.disabled = true;
+  const pick = button("Choose take", () => {
+    run(choose(view, role, status));
+  });
+  const remove = button("Remove", () => {
+    run(
+      authoring.edit((builder) => {
+        clearPerformance(builder, role);
+      }),
+    );
+  });
+  function run(task: Promise<void>) {
+    pick.disabled = remove.disabled = true;
     void task
       .then(update, () => {
-        status.textContent = "Check access and choose a Motion Lab take.";
+        status.textContent = "Check the current role and choose an accessible Motion Lab take.";
       })
       .finally(() => {
-        control.disabled = false;
+        pick.disabled = remove.disabled = false;
       });
-  });
-  control.hidden = !authoring.writable;
-  row.append(role, control, place, status);
+  }
+  pick.hidden = !authoring.writable;
+  remove.hidden = true;
+  return { pick, remove };
+}
+
+function slot(role: Role, context: Stage) {
+  const { authoring } = received();
+  const { stage } = context;
+  const row = document.createElement("div");
+  const status = document.createElement("output");
+  const place = moveButton(role, context, status);
+  const { pick, remove } = takeControls(role, context, status);
+  row.append(role, pick, place, remove, status);
   function refresh() {
     try {
       const part = savedPerformance(authoring.table, authoring.world, role);
-      place.hidden = !part || !authoring.writable;
-      control.textContent = part ? "Remove" : "Choose take";
+      place.hidden = remove.hidden = !part || !authoring.writable;
+      pick.hidden = !authoring.writable;
+      pick.textContent = part ? "Replace take" : "Choose take";
       stage.sync(role, part, status);
       return !!part;
     } catch {
       stage.clear(role);
       status.textContent = "Unsupported recording";
-      control.disabled = true;
+      pick.hidden = place.hidden = remove.hidden = true;
       return false;
     }
   }
