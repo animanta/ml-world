@@ -1,3 +1,4 @@
+import { motionBounds } from "./camera-framing";
 import { unpackRecording } from "../motion/material-take";
 import { duration, frameIndexAt, loadTake, solveTake, sub } from "@canvas-ir/motion";
 import { digestOf } from "@canvas-ir/world-document";
@@ -25,6 +26,7 @@ export async function decodeRecording(file: Material, bytes: Uint8Array) {
   }
   return {
     length,
+    bounds: () => motionBounds(bodies, origin),
     sample(time: number) {
       const body = bodies[frameIndexAt(take, time)];
       return body?.root ? { body, offset: sub(body.root, origin) } : undefined;

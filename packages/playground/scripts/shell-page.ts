@@ -74,7 +74,7 @@ const RELEASE_RULES = [
   ".room-view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}",
   ".room-bar{position:fixed;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 24px)}",
   ".room-bar button,.back-to-board{font:14px system-ui;padding:6px 12px;border-radius:8px;border:1px solid #8884;background:#fffd;color:#111}",
-  ".room-stage input[type=number]{width:68px}.room-stage div{flex-wrap:wrap}.room-stage{max-width:min(460px,90vw)}",
+  ".room-stage input[type=number]{width:68px}.room-stage div{flex-wrap:wrap}.room-stage{max-width:min(460px,90vw);max-height:72vh;overflow:auto}",
   ".room-stage{border-radius:8px;padding:6px 12px;background:#fffffff2;color:#111;font:14px system-ui;align-self:flex-start}.room-bar{align-items:flex-start}.room-stage summary{cursor:pointer}.room-stage div:not([hidden]){display:flex;align-items:center;gap:8px;margin:8px 0}.room-stage output{font:12px system-ui;max-width:140px}",
   ".room-status{position:fixed;left:12px;bottom:12px;margin:0;max-width:min(560px,90vw);font:14px system-ui;color:#fff;text-shadow:0 1px 2px #000}",
   ".back-to-board{position:fixed;right:12px;bottom:12px;z-index:10}",

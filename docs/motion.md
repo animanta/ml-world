@@ -223,6 +223,24 @@ sample gives a fixed shot. A move interpolates positions between samples and
 holds its final angle after the last one. The track records the virtual viewpoint.
 Physical capture calibration stays with Motion Lab.
 
+### Direct a camera
+
+In **Performers → Direct camera**, choose **Frame Both**, **Frame Lead** or
+**Frame Partner**. World fits the subject’s full recorded movement to the current
+window. The other performer and scenery remain visible and can obstruct the view.
+
+- **Azimuth** sets the starting side in room coordinates. 180° looks from −Z,
+  90° from +X and 0° from +Z. **Elevation** raises the camera above the subject.
+- **Orbit** turns the camera through the signed angle over one replay. Use zero
+  for a still. After changing an angle, press the framing button again.
+- Scrub the preview or collapse **Performers** for a clear view. **Save framing**
+  adds a new camera and selects it. Drag in the room to leave preview without saving.
+
+An authorized browser agent can use these same controls. For example, ask it to
+frame both performers from 155° at 8° elevation, orbit 50°, check both ends for
+obstructions and save the move. This uses the open editor and its edit permissions.
+The saved track keeps its positions if you later move or replace an actor.
+
 ### Render a shot
 
 In **Performers**, select a saved camera and enter start and end times in seconds.

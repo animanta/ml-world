@@ -1,3 +1,5 @@
+import { add, v } from "@canvas-ir/motion";
+import type { Direction } from "./camera-framing";
 import type { Scene } from "@babylonjs/core/scene";
 import { Mannequin } from "../motion/mannequin";
 import { decodeRecording } from "./room-take";
@@ -38,6 +40,11 @@ class Player {
     return this.clip?.length ?? 0;
   }
 
+  bounds() {
+    const { x, y, z = 0 } = this.performance.position;
+    return this.clip?.bounds().map((point) => add(point, v(x, y, z))) ?? [];
+  }
+
   draw(time: number) {
     const frame = this.clip?.sample(time);
     const { x, y, z = 0 } = this.performance.position;
@@ -69,6 +76,15 @@ export class RoomStage {
   get length() {
     const lengths = Array.from(this.players.values(), (player) => player.length);
     return lengths.length && lengths.every((value) => value > 0) ? Math.max(...lengths) : 0;
+  }
+
+  bounds(subject: Direction["subject"]) {
+    if (subject === "Both") {
+      return this.players.size === 2
+        ? Array.from(this.players.values()).flatMap((player) => player.bounds())
+        : [];
+    }
+    return this.players.get(subject)?.bounds() ?? [];
   }
 
   seekTo(time: number) {

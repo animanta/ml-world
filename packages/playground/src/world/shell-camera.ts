@@ -1,3 +1,6 @@
+import { directionPanel } from "./camera-controls";
+import { frameShot } from "./camera-framing";
+import type { Direction } from "./camera-framing";
 import { moviePanel } from "./shot-export";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { RoomView } from "./room-view";
@@ -53,10 +56,21 @@ export class FilmCamera {
 
   private recording: Recording | undefined;
 
+  private preview: CameraPose[] | undefined;
+
+  private readonly direction = directionPanel((request) => {
+    this.direct(request);
+  });
+
   constructor(
     private readonly view: RoomView,
     private readonly stage: RoomStage,
   ) {
+    this.direction.oninput = () => {
+      if (this.preview) {
+        this.release("Frame again to preview these angles.");
+      }
+    };
     this.select.setAttribute("aria-label", "Virtual camera");
     this.select.onchange = () => {
       this.choose();
@@ -64,7 +78,7 @@ export class FilmCamera {
     this.panel.append(this.select);
     if (this.author.writable) {
       this.save.onclick = () => {
-        void this.commit([capture(view, 0)]);
+        void this.commit(this.preview ?? [capture(view, 0)]);
       };
       this.record.onclick = () => {
         this.toggle();
@@ -76,7 +90,7 @@ export class FilmCamera {
       this.frame();
     });
     const free = () => {
-      if (this.current) {
+      if (this.current || this.preview) {
         this.release("");
       }
     };
@@ -90,10 +104,41 @@ export class FilmCamera {
   }
 
   exportControls() {
-    return moviePanel({ view: this.view, stage: this.stage, selected: () => this.current });
+    const movie = moviePanel({ view: this.view, stage: this.stage, selected: () => this.current });
+    return this.author.writable ? [this.direction, ...movie] : movie;
+  }
+
+  private direct(request: Direction) {
+    if (this.view.walking || this.view.playing || this.recording || this.save.disabled) {
+      this.status.textContent = "Stop walking, physics or recording first";
+      return;
+    }
+    const { element, orbit } = this.view;
+    this.release("");
+    try {
+      this.preview = frameShot(this.stage.bounds(request.subject), request, {
+        fov: orbit.fov,
+        aspect: element.width / element.height,
+        near: orbit.minZ,
+        duration: this.stage.length,
+      });
+      this.view.select("");
+      this.save.textContent = "Save framing";
+      this.status.textContent = request.subject + " preview";
+    } catch (error) {
+      this.status.textContent = error instanceof Error ? error.message : "Cannot frame this view";
+    }
+  }
+
+  private clearPreview() {
+    this.preview = undefined;
+    this.save.textContent = "Save angle";
   }
 
   update() {
+    if (this.preview) {
+      this.release("Scene updated. Frame again.");
+    }
     const selected = this.select.value;
     const options = shots(this.author.world);
     this.select.replaceChildren(new Option("Free camera", ""));
@@ -113,12 +158,14 @@ export class FilmCamera {
       this.release("Stop walking and physics before replay");
       return;
     }
+    this.clearPreview();
     this.update();
     this.view.select("");
     this.status.textContent = "";
   }
 
   private release(message: string) {
+    this.clearPreview();
     this.current = undefined;
     this.recording = undefined;
     this.select.value = "";
@@ -149,12 +196,15 @@ export class FilmCamera {
   private frame() {
     if (this.recording) {
       this.collect(this.recording);
-    } else if (this.current) {
+      return;
+    }
+    const track = this.preview ?? this.current?.track;
+    if (track) {
       if (this.view.walking || this.view.playing) {
         this.release("");
         return;
       }
-      show(this.view, angleAt(this.current.track, this.stage.elapsed));
+      show(this.view, angleAt(track, this.stage.elapsed));
     }
   }
 
@@ -184,11 +234,16 @@ export class FilmCamera {
   private async commit(track: CameraPose[]) {
     this.record.disabled = this.save.disabled = true;
     try {
+      const directed = this.preview === track;
       const camera = "Camera-" + String(shots(this.author.world).length + 1);
       await this.author.edit((builder) => {
         writeShot(builder, camera, track);
       });
       this.update();
+      if (directed) {
+        this.select.value = camera + "/view";
+        this.choose();
+      }
       this.status.textContent = camera + " saved";
     } catch {
       this.status.textContent = "Camera could not be saved";
