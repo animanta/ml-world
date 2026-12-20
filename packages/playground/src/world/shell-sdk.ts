@@ -18,7 +18,7 @@ interface Entry {
   canRename: boolean;
 }
 
-interface Material {
+export interface Material {
   fileId: string;
   mediaType: string;
   size: number;

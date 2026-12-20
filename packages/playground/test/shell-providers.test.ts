@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   boards,
   previousBoards,
+  versionFiveBoards,
   hosted,
   installProvider,
   providerFor,
@@ -33,7 +34,9 @@ const score = {
 
 test("two compatible views share a hosted picker entry and retain standalone aliases", async () => {
   const documents = new ShellDocuments((request) => {
-    expect(request).toMatchObject({ formats: [boards.pair, previousBoards.pair, score.pair] });
+    expect(request).toMatchObject({
+      formats: [boards.pair, versionFiveBoards.pair, previousBoards.pair, score.pair],
+    });
     return Promise.resolve({ status: "forbidden" });
   }, "https://example.org");
   const count = providers.length;
@@ -90,9 +93,10 @@ test("a changed provider pin fails before opening the source while older referen
   }
 });
 
-test("both hosted World generations have distinct schemas and a single default", () => {
+test("all hosted World generations have distinct schemas and a single default", () => {
   const ref = { format: boards.format, target: "one", id: "ref" };
   expect(providerFor(ref)).toBe(boards);
   expect(providerFor({ ...ref, formatVersion: "4" })).toBe(previousBoards);
-  expect(providerFor({ ...ref, formatVersion: "5" })).toBe(boards);
+  expect(providerFor({ ...ref, formatVersion: "5" })).toBe(versionFiveBoards);
+  expect(providerFor({ ...ref, formatVersion: "5.1" })).toBe(boards);
 });

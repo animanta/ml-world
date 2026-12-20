@@ -197,7 +197,7 @@ The Playground page `mounts.html` shows it in 3D: a board mounted on a table and
 
 Each provider contributes one hosted format and schema pair to the picker. When several views support a document, **Add document** asks which to place. A view is saved by component name and declaration version. Two placements of one document share a connection but keep their own positions and views. Cancelling the view chooser writes nothing.
 
-World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-world`. The editor offers both version 4 and version 5 boards. Older references without a version require an unambiguous match. A provider can also declare standalone aliases on its views. Unsupported pins, incompatible versions and pinned revisions stay unopened.
+World references use `canvas-ir.world` and reopen through `runtime-canvas-ir-world`. The editor offers boards on versions 4, 5 and 5.1. Older references without a version require an unambiguous match. A provider can also declare standalone aliases on its views. Unsupported pins, incompatible versions and pinned revisions stay unopened.
 
 The default build includes World. To add Harmony, run `bun run stage:build` in a trusted Harmony checkout with frozen dependencies and pass that checkout as the fifth argument to `packages/playground/scripts/build-shell-world.ts`. The build checks the packed module against its manifest digest. Its `createWorldProvider()` supplies the hosted schema, views and desk scale. A hosted score uses `runtime-harmony--score` version 1. Saved `harmony.score` references remain readable. The room uses metres directly.
 

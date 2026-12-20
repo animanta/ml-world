@@ -14,6 +14,7 @@ import type { Change, ChangeBuilder, DocumentModel, Result, Table } from "ml-col
 import { projectValidatedTable } from "./projection";
 import type { WorldPosition, WorldSnapshot } from "./projection";
 import {
+  materialWorldSchema,
   worldSchema,
   worldSchemaV1,
   worldSchemaV2,
@@ -25,6 +26,7 @@ import {
 export { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4, worldSchemaV6 };
 
 export {
+  materialWorldDefinition,
   worldSchemaV6Definition,
   worldSchemaDefinition,
   worldSchemaV3Definition,
@@ -103,15 +105,15 @@ function upgrade(parsed: Result<DocumentModel>): Result<DocumentModel> {
 
 const OLDER = [worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4];
 
-const schemas = [...OLDER, worldSchema, worldSchemaV6];
+const schemas = [...OLDER, worldSchema, materialWorldSchema, worldSchemaV6];
 
 function schemaFor(version: unknown) {
   return schemas.find((schema) => schema.version === version) ?? worldSchema;
 }
 
-/** Open tagged source. Versions 1–4 upgrade to the hosted schema. */
+/** Open tagged source. Versions 1–4 upgrade to the default file schema. */
 export function openWorldSource(source: string): Result<Table> {
-  const schema = schemaFor(/^\s*<world\b[^>]*\sversion="(\d+)"/.exec(source)?.[1]);
+  const schema = schemaFor(/^\s*<world\b[^>]*\sversion="([\d.]+)"/.exec(source)?.[1]);
   const parsed = parseDocument(source, schema);
   return open(OLDER.includes(schema) ? upgrade(parsed) : parsed);
 }

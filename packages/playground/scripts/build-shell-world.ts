@@ -8,7 +8,7 @@ import {
   openWorldSource,
   worldToJson,
 } from "@canvas-ir/world-document";
-import { shellWorldDefinition, shellWorldV4Definition } from "../src/world/shell-authoring";
+import { shellWorldDefinition, shellWorldV5Definition } from "../src/world/shell-authoring";
 import { worldIcons } from "../src/world/shell-icons";
 import { installProvider } from "../src/world/shell-formats";
 import { openShellWorld } from "../src/world/shell-open";
@@ -205,6 +205,8 @@ if (!seed.ok) {
   throw new Error("Invalid new World seed");
 }
 
+const root = worldToJson(seed.value).root;
+
 const identity = {
   placement: "isolated",
   packageId: "canvas-ir-world",
@@ -225,13 +227,15 @@ const descriptor = JSON.stringify({
   schemaSha256: hash(schema),
   manifest,
   entry: "index.html",
-  initial: JSON.stringify(worldToJson(seed.value).root),
-  // Version 5 only adds an optional package pin, so a version 4 World
-  // upgrades in place when its owner chooses Upgrade document.
+  initial: JSON.stringify({
+    ...root,
+    props: { ...root.props, version: shellWorldDefinition.version },
+  }),
+  // Optional resource metadata only. Owners choose when to upgrade.
   schemaUpgrade: {
     kind: "additive",
-    fromVersion: shellWorldV4Definition.version,
-    fromSha256: hash(JSON.stringify(shellWorldV4Definition)),
+    fromVersion: shellWorldV5Definition.version,
+    fromSha256: hash(JSON.stringify(shellWorldV5Definition)),
   },
 });
 

@@ -7,7 +7,11 @@ import type {
   WorldComponent,
 } from "@canvas-ir/world-document";
 import { worldMountElement } from "@canvas-ir/world-example/mount";
-import { shellWorldDefinition, shellWorldV4Definition } from "./shell-authoring";
+import {
+  shellWorldDefinition,
+  shellWorldV5Definition,
+  shellWorldV4Definition,
+} from "./shell-authoring";
 
 export type HostedPair = WorldProvider["pair"];
 
@@ -33,10 +37,17 @@ export const previousBoards: Provider = {
   pair: { formatId: boards.pair.formatId, schemaVersion: shellWorldV4Definition.version },
 };
 
-export const providers = [boards, previousBoards];
+export const versionFiveBoards: Provider = {
+  ...boards,
+  definition: shellWorldV5Definition,
+  schema: defineDocumentSchema(shellWorldV5Definition),
+  pair: { formatId: boards.pair.formatId, schemaVersion: shellWorldV5Definition.version },
+};
+
+export const providers = [boards, versionFiveBoards, previousBoards];
 
 export function isBoard(provider: Provider) {
-  return provider === boards || provider === previousBoards;
+  return provider === boards || provider === versionFiveBoards || provider === previousBoards;
 }
 
 export function addLabel() {
@@ -80,7 +91,7 @@ export function providerFor(ref: WorldDocumentRef, pin?: WorldComponent) {
   }
   const choices =
     ref.formatVersion === undefined
-      ? providers.filter((entry) => entry !== previousBoards)
+      ? providers.filter((entry) => entry === boards || !isBoard(entry))
       : providers;
   const matches = choices.filter(
     ({ pair, elements }) =>

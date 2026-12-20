@@ -2,6 +2,7 @@
 // plays and whether the face is driven, as a World file that refers to the
 // take by name and digest (scene-file.ts). Saving writes the scene and the take
 // beside it; opening takes both files, checks the take, and shows the scene.
+import { materialTake } from "./material-take";
 import { loadTake } from "@canvas-ir/motion";
 import type { Take } from "@canvas-ir/motion";
 import type { PartnerView } from "./partner";
@@ -180,6 +181,25 @@ export function sceneControls(
   const report = (error: unknown) => {
     host.tell(error instanceof Error ? error.message : String(error));
   };
+  document.getElementById("save-material")?.addEventListener("click", () => {
+    const take = host.current();
+    if (!take) {
+      host.tell("Open or record a take first");
+      return;
+    }
+    try {
+      const archive = materialTake(take);
+      host.download(
+        new Blob([new Uint8Array(archive)], { type: "application/zip" }),
+        fileName(take.name) + ".zip",
+      );
+      host.tell(
+        "Import the ZIP in Animanta Materials, then choose it in a 3D room under Performers.",
+      );
+    } catch (error) {
+      report(error);
+    }
+  });
   placement(host);
   partnerControls(host, report);
   saveButton.addEventListener("click", () => {

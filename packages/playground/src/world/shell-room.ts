@@ -1,3 +1,4 @@
+import { stagePanel } from "./shell-stage";
 import { addLabel } from "./shell-formats";
 import { tools } from "./shell-tools";
 import { roomLocations } from "./shell-locations";
@@ -23,6 +24,8 @@ class ShellRoom {
   private selected = "";
 
   private readonly view = new RoomView();
+
+  private readonly performers = stagePanel(this.view);
 
   private readonly status = document.createElement("p");
 
@@ -65,6 +68,7 @@ class ShellRoom {
     }
     this.mounts = documents && this.mountsIn(documents);
     this.mountControls(bar);
+    bar.append(this.performers.panel);
     this.status.className = "room-status";
     this.status.setAttribute("role", "status");
     this.view.element.className = "room-view";
@@ -141,6 +145,7 @@ class ShellRoom {
       this.view.show(world, this.selected);
       tools.navigation.update(roomLocations(world));
       this.mounts?.show(world);
+      this.performers.update();
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : String(error);
     }

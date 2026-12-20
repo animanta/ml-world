@@ -249,6 +249,31 @@ export const worldSchemaDefinition = {
 
 export const worldSchema = defineDocumentSchema(worldSchemaDefinition);
 
+/** Hosted 5.1 keeps the v5 placement rules and adds a version-bound Materials reference. */
+const shellAsset = {
+  type: "object",
+  additionalProperties: false,
+  required: ["fileId", "sha256", "size", "mediaType"],
+  properties: {
+    fileId: id,
+    sha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+    size: { type: "integer", minimum: 1 },
+    mediaType: id,
+  },
+} as const;
+
+export const materialWorldDefinition = {
+  ...worldSchemaDefinition,
+  version: "5.1",
+  components: {
+    ...worldSchemaDefinition.components,
+    world: worldRoot("5.1"),
+    resource: leaf({ ...references.resource.props.properties, shellAsset }, ["uri"]),
+  },
+};
+
+export const materialWorldSchema = defineDocumentSchema(materialWorldDefinition);
+
 const count = { type: "integer", minimum: 0 } as const;
 
 const layout = {

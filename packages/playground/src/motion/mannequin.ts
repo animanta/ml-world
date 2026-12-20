@@ -23,6 +23,7 @@ const COLORS: Record<Side, string> = { left: "#2563eb", right: "#dc2626", middle
 export interface MannequinOptions {
   /** A ghost: drawn see-through in one color, for comparing against. */
   readonly ghost?: string;
+  readonly color?: string;
 }
 
 export class Mannequin {
@@ -102,7 +103,7 @@ export class Mannequin {
     const ghost = this.options.ghost;
     const hex =
       ghost ?? (source === "held" ? "#f59e0b" : source === "assumed" ? "#94a3b8" : COLORS[side]);
-    m.diffuseColor = Color3.FromHexString(hex);
+    m.diffuseColor = Color3.FromHexString(this.options.color ?? hex);
     m.specularColor = new Color3(0.15, 0.15, 0.15);
     m.alpha = ghost ? (source === "seen" ? 0.35 : 0.15) : source === "assumed" ? 0.3 : 1;
     if (ghost) {

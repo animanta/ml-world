@@ -145,8 +145,7 @@ Omit `position`, `relativeTo` and `extent` on managed children. Projection deriv
 them in memory, so changing a parent leaves child rows untouched. Free placement
 remains the default and requires `position`. Cameras keep their own positions.
 
-Use `worldSchemaV6` for these files. Hosted Worlds and live rooms still use
-`worldSchema` (version 5) pending [hosted layout support](https://github.com/animanta/ml-world/issues/61).
+Use `worldSchemaV6` for these files. Hosted Worlds retain version 5 placement rules pending [hosted layout support](https://github.com/animanta/ml-world/issues/61).
 
 ## Schema versions
 
@@ -185,7 +184,10 @@ drawing, or else a box of the entity's extent labelled with its kind.
 ```
 
 Animanta editor 2.0.0 introduced version 4 and 2.2.0 introduced version 5.
-Each release declares an additive upgrade from the preceding schema. Existing
+Version 5.1 adds the optional `shellAsset` property on a resource for
+[performances](motion.md#stage-a-take-in-a-hosted-room). It holds the exact file ID,
+SHA-256, size and media type returned by Shell. This reference grants no access.
+Each of these schema changes declares an additive upgrade from the preceding schema. Existing
 Worlds keep their schema and editor until their owner chooses **Editor settings
 → Upgrade document**.
 

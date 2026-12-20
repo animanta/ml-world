@@ -16,7 +16,7 @@ import { ShellBoard } from "../src/world/shell-board";
 import { BOARD_KEY } from "../src/world/board-storage";
 
 function source(left: number, right: number, extra = "") {
-  return `<world id="board" version="5" space="2d"><entity id="left" kind="note" position.x="${String(left)}" position.y="0" /><entity id="right" kind="note" position.x="${String(right)}" position.y="0" />${extra}</world>`;
+  return `<world id="board" version="5.1" space="2d"><entity id="left" kind="note" position.x="${String(left)}" position.y="0" /><entity id="right" kind="note" position.x="${String(right)}" position.y="0" />${extra}</world>`;
 }
 
 function session(initial = source(1, 2)) {
@@ -48,7 +48,7 @@ function session(initial = source(1, 2)) {
     const board = new ShellBoard(authoring, (problem) => {
       throw new Error(problem);
     });
-    expect(board.getItem(BOARD_KEY)).toContain('version="5"');
+    expect(board.getItem(BOARD_KEY)).toContain('version="5.1"');
     return { authoring, board };
   }
   return { join, sent };

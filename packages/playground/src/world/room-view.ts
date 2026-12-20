@@ -46,7 +46,7 @@ export class RoomView {
 
   private readonly engine: Engine;
 
-  private readonly scene: Scene;
+  readonly scene: Scene;
 
   private readonly highlight: HighlightLayer;
 

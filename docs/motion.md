@@ -184,6 +184,24 @@ This workflow uses local files. BVH and glTF export still cover the lead recordi
 people captured in it. Hosted staging and animatic shots remain tracked in
 [#40](https://github.com/animanta/ml-world/issues/40).
 
+### Stage a take in a hosted room
+
+1. Open or record a take in [Motion Lab](https://animanta.github.io/ml-world/motion.html).
+   In Settings, **Export for Animanta** saves a ZIP with the primary camera's lead
+   body and hand observations. It excludes video, stills, labels, faces, other people
+   and additional camera feeds. Keep the original take for the full capture.
+2. Import the ZIP in Animanta Materials. In a 3D World on schema 5.1, open
+   **Performers** and choose a take for Lead (blue) or Partner (orange).
+   Each role has a separate recording and position. Turn or walk and choose
+   **Move here** to place the performer in front of you.
+3. Pause or scrub both performances together. The shorter take holds its last frame.
+   **Remove** clears one role from this World and leaves its file in Materials.
+
+The room retains a digest and a Materials reference. Each viewer needs access
+to each file. The editor clears the figures when the page becomes hidden and
+reads the files again on return. Camera takes and Animatic playback are separate
+steps in [#40](https://github.com/animanta/ml-world/issues/40).
+
 ## The bench
 
 `motion-bench.html` retargets Wave, Reach and pinch, Joust, Squat and Out of frame to the
