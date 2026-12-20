@@ -125,6 +125,10 @@ export class RoomView {
     return this.walker.walking;
   }
 
+  get orbit() {
+    return this.camera;
+  }
+
   /** Where the walker stands and looks, while walking. */
   get eye(): RoomWalk["eye"] {
     return this.walker.eye;

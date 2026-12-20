@@ -199,8 +199,26 @@ people captured in it. Hosted staging and animatic shots remain tracked in
 
 The room retains a digest and a Materials reference. Each viewer needs access
 to each file. The editor clears the figures when the page becomes hidden and
-reads the files again on return. Camera takes and Animatic playback are separate
-steps in [#40](https://github.com/animanta/ml-world/issues/40).
+reads the files again on return.
+
+### Save a virtual camera angle or move
+
+In the room’s **Performers** panel, choose **Save angle** to keep your current
+view. With the recordings loaded, choose **Record move** and orbit or walk for
+one replay. The editor starts at time zero and saves the move at the end.
+**Cancel move** discards it. Pausing, hiding the page or changing the saved scene
+during recording also cancels the move.
+
+Stop walking and physics, then pick a camera in the panel. Scrub to see its framing
+at any performance time. Dragging the room returns to the free camera. Saving again
+adds a new camera and view. It leaves the entrance and existing recordings intact.
+
+Each camera looks at a separate `camera-target` entity whose `parameters.track`
+holds eye and target positions in metres with times in milliseconds. A single
+sample gives a fixed shot. A move interpolates positions between samples and
+holds its final angle after the last one. The track records the virtual viewpoint.
+Physical capture calibration stays with Motion Lab. Retained movies and Animatic
+playback remain in [#40](https://github.com/animanta/ml-world/issues/40).
 
 ## The bench
 

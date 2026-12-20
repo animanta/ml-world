@@ -84,15 +84,31 @@ class ShellRoom {
     document.body.replaceChildren(this.view.element, bar, this.status);
     this.connectTools();
     window.addEventListener("pagehide", () => this.mounts?.dispose(), { once: true });
-    const fit = () => {
-      this.view.resize();
-    };
-    window.addEventListener("resize", fit);
-    fit();
+    this.fitCanvas();
     this.draw();
     this.view.afterFirstFrame(() => {
       opening.ready();
     });
+  }
+
+  // The board stylesheet is re-enabled during the transition into a room.
+  // Its final canvas size can arrive after the initial window resize.
+  private fitCanvas() {
+    const fit = () => {
+      this.view.resize();
+    };
+    window.addEventListener("resize", fit);
+    const size = new ResizeObserver(fit);
+    size.observe(this.view.element);
+    window.addEventListener(
+      "pagehide",
+      () => {
+        size.disconnect();
+        window.removeEventListener("resize", fit);
+      },
+      { once: true },
+    );
+    fit();
   }
 
   private mountControls(bar: HTMLDivElement) {

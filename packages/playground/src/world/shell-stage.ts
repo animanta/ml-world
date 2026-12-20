@@ -1,3 +1,4 @@
+import { FilmCamera } from "./shell-camera";
 import type { RoomView } from "./room-view";
 import { received } from "./shell-handoff";
 import { roles, savedPerformance, stagePerformance, clearPerformance } from "./room-performers";
@@ -102,28 +103,34 @@ function slot(role: Role, { view, stage, update }: Stage) {
   return { row, refresh };
 }
 
+function playbackPanel(stage: RoomStage) {
+  const panel = document.createElement("div");
+  const toggle = button("Pause", () => {
+    stage.playing = !stage.playing;
+  });
+  stage.onPlayChange = () => {
+    toggle.textContent = stage.playing ? "Pause" : "Resume";
+  };
+  panel.append(toggle, stage.seek);
+  return panel;
+}
+
 export function stagePanel(view: RoomView) {
   const stage = new RoomStage(view.scene);
+  const film = new FilmCamera(view, stage);
   const panel = document.createElement("details");
   panel.className = "room-stage";
   const title = document.createElement("summary");
   title.textContent = "Performers";
   const slots = roles.map((role) => slot(role, { view, stage, update }));
-  const playback = document.createElement("div");
-  const toggle = button("Pause", () => {
-    stage.playing = !stage.playing;
-    toggle.textContent = stage.playing ? "Pause" : "Resume";
-  });
-  stage.seek.addEventListener("input", () => {
-    toggle.textContent = "Resume";
-  });
-  playback.append(toggle, stage.seek);
+  const playback = playbackPanel(stage);
   const hint = document.createElement("p");
   hint.textContent = "Choose a Motion Lab ZIP from Materials.";
-  panel.append(title, hint, ...slots.map((item) => item.row), playback);
+  panel.append(title, hint, ...slots.map((item) => item.row), playback, film.panel);
   function update() {
     if (!document.hidden) {
       playback.hidden = !slots.map((item) => item.refresh()).some(Boolean);
+      film.update();
     }
   }
   const clear = () => {

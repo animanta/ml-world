@@ -60,7 +60,34 @@ export class RoomStage {
 
   private time = 0;
 
-  playing = true;
+  wrapped = false;
+
+  get elapsed() {
+    return this.time;
+  }
+
+  get length() {
+    const lengths = Array.from(this.players.values(), (player) => player.length);
+    return lengths.length && lengths.every((value) => value > 0) ? Math.max(...lengths) : 0;
+  }
+
+  restart() {
+    this.time = 0;
+    this.playing = true;
+  }
+
+  private running = true;
+
+  onPlayChange?: () => void;
+
+  get playing() {
+    return this.running;
+  }
+
+  set playing(value: boolean) {
+    this.running = value;
+    this.onPlayChange?.();
+  }
 
   readonly seek = document.createElement("input");
 
@@ -86,8 +113,11 @@ export class RoomStage {
     if (!length) {
       return;
     }
+    this.wrapped = false;
     if (this.playing) {
-      this.time = (this.time + this.scene.getEngine().getDeltaTime()) % length;
+      const next = this.time + this.scene.getEngine().getDeltaTime();
+      this.wrapped = next >= length;
+      this.time = next % length;
     }
     this.seek.max = String(length);
     this.seek.value = String(this.time);
