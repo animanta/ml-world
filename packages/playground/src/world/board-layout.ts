@@ -11,6 +11,15 @@ import { readTyped } from "./board-typed";
 import { componentStatus } from "@canvas-ir/world-document";
 import type { ComponentStatus, WorldEntity } from "@canvas-ir/world-document";
 
+function isVisibility(value: unknown): value is Record<string, boolean> {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.values(value).every((item: unknown) => typeof item === "boolean")
+  );
+}
+
 export { listSampleComponents } from "./sample-instance";
 
 export { saveBoardLayout } from "./board-source";
@@ -126,6 +135,8 @@ class BoardReader {
       this.readFlag(key, value);
     } else if (key === "removed") {
       this.readRemoved(value);
+    } else if (key === "openDemos" && isVisibility(value)) {
+      this.layout.openDemos = value;
     } else if (key === "room") {
       this.layout.room = value;
     } else {

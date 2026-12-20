@@ -41,7 +41,16 @@ If unavailable, Play reports the limitation.
 
 New and 2D Worlds open on the Playground board. Each edit updates changed elements
 by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
-**View in 3D** tilts the board into a room. **Look from above** returns to the board.
+The map, both books, the million-row table, ten-million-point series and galaxy
+save whether they are open in the World’s `openDemos` parameter. Opening or closing
+one updates other connected desks without moving their cameras. The windows still
+belong to the board while [standalone documents](world-base.md#the-playground-on-this-base)
+are in development.
+
+**View in 3D** tilts the same desk and stands its open demo windows up as tablets.
+Centre a window first to frame it in the 3D view. **Look from above** lays the
+windows back down where they stand. This applies to Playground demo windows.
+Use the 2D desk or scene editor for mounted documents.
 The board saves the room with itself as its root `room` parameter: where each crate and
 ball rests and which windows stand as tablets. Reopening the board and choosing **View in 3D**
 shows the room as it was left. **Drawings in 3D** opens the three.js room over the board, with the live
@@ -52,14 +61,15 @@ Rules, Breakable, Lighting and Play Pelican Ride replace the board in the same f
 frames on page navigation and disallows nested frames, so links to separate pages
 like Spatial desk, Drawings in 3D and the standalone World editor are omitted.
 
-Before touching a new board, a writer can choose **3D room** to replace the initial
-table with a furnished room and starting camera. It reopens as a room.
+To build a scene for walking, playing or filming, choose **Blank 3D scene**
+before editing a new desk. This removes the placeholder table and opens scene
+authoring. Previously saved scenes keep their furniture and camera.
 
 - **Walk** at eye height (1.6 m) with arrows or WASD and drag to look.
   Babylon handles floor and obstacle collisions without WebAssembly. Readers can walk.
   Writers can save **Start here** to aim the default camera at the piece most directly ahead.
 - **Play** simulates bodies with Havok. Click to push a piece. **Stop** restores the authored scene.
-- **Add board** places another World in the room. See [mounts](mounts.md).
+- **Add document** places another document in the scene. See [mounts](mounts.md).
 
 ### Shell tools in the SDK build
 

@@ -4,7 +4,7 @@
 import { deskMounts } from "./shell-desk";
 import { boardLocations } from "./shell-locations";
 import { hostBoard } from "./board-host";
-import { furnishStarter } from "./room-starter";
+import { startScene } from "./room-starter";
 import { ShellBoard, isUntouched } from "./shell-board";
 import { opening } from "./shell-readiness";
 import { received } from "./shell-handoff";
@@ -44,16 +44,6 @@ if (to3d instanceof HTMLButtonElement) {
   to3d.addEventListener("click", boardIn3d, { once: true });
 }
 
-/** Furnishes the starter room and opens it in place of the board. */
-async function becomeRoom(): Promise<void> {
-  closeDesk();
-  store.stop();
-  await authoring.edit(furnishStarter);
-  detach();
-  leaveBoard();
-  await import("./shell-room");
-}
-
 const links = document.querySelector(".playground-links");
 
 const stage = document.getElementById("stage");
@@ -61,11 +51,20 @@ const stage = document.getElementById("stage");
 if (links && stage && authoring.writable && isUntouched(authoring.world)) {
   const link = document.createElement("a");
   link.href = "?room";
-  link.textContent = "3D room";
-  link.title = "Turn this new World into a room to walk through";
+  link.textContent = "Blank 3D scene";
+  link.title = "Start an empty scene for building, walking and filming";
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    void becomeRoom();
+    link.remove();
+    void authoring
+      .edit(startScene)
+      .then(refresh)
+      .catch((error: unknown) => {
+        const message = document.createElement("span");
+        message.setAttribute("role", "status");
+        message.textContent = error instanceof Error ? error.message : "Could not start a scene";
+        links.append(message);
+      });
   });
   links.append(link);
   // Once the board is touched it is this World's, and stays.

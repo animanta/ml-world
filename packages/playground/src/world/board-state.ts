@@ -67,6 +67,7 @@ export interface Layout {
   works: Record<string, WorkPlacement>;
   content: Record<string, Point>;
   windows: Record<string, Point>;
+  openDemos?: Record<string, boolean>;
   icons: Record<string, Point>;
   removed: string[];
   /** The 3D room around the board, as the room last left it (see room-keep.ts); kept as saved. */

@@ -98,6 +98,7 @@ function drawingEntry(drawing: IRDocument, layout: Layout) {
 function rootParameters(layout: Layout) {
   const parameters = {
     ...layout.preserved?.parameters,
+    ...(layout.openDemos ? { openDemos: layout.openDemos } : {}),
     ...(layout.inventory ? { inventory: true } : {}),
     ...(layout.drawings ? { drawings: true } : {}),
     ...(layout.removed.length ? { removed: layout.removed } : {}),

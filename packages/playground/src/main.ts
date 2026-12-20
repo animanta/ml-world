@@ -87,6 +87,7 @@ import {
 import { hasWrappedSample } from "./world/board-state";
 import type { Layout } from "./world/board-layout";
 import { BoardStorage } from "./world/board-storage";
+import { rememberDemo, restoreDemos } from "./world/desk-demos";
 import { boardStore, hostedPages as boardPages } from "./world/board-host";
 import { morphWidget } from "./world/board-widgets";
 import type { MorphWidget } from "./world/board-widgets";
@@ -298,7 +299,11 @@ const select = (ids: string[]): void => board.select(ids);
 
 const boxOf = (ids: readonly string[]): Rect | null => board.boxOf(ids);
 
-const reveal = (b: Rect): void => board.reveal(b);
+const reveal = (b: Rect): void => {
+  if (remembering) {
+    board.reveal(b);
+  }
+};
 
 /** The ten-million-point chart, once added. */
 let points: TenMillionPoints | null = null;
@@ -1243,6 +1248,11 @@ const WINDOW_OF: Record<string, string> = {
   declaration: DECLARATION_ID,
 };
 
+// Clipped map tiles and labels can extend past the frame at different zoom levels.
+function windowBounds(id: string) {
+  return id === MAP_ID && worldMap?.alive ? worldMap.bounds : scene.bounds(id, "geometry");
+}
+
 function rememberWidgetPositions(): void {
   for (const widget of Object.values(layout.widgets)) {
     const box = scene.bounds(`${morphSceneId(widget.id)}:window`, "geometry");
@@ -1273,7 +1283,7 @@ export function remember(): void {
     }
   }
   for (const [key, id] of Object.entries(WINDOW_OF)) {
-    const box = scene.getGroup(id) ? scene.bounds(id, "geometry") : null;
+    const box = scene.getGroup(id) ? windowBounds(id) : null;
     if (box) {
       layout.windows[key] = { x: box.x, y: box.y };
     }
@@ -1307,7 +1317,7 @@ function placeWindow(key: string): void {
   if (!id || !to || !scene.getGroup(id)) {
     return;
   }
-  const box = scene.bounds(id, "geometry");
+  const box = windowBounds(id);
   if (!box || (box.x === to.x && box.y === to.y)) {
     return;
   }
@@ -1337,7 +1347,7 @@ const boxOfKey = (key: string): Rect | null => {
   }
   if (kind === "window") {
     const group = WINDOW_OF[id];
-    return group && scene.getGroup(group) ? (scene.bounds(group, "geometry") ?? null) : null;
+    return group && scene.getGroup(group) ? (windowBounds(group) ?? null) : null;
   }
   return exists(id) ? (scene.bounds(id) ?? null) : null;
 };
@@ -1414,7 +1424,7 @@ function openWindows(): FloorWindow[] {
     if (!scene.getGroup(id)) {
       continue;
     }
-    const b = scene.bounds(id, "geometry");
+    const b = windowBounds(id);
     if (b) {
       out.push({ id, title, bar, x: b.x, y: b.y, width: b.width, height: b.height });
     }
@@ -1517,6 +1527,9 @@ const desktop = new Desktop({
       placeWindow(id);
     } else {
       log("closed it");
+    }
+    if (rememberDemo(layout, icons, id)) {
+      remember();
     }
   },
   redraw: () => {
@@ -1740,6 +1753,12 @@ icon(
 /** Draws the icons again, so each shows whether its window is open. */
 function refreshIcons(): void {
   desktop.refresh();
+  if (
+    remembering &&
+    Object.keys(layout.openDemos ?? {}).some((id) => rememberDemo(layout, icons, id))
+  ) {
+    remember();
+  }
 }
 
 // Drawings, text and graphics need no icon: they are on the board from the start and explain themselves.
@@ -2007,7 +2026,7 @@ async function updateContent(next: Layout): Promise<void> {
 }
 
 function moveOpenWindow(id: string, at: Point): void {
-  const bounds = scene.getGroup(id) && scene.bounds(id, "geometry");
+  const bounds = scene.getGroup(id) && windowBounds(id);
   if (bounds && (at.x !== bounds.x || at.y !== bounds.y)) {
     moveWindowBy(id, at.x - bounds.x, at.y - bounds.y);
   }
@@ -2027,14 +2046,20 @@ function updateIcons(next: Layout): void {
   }
 }
 
-function updateDesktop(next: Layout): void {
-  updateIcons(next);
+function restoreWindows(next: Layout): void {
+  restoreDemos(next, icons);
+  desktop.refresh();
   for (const [name, at] of Object.entries(next.windows)) {
     const id = WINDOW_OF[name];
     if (id) {
       moveOpenWindow(id, at);
     }
   }
+}
+
+function updateDesktop(next: Layout): void {
+  updateIcons(next);
+  restoreWindows(next);
   updateWidgets(next);
 }
 
@@ -2104,6 +2129,7 @@ export async function showBoard(source: string): Promise<void> {
 await updateContent(layout);
 
 await sampleInstances.restore();
+restoreWindows(layout);
 
 if (layout.drawings) {
   for (const doc of layout.drawings) {

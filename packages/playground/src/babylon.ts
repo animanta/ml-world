@@ -33,6 +33,7 @@ import { Floor, TABLE, UNITS } from "./floor";
 import type { FloorPage, FloorThing, FloorWindow } from "./floor";
 import { Hands, meshHandSurface } from "./hands";
 import type { HandOptions, HandSurface } from "./hands";
+import { deskDistance } from "./desk-camera";
 import { Tablet } from "./tablet";
 import { readRoom, roomSource } from "./room-scene";
 import type { TabletRecord } from "./room-scene";
@@ -191,6 +192,8 @@ export const startBabylon = async (options: {
   onMode?: (mode: "2d" | "3d") => void;
   start?: "2d" | "3d";
   tilt?: boolean;
+  /** The hosted desk presents its open windows without seeding physics toys. */
+  desk?: boolean;
   preserveDrawingBuffer?: boolean;
   ar?: boolean;
   hands?: Partial<HandOptions>;
@@ -904,7 +907,11 @@ export const startBabylon = async (options: {
     // Where it lies now is where the window goes on the board.
     const to = floor.toBoard(tablet.pose.at);
     const r = tablet.rect;
-    page.moveWindow(r.id, to.x - (r.x + r.width / 2), to.y - (r.y + r.height / 2));
+    const dx = to.x - (r.x + r.width / 2);
+    const dy = to.y - (r.y + r.height / 2);
+    if (Math.hypot(dx, dy) > 0.001) {
+      page.moveWindow(r.id, dx, dy);
+    }
     tablets.delete(r.id);
     shadows.removeShadowCaster(tablet.slab);
     tablet.dispose();
@@ -1430,8 +1437,18 @@ export const startBabylon = async (options: {
     frame.element.style.opacity = "1";
     scene.render();
     await fade(false);
-    await glide({ alpha: SEEN.alpha - 0.35, beta: 1.0, radius: Math.min(radius, 9), target }, 1400);
+    const windows = options.desk ? page.windows() : [];
+    const distance = deskDistance(windows, floor.toBoard(target), {
+      radius: Math.min(radius, 9),
+      aspect: size.width / size.height,
+      fov: camera.fov,
+      units: UNITS,
+    });
+    await glide({ alpha: SEEN.alpha - 0.35, beta: 1.0, radius: distance, target }, 1400);
     pinAt(target);
+    for (const entry of windows) {
+      liftWindow(entry);
+    }
     moving = false;
   };
   /**
@@ -1920,7 +1937,7 @@ export const startBabylon = async (options: {
     for (const { kind, at, turn } of keptRoom.things) {
       drop(kind, { ...at, turn });
     }
-  } else {
+  } else if (!options.desk) {
     for (let i = 0; i < 5; i++) {
       drop(i % 2 === 0 ? "crate" : "ball", options.ar ? undefined : START[i]);
     }
@@ -1998,7 +2015,7 @@ export const startBabylon = async (options: {
     }),
     tablets: readRoom(saveRoom()).tablets,
   });
-  let lastKept = JSON.stringify(keptRoom ?? null);
+  let lastKept = JSON.stringify(keptRoom ?? { things: [], tablets: [] });
   keepRoom = () => {
     if (options.ar || !page.keepRoom) {
       return;

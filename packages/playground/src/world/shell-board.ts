@@ -19,9 +19,10 @@ export function isUntouched(world: WorldSnapshot): boolean {
   return (
     rest.length === 0 &&
     only?.id === "stage" &&
-    only.componentId === undefined &&
-    world.components.size === 0 &&
-    world.cameras.size === 0
+    only.kind === "table" &&
+    world.space === "3d" &&
+    world.documents.size + world.components.size + world.cameras.size === 0 &&
+    only.componentId === undefined
   );
 }
 
