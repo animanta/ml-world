@@ -37,7 +37,13 @@ export async function shotManifest(selection: Selection, bytes: Uint8Array) {
   return shotIdentity(selection, await digest(bytes));
 }
 
-export async function shotIdentity(selection: Selection, sha256: string) {
+// Shell reorders properties when a saved table is reopened. Match that order
+// even on the first render, including the coordinates of each point.
+function coordinates({ x, y, z }: Shot["track"][number]["eye"]) {
+  return { x, y, z };
+}
+
+export async function shotIdentity(selection: Selection, sha256: string, legacy = false) {
   const { source, shot, startMs, endMs } = selection;
   const performers = selection.performers.map(({ role, file, position }) => ({
     role,
@@ -45,7 +51,14 @@ export async function shotIdentity(selection: Selection, sha256: string) {
     position: { x: position.x, y: position.y, z: position.z ?? 0 },
   }));
 
-  const track = await identity(shot.track);
+  const track = await identity(
+    shot.track.map((sample) => {
+      const { time } = sample;
+      const eye = coordinates(sample.eye);
+      const target = coordinates(sample.target);
+      return legacy ? { time, eye, target } : { eye, target, time };
+    }),
+  );
   const shotFields = {
     ...source,
     performanceId: await identity(performers),

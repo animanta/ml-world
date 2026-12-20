@@ -47,8 +47,21 @@ export async function linkMovie(stage: Stage, data: unknown, file: Material): Pr
     throw new Error("Select an MP4 from Materials.");
   }
   const range = interval(info.startMs / 1000, info.endMs / 1000, stage.length);
-  const manifest = await shotIdentity({ ...stage, shot, ...range }, file.sha256);
-  if (manifest.renditionId !== info.renditionId) {
+  const selected = { ...stage, shot, ...range };
+  return matchRendition(selected, file, info.renditionId);
+}
+
+async function matchRendition(
+  selected: Parameters<typeof shotIdentity>[0],
+  file: Material,
+  expected: unknown,
+) {
+  let manifest = await shotIdentity(selected, file.sha256);
+  if (manifest.renditionId !== expected) {
+    // Older exports made before the first reload serialized time first.
+    manifest = await shotIdentity(selected, file.sha256, true);
+  }
+  if (manifest.renditionId !== expected) {
     throw new Error("The movie or saved scene doesn’t match this shot.");
   }
   return { ...manifest, fileId: file.fileId };

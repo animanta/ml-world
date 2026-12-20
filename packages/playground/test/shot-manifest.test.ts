@@ -133,3 +133,33 @@ test("each film row has its own camera selection and two pinned alternatives", a
     expect(() => film([first, { ...second, [field]: "different" }])).toThrow("another view");
   }
 });
+
+test("fresh and reopened moves keep the same identity and accept both 2.13.0 exports", async () => {
+  const track = [start, { ...start, time: 1000 }];
+  const fresh = await shotManifest({ ...selected, shot: { ...shot, track } }, bytes);
+  const reopened = {
+    ...shot,
+    track: track.map(({ target, eye, time }) => ({
+      eye: { z: eye.z, y: eye.y, x: eye.x },
+      target,
+      time,
+    })),
+  };
+  expect(await shotManifest({ ...selected, shot: reopened }, bytes)).toEqual(fresh);
+  // Fixed values from the original exporter, before and after Shell normalized the keys.
+  const initial = "08a35e41924cd8c4589341b26ae4a59d9c00aaf7c3831f36d1d5a37cd960721f";
+  const normalized = "71a97fdf5807af7c9a99cbd66531f792a2f1ea01b6af24b003e188a13fa26a11";
+  expect(fresh.renditionId).toBe(normalized);
+  const stage = { source, cameras: [reopened], performers: [lead], length: 4000 };
+  const file = {
+    fileId: "movie",
+    sha256: fresh.sha256,
+    size: bytes.length,
+    mediaType: "video/mp4",
+  };
+  for (const renditionId of [initial, normalized]) {
+    const data = { ...fresh, renditionId };
+    expect((await linkMovie(stage, data, file)).renditionId).toBe(renditionId);
+    await rejects(linkMovie(stage, data, { ...file, sha256: "4".repeat(64) }), /match/);
+  }
+});
