@@ -1,3 +1,4 @@
+import { mountedWindows } from "../src/world/desk-tablets";
 import { expect, test } from "bun:test";
 import { EventRouter, Scene, RecordingContext } from "canvas-ir";
 import type { Board } from "@canvas-ir/toolkit";
@@ -203,4 +204,38 @@ test("a turned word accepts a connector and makes a linked view only on an outsi
   router.pointerMove(outside);
   router.pointerUp(outside);
   expect(offers).toEqual(['{"quote":"locator"}']);
+});
+
+test("mounted tablets stand upright, keep their grip separate and release old placements", () => {
+  const board = boardFor({});
+  const moves: string[] = [];
+  const layer = new DeskLayer(board, {
+    selected: () => undefined,
+    choose() {},
+    move(entity, point) {
+      moves.push([entity.id, point.x, point.y].join(","));
+    },
+    drop() {},
+  });
+  const first = view("left", 100);
+  layer.show([first]);
+  const [tablet] = mountedWindows(board);
+  if (!tablet) {
+    throw new Error("Missing tablet");
+  }
+  expect(tablet.id).toBe("mount:left");
+  const grip = tablet.panel.toBoard({ x: 100, y: tablet.y + tablet.bar / 2 });
+  expect(tablet.panel.onBar(grip)).toBe(true);
+  const point = tablet.panel.toBoard({ x: 120, y: 90 + tablet.bar / 2 });
+  expect(tablet.panel.onBar(point)).toBe(false);
+  expect(point.x).toBeCloseTo(110);
+  expect(point.y).toBeCloseTo(120);
+  tablet.panel.move(3, 4);
+  expect(moves).toEqual([]);
+  layer.editable = true;
+  tablet.panel.move(3, 4);
+  layer.show([]);
+  expect(mountedWindows(board)).toEqual([]);
+  tablet.panel.move(10, 10);
+  expect(moves).toEqual(["left,103,104"]);
 });

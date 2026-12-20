@@ -18,10 +18,18 @@ import {
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Scene as BabylonScene } from "@babylonjs/core/scene";
 import { Renderer } from "canvas-ir";
-import type { Point, Scene } from "canvas-ir";
+import type { Matrix2D, Point, Scene } from "canvas-ir";
 import { UNITS } from "./floor";
 import type { FloorPage, FloorWindow } from "./floor";
 import { FONT } from "@canvas-ir/toolkit";
+
+function context(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Tablet drawing context unavailable");
+  }
+  return ctx;
+}
 
 /** The slab's thickness, in meters. */
 const THICK = 0.06;
@@ -147,7 +155,8 @@ export class Tablet {
 
   /** The board point shown at a point on the face: the title bar as it is, the rest as magnified. */
   toBoard(point: Vector3): Point | null {
-    return this.shownAt(this.face(point));
+    const shown = this.shownAt(this.face(point));
+    return this.rect.panel?.toBoard(shown) ?? shown;
   }
 
   private shownAt(p: Point): Point {
@@ -207,6 +216,9 @@ export class Tablet {
 
   /** Whether a board point is on the window's title bar, past its close button: what a tablet is held by. */
   onBar(p: Point): boolean {
+    if (this.rect.panel) {
+      return this.rect.panel.onBar(p);
+    }
     return (
       p.y >= this.rect.y &&
       p.y <= this.rect.y + this.rect.bar &&
@@ -304,6 +316,10 @@ export class Tablet {
       e: this.scale * (m.x - this.rect.x) - k * this.focus.x,
       f: this.scale * (m.y - this.rect.y) - k * this.focus.y,
     };
+    if (this.rect.panel) {
+      this.drawPanel(view);
+      return;
+    }
     if (
       !this.renderers ||
       this.renderers.scenes[0] !== board ||
@@ -312,11 +328,11 @@ export class Tablet {
       this.renderers?.board.dispose();
       this.renderers?.cards.dispose();
       this.renderers = {
-        board: new Renderer(board, this.boardCanvas.getContext("2d")!, {
+        board: new Renderer(board, context(this.boardCanvas), {
           images: (src) => page.images(src),
           ...(page.lod() ? {} : { lod: false }),
         }),
-        cards: new Renderer(cards, this.cardsCanvas.getContext("2d")!, { lod: false }),
+        cards: new Renderer(cards, context(this.cardsCanvas), { lod: false }),
         scenes: [board, cards],
       };
       this.stale = true;
@@ -333,7 +349,7 @@ export class Tablet {
       return;
     }
     this.stale = false;
-    const ctx = this.canvas.getContext("2d")!;
+    const ctx = context(this.canvas);
     ctx.fillStyle = this.background;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.drawImage(this.boardCanvas, 0, 0);
@@ -341,6 +357,27 @@ export class Tablet {
     if (this.magnify > 1) {
       this.drawBar(ctx);
     }
+    this.texture.update();
+  }
+
+  private drawPanel(view: Matrix2D): void {
+    const key = [view.a, view.e, view.f].join(",");
+    if (!this.stale && this.shown === key) {
+      return;
+    }
+    this.stale = false;
+    this.shown = key;
+    const ctx = context(this.canvas);
+    ctx.save();
+    ctx.fillStyle = this.background;
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.rect.panel?.paint(ctx, view);
+    ctx.restore();
+    const bar = this.rect.bar * this.scale;
+    ctx.fillStyle = "#183453";
+    ctx.fillRect(0, 0, this.canvas.width, bar);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(this.canvas.width * 0.39, bar * 0.43, this.canvas.width * 0.22, bar * 0.14);
     this.texture.update();
   }
 
@@ -383,6 +420,7 @@ export class Tablet {
   /** Follows the window when the page moved it, keeping the face the same size. */
   follow(window: FloorWindow): void {
     if (
+      window.panel === this.rect.panel &&
       window.x === this.rect.x &&
       window.y === this.rect.y &&
       window.width === this.rect.width &&

@@ -23,6 +23,13 @@ choose **Add document** and open that World. Click **Name** in the mounted
 table to sort the original. Click the same heading in the original to reverse
 the order on both desks. The sample World owns the change.
 
+### Read or explore a sample inside another World
+
+Choose **Sample document** in a new World and select either book, the map,
+the galaxy or the ten-million-point chart. Use **Add document** on a second
+desk to open it. Scroll or zoom inside the window. When you reopen the desk,
+the window stays in place and navigation returns to the starting view.
+
 ### Edit a Harmony score inside a World
 
 In [Animanta](https://animanta.com/), create a **Harmony Score** or use one you can edit.

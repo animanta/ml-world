@@ -874,12 +874,14 @@ export const startBabylon = async (options: {
   const tabletOf = (mesh: unknown): Tablet | null =>
     [...tablets.values()].find((t) => t.holds(mesh)) ?? null;
   const holes = (): void => {
-    floor.holes = [...tablets.values()].map((t) => ({
-      x: t.rect.x,
-      y: t.rect.y,
-      width: t.rect.width,
-      height: t.rect.height,
-    }));
+    floor.holes = [...tablets.values()]
+      .filter((t) => !t.rect.panel)
+      .map((t) => ({
+        x: t.rect.x,
+        y: t.rect.y,
+        width: t.rect.width,
+        height: t.rect.height,
+      }));
   };
   const facing = (at: Vector3): number => {
     const d = camera.globalPosition.subtract(at);
@@ -897,37 +899,52 @@ export const startBabylon = async (options: {
     tablet.draw();
     holes();
     log(`${w.title} lifted off the table`);
-    void tablet
-      .glide({ up: 1, at: to?.at ?? at, yaw: to?.yaw ?? facing(at) }, 700)
-      .then(() => tablet.solid(true));
+    void tablet.glide({ up: 1, at: to?.at ?? at, yaw: to?.yaw ?? facing(at) }, 700).then(() => {
+      if (tablets.get(w.id) === tablet && tablet.pose.up === 1) {
+        tablet.solid(true);
+      }
+    });
+  };
+  const removeTablet = (tablet: Tablet) => {
+    tablets.delete(tablet.id);
+    shadows.removeShadowCaster(tablet.slab);
+    tablet.dispose();
   };
   const layDown = async (tablet: Tablet, ms = 600): Promise<void> => {
+    const from = tablet.rect;
     tablet.solid(false);
     await tablet.glide({ up: 0, yaw: 0 }, ms);
+    if (tablets.get(tablet.id) !== tablet) {
+      return;
+    }
     // Where it lies now is where the window goes on the board.
     const to = floor.toBoard(tablet.pose.at);
-    const r = tablet.rect;
+    const r = from.panel ? from : tablet.rect;
     const dx = to.x - (r.x + r.width / 2);
     const dy = to.y - (r.y + r.height / 2);
     if (Math.hypot(dx, dy) > 0.001) {
-      page.moveWindow(r.id, dx, dy);
+      if (r.panel) {
+        r.panel.move(dx, dy);
+      } else {
+        page.moveWindow(r.id, dx, dy);
+      }
     }
-    tablets.delete(r.id);
-    shadows.removeShadowCaster(tablet.slab);
-    tablet.dispose();
+    removeTablet(tablet);
     holes();
     log(`${r.title} laid down on the table`);
   };
   // The room as a World file: its lights and stand, and each lifted window as a surface referencing the board.
   const saveRoom = (): string =>
     roomSource(
-      [...tablets.values()].map(({ id, pose, rect }) => ({
-        window: id,
-        at: { x: pose.at.x, y: pose.at.y, z: pose.at.z },
-        yaw: pose.yaw,
-        width: rect.width / UNITS,
-        height: rect.height / UNITS,
-      })),
+      [...tablets.values()]
+        .filter((t) => !t.rect.panel)
+        .map(({ id, pose, rect }) => ({
+          window: id,
+          at: { x: pose.at.x, y: pose.at.y, z: pose.at.z },
+          yaw: pose.yaw,
+          width: rect.width / UNITS,
+          height: rect.height / UNITS,
+        })),
     );
   /** Opens a room file's tablets: windows it lists are lifted where it says, the others laid down. Returns the windows not open on the board. */
   const openRoom = (source: string): Promise<string[]> => standTablets(readRoom(source).tablets);
@@ -1063,7 +1080,7 @@ export const startBabylon = async (options: {
     if (hit && tablet) {
       const at = tablet.toBoard(hit.point);
       if (at && tablet.onBar(at)) {
-        if (e.button === 0 && doubleOnBar(tablet.id, e.timeStamp)) {
+        if (!tablet.rect.panel && e.button === 0 && doubleOnBar(tablet.id, e.timeStamp)) {
           void layDown(tablet);
           return;
         }
@@ -1237,7 +1254,11 @@ export const startBabylon = async (options: {
       const tablet = hit ? tabletOf(hit.mesh) : null;
       if (hit && tablet) {
         const at = tablet.toBoard(hit.point);
-        if (at && !tablet.onBar(at) && page.wheel(at, e.deltaX * scale, e.deltaY * scale)) {
+        if (
+          at &&
+          !tablet.onBar(at) &&
+          page.wheel(at, { x: e.deltaX * scale, y: e.deltaY * scale }, e)
+        ) {
           return;
         }
         tablet.zoomAt(Math.exp(-e.deltaY * scale * 0.0015), tablet.face(hit.point));
@@ -1880,6 +1901,47 @@ export const startBabylon = async (options: {
     }
   };
   headButton?.addEventListener("click", () => void headOn(!head?.active));
+  const sameFrame = (first: FloorWindow, second: FloorWindow) =>
+    first.x === second.x &&
+    first.y === second.y &&
+    first.width === second.width &&
+    first.height === second.height;
+  const syncTablet = (tablet: Tablet, current: FloorWindow | undefined) => {
+    // A panel moved or resized elsewhere must stand in its new frame.
+    // Retiring the old tablet also prevents a stale write on return to 2D.
+    if (!current || (current.panel && !sameFrame(current, tablet.rect))) {
+      removeTablet(tablet);
+      return true;
+    }
+    const moved = !sameFrame(current, tablet.rect);
+    tablet.follow(current);
+    tablet.draw();
+    return moved;
+  };
+  const deskIsStanding = () => options.desk && mode === "3d" && !moving;
+  const drawTablets = () => {
+    const standingDesk = deskIsStanding();
+    if (!tablets.size && !standingDesk) {
+      return;
+    }
+    const open = new Map(page.windows().map((w) => [w.id, w]));
+    let moved = false;
+    for (const tablet of [...tablets.values()]) {
+      if (syncTablet(tablet, open.get(tablet.id))) {
+        moved = true;
+      }
+    }
+    if (standingDesk) {
+      [...open.values()]
+        .filter((w) => w.panel)
+        .forEach((w) => {
+          liftWindow(w);
+        });
+    }
+    if (moved) {
+      holes();
+    }
+  };
   let lastViewer = performance.now();
   scene.onBeforeRenderObservable.add(() => {
     const now = performance.now();
@@ -1889,34 +1951,7 @@ export const startBabylon = async (options: {
       router.refreshHover();
     }
     world.draw();
-    if (tablets.size > 0) {
-      const open = page.windows();
-      let moved = false;
-      for (const t of [...tablets.values()]) {
-        const w = open.find((x) => x.id === t.id);
-        if (!w) {
-          // Closed on the page: the tablet goes with it.
-          tablets.delete(t.id);
-          shadows.removeShadowCaster(t.slab);
-          t.dispose();
-          moved = true;
-          continue;
-        }
-        if (
-          w.x !== t.rect.x ||
-          w.y !== t.rect.y ||
-          w.width !== t.rect.width ||
-          w.height !== t.rect.height
-        ) {
-          moved = true;
-        }
-        t.follow(w);
-        t.draw();
-      }
-      if (moved) {
-        holes();
-      }
-    }
+    drawTablets();
     floor.draw();
     const pageCursor = overPage || forwarding !== null ? pageCanvas()?.style.cursor || null : null;
     canvas.style.cursor = pageCursor ?? panelUi.cursor ?? objects.cursor ?? "";

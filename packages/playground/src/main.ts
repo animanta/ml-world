@@ -1,3 +1,5 @@
+import { mountedWindows } from "./world/desk-tablets";
+import type { FloorPage, FloorWindow } from "./floor";
 // The playground: drawings recorded into one document, replayed onto a canvas,
 // and made interactive through the scene and the event router.
 import {
@@ -377,18 +379,6 @@ Object.defineProperty(host, "canvasIrDrawn", {
   configurable: true,
 });
 
-/** A thing standing on the floor of a 3D room the board is laid out as: its footprint on the board, in board units. */
-interface FloorThing {
-  readonly id: string;
-  readonly kind: "ball" | "crate";
-  readonly x: number;
-  readonly y: number;
-  /** Its turn about the vertical, in radians, as seen from above. */
-  readonly angle: number;
-  readonly size: number;
-  readonly color: string;
-}
-
 /**
  * For a host that lays the board flat as the floor of a 3D room: the board's
  * scenes, to draw them itself at any part and detail; what is under a board
@@ -397,37 +387,8 @@ interface FloorThing {
  * dragged.
  */
 const floorHost = window as unknown as {
-  canvasIrFloor?: {
-    scene(): Scene;
-    cards(): Scene;
-    images(src: string): CanvasImageSource | undefined;
-    lod(): boolean;
-    view(): Matrix2D;
-    setView(view: Matrix2D): void;
-    bounds(): { x: number; y: number; width: number; height: number } | null;
-    background(): string;
-    hits(point: Point): boolean;
-    footprints(things: readonly FloorThing[] | null): void;
-    onFootprint: ((id: string, phase: "start" | "move" | "end", point: Point) => void) | null;
-    windows(): FloorWindow[];
-    moveWindow(id: string, dx: number, dy: number): void;
-    wheel(point: Point, deltaX: number, deltaY: number): boolean;
-    room(): unknown;
-    keepRoom(room: unknown): void;
-  };
+  canvasIrFloor?: FloorPage;
 };
-
-/** An open demo window on the board: its group, its title and its box, title bar included. */
-interface FloorWindow {
-  readonly id: string;
-  readonly title: string;
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-  /** How tall its title bar is. */
-  readonly bar: number;
-}
 
 const footprints = new Set<string>();
 
@@ -442,7 +403,7 @@ floorHost.canvasIrFloor = {
   background: () =>
     getComputedStyle(stage).backgroundColor || getComputedStyle(document.body).backgroundColor,
   hits: (point) => scene.hitTest(point).length > 0 || cards.scene.hitTest(point).length > 0,
-  windows: () => openWindows(),
+  windows: () => [...openWindows(), ...mountedWindows(board)],
   moveWindow: (id, dx, dy) => {
     moveWindowBy(id, dx, dy);
     board.select(board.selected);
@@ -456,20 +417,20 @@ floorHost.canvasIrFloor = {
     layout.room = room;
     remember();
   },
-  wheel: (at, deltaX, deltaY) => {
+  wheel: (at, delta, keys) => {
     const p = {
       x: view.a * at.x + view.c * at.y + view.e,
       y: view.b * at.x + view.d * at.y + view.f,
     };
     return board.wheel({
       ...p,
-      deltaX,
-      deltaY,
+      deltaX: delta.x,
+      deltaY: delta.y,
       timeStamp: performance.now(),
-      altKey: false,
-      shiftKey: false,
-      ctrlKey: false,
-      metaKey: false,
+      altKey: keys.altKey,
+      shiftKey: keys.shiftKey,
+      ctrlKey: keys.ctrlKey,
+      metaKey: keys.metaKey,
     });
   },
   footprints: (things) => {

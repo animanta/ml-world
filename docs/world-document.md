@@ -53,14 +53,16 @@ or [navigate another sample](mounts.md#sample-windows). Converting the remaining
 built-in windows to independent documents is part of the
 [Playground plan](world-base.md#the-playground-on-this-base).
 
-**View in 3D** tilts the same desk and stands its open demo windows up as tablets.
-Centre a window first to frame it in the 3D view. **Look from above** lays the
-windows back down where they stand. This applies to Playground demo windows.
-Use the 2D desk or scene editor for mounted documents.
-The board saves the room with itself as its root `room` parameter: where each crate and
-ball rests and which windows stand as tablets. Reopening the board and choosing **View in 3D**
-shows the room as it was left. **Drawings in 3D** opens the three.js room over the board, with the live
-board on its big screen; **Back to the board** closes it.
+Centre a demo or mounted document and choose **View in 3D**. The desk tilts
+and its windows stand up as tablets. Drag the grip above a mounted document
+to carry it. **Look from above** lays the windows back down where they stand.
+Writers save the new panel positions on return. The desk keeps each mount’s
+original rotation, source reference and access requirements.
+
+The board’s `room` parameter records crate and ball positions and which built-in
+windows stand as tablets. Mounted tablets use the existing desk placements.
+**Drawings in 3D** opens the three.js room with the live board on its big screen.
+Choose **Back to the board** to close it.
 
 Rules, Breakable, Lighting and Play Pelican Ride replace the board in the same frame.
 **Back to the board** restores it. Rules remembers its initial mode. Shell closes

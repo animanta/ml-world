@@ -2025,7 +2025,7 @@
       "count": 86
     },
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 15
+      "count": 14
     },
     "@typescript-eslint/no-misused-promises": {
       "count": 2
@@ -2052,7 +2052,7 @@
       "count": 13
     },
     "max-depth": {
-      "count": 8
+      "count": 6
     },
     "max-lines": {
       "count": 1
@@ -2971,9 +2971,6 @@
     },
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
     },
     "@typescript-eslint/no-unsafe-class-instance-assignment": {
       "count": 2

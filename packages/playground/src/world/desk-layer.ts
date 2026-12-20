@@ -1,3 +1,4 @@
+import { localPoint, showTablets } from "./desk-tablets";
 import { SampleView } from "./sample-view";
 import { beside } from "./desk-anchors";
 import type { ViewRequest } from "./desk-anchors";
@@ -38,17 +39,6 @@ function panel(shown: ShownMount) {
     nodes: element ? [...placedNodes(element.nodes(), mount.placements), ...anchors] : [],
     available: !!element,
     problem,
-  };
-}
-
-/** Board coordinates point down, mounted item positions point up. */
-function localPoint({ entity, units }: Panel, point: Point) {
-  const angle = turnOf(entity.worldRotation);
-  const x = (point.x - entity.worldPosition.x) / units;
-  const y = (point.y - entity.worldPosition.y) / units;
-  return {
-    x: x * Math.cos(angle) + y * Math.sin(angle),
-    y: x * Math.sin(angle) - y * Math.cos(angle),
   };
 }
 
@@ -214,6 +204,14 @@ export class DeskLayer {
 
   show(mounts: readonly ShownMount[]) {
     this.entries = mounts.map(panel);
+    showTablets(this.board, this.entries, {
+      paint: draw,
+      move: (entity, point) => {
+        if (this.editable && this.entries.some((entry) => entry.entity === entity)) {
+          this.actions.move(entity, point);
+        }
+      },
+    });
     this.links.update(this.entries);
     this.board.render();
   }

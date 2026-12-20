@@ -42,7 +42,7 @@ export interface FloorPage {
   /** Moves a window, with all it holds, across the board. */
   moveWindow(id: string, dx: number, dy: number): void;
   /** Offers a wheel at a board point to what is drawn there; false when nothing keeps it. */
-  wheel(point: Point, deltaX: number, deltaY: number): boolean;
+  wheel(point: Point, delta: Point, keys: WheelEvent): boolean;
   /** The room around the board as the board last saved it, if the page keeps one. */
   room?(): unknown;
   /** Saves the room around the board with the board. */
@@ -59,6 +59,13 @@ export interface FloorWindow {
   readonly height: number;
   /** How tall its title bar is. */
   readonly bar: number;
+  /** Mounted documents draw outside the board scene and supply their own live face. */
+  readonly panel?: {
+    paint(ctx: CanvasRenderingContext2D, device: Matrix2D): void;
+    toBoard(point: Point): Point;
+    onBar(point: Point): boolean;
+    move(dx: number, dy: number): void;
+  };
 }
 
 export interface FloorThing {
@@ -66,6 +73,7 @@ export interface FloorThing {
   readonly kind: "ball" | "crate";
   readonly x: number;
   readonly y: number;
+  /** Its turn about the vertical, in radians, as seen from above. */
   readonly angle: number;
   readonly size: number;
   readonly color: string;
