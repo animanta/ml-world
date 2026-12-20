@@ -8,6 +8,7 @@
 import { MountDrag } from "./mount-drag";
 import type { RoomStage, MountDrop } from "./mount-drag";
 
+import { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -165,6 +166,10 @@ export class MountLayer {
       picture?.space ?? (element ? undefined : panelLabel(problem ?? entity.kind, space));
     if (drawing) {
       this.painted(material, { name: `${entity.id}/space`, drawing, half: space });
+      // Write panel depth before transparent cards. Distance sorting can hide a lower card.
+      if (element) {
+        material.transparencyMode = Material.MATERIAL_ALPHATEST;
+      }
     }
     panel.setMaterialById(material.id);
   }
@@ -181,6 +186,9 @@ export class MountLayer {
   private item(spot: Spot, picture?: ElementPicture): void {
     const drawing = picture?.nodes?.get(spot.node.id);
     const mesh = drawing ? this.card(spot, drawing) : this.box(spot);
+    if (!drawing && drawnByParent(spot.node, picture)) {
+      mesh.visibility = 0;
+    }
     if (spot.node.move === "fixed") {
       mesh.isPickable = false;
     } else {
@@ -226,6 +234,11 @@ export class MountLayer {
     box.setMaterialById(this.material(`${mountId}/${node.id}/paint`, colorOf(node.id)).id);
     return box;
   }
+}
+
+/** Keep hit targets for controls already painted by their parent, such as notes on a sheet. */
+function drawnByParent(node: ElementNode, picture?: ElementPicture) {
+  return node.move !== "free" && node.parent && picture?.nodes?.has(node.parent);
 }
 
 function panelLabel(label: string, half: WorldPosition) {

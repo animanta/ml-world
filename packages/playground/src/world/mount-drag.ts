@@ -29,6 +29,7 @@ interface Dragging extends Item {
   readonly mesh: AbstractMesh;
   readonly camera: Camera;
   readonly start: Vector3;
+  readonly visibility: number;
 }
 
 export class MountDrag {
@@ -99,7 +100,14 @@ export class MountDrag {
     const camera = scene.activeCamera ?? this.stage.camera;
     camera.detachControl();
     canvas.setPointerCapture(event.pointerId);
-    this.active = { ...item, mesh, start, pointer: event.pointerId, camera };
+    this.active = {
+      ...item,
+      mesh,
+      start,
+      pointer: event.pointerId,
+      camera,
+      visibility: mesh.visibility,
+    };
   }
 
   private onPlane(event: PointerEvent, root: TransformNode) {
@@ -126,6 +134,7 @@ export class MountDrag {
     if (!at) {
       return;
     }
+    drag.mesh.visibility = drag.visibility || 0.55;
     const { position } = drag.node;
     drag.mesh.position.x = position.x + (at.x - drag.start.x);
     drag.mesh.position.y = position.y + (at.y - drag.start.y);
@@ -137,6 +146,7 @@ export class MountDrag {
       return;
     }
     this.active = undefined;
+    drag.mesh.visibility = drag.visibility;
     drag.mesh.position.x = drag.node.position.x;
     drag.mesh.position.y = drag.node.position.y;
     const { canvas, scene } = this.stage;
