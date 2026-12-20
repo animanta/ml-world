@@ -79,6 +79,7 @@ import { characterFaceNote, faceNote } from "./motion/face-note";
 import { ObjectPanel } from "./motion/object-panel";
 import { Capture } from "./motion/capture";
 import { Character, ROBOT, mannequinSpec } from "./motion/character";
+import { PartnerView } from "./motion/partner";
 import { sceneControls } from "./motion/scene-controls";
 import { Crowd } from "./motion/crowd";
 import { framing, meanRoot } from "./motion/framing";
@@ -218,6 +219,8 @@ for (const [name, spec] of [
     (e) => console.error(`the ${name} didn't load`, e),
   );
 }
+
+const partner = new PartnerView(scene, mannequinUrl);
 
 const people = new People();
 
@@ -446,11 +449,17 @@ const select = (joint: JointName | null): void => {
   overlay.show({ selected: joint });
 };
 
-/** Opens a take for replay, with its video if there is one. */
-const openTake = (take: Take, videoBlob: Blob | null = null): void => {
-  stopLive();
-  state.take = take;
-  state.rigs = new Map();
+/** Hold the shorter performance at its last frame until both finish. */
+function resetClock(take: Take): void {
+  clock.pause();
+  clock.load(
+    Math.max(duration(take), partner.length),
+    take.frames.map((frame) => frame.t),
+  );
+  clock.play();
+}
+
+function replayVideo(videoBlob: Blob | null): void {
   if (state.videoUrl) {
     URL.revokeObjectURL(state.videoUrl);
   }
@@ -463,14 +472,20 @@ const openTake = (take: Take, videoBlob: Blob | null = null): void => {
   } else {
     video.removeAttribute("src");
   }
+}
+
+const openTake = (take: Take, videoBlob: Blob | null = null, keepPartner = false): void => {
+  if (!keepPartner) {
+    partner.clear();
+  }
+  stopLive();
+  state.take = take;
+  state.rigs = new Map();
+  replayVideo(videoBlob);
   still.hidden = !!state.videoUrl || !take.images?.length;
   cameraBox.classList.toggle("mirrored", !!take.camera.mirrored);
   setupSelect.value = take.setup;
-  clock.load(
-    duration(take),
-    take.frames.map((f) => f.t),
-  );
-  clock.play();
+  resetClock(take);
   liveChart.show(take.other?.live, duration(take));
   overlay.show({
     image: { width: take.camera.width, height: take.camera.height },
@@ -531,6 +546,7 @@ const stopLive = (): void => {
 };
 
 const startLive = async (facing: "user" | "environment"): Promise<void> => {
+  partner.clear();
   state.live = true;
   state.take = null;
   crowd.clear();
@@ -801,14 +817,15 @@ const viewButtons = Array.from(
 /** Where everyone is: the take's own person and everyone else, now when live, else on average over the take. */
 const everyoneWhere = (): Vec3[] => {
   const own = state.live ? (currentBody()?.root ?? null) : meanRoot(state.bodies);
-  return [...(own ? [own] : []), ...crowd.where()];
+  return [...(own ? [own] : []), ...crowd.where(), ...partner.where()];
 };
 
 /** Aims the view turned around the body at the middle of everyone, far enough back to show them all. */
 const frameEveryone = (): void => {
   const { target, radius } = framing(everyoneWhere(), currentRoot());
   orbit.target = new Vector3(target.x, target.y + 0.2, target.z);
-  orbit.radius = radius;
+  // Leave space for outstretched arms and a partner closer to the orbit camera.
+  orbit.radius = partner.recording ? radius * 1.35 : radius;
 };
 
 const aimViews = (): void => {
@@ -1100,9 +1117,18 @@ sceneControls(
     },
     height: heightInput,
     face: faceToggle,
-    openTake: (text, video) => {
+    partner,
+    frame: frameEveryone,
+    current: () => state.take,
+    refresh: () => {
+      if (state.take) {
+        resetClock(state.take);
+        aimViews();
+      }
+    },
+    openTake: (take, video) => {
       sourceSelect.value = "replay";
-      openTake(loadTake(text), video);
+      openTake(take, video, true);
     },
     download,
     tell: (text) => {
@@ -1138,6 +1164,7 @@ engine.runRenderLoop(() => {
     crowd.at(frameIndexAt(state.take, clock.t));
   }
   crowd.show(state.live || !!state.take);
+  partner.show(clock.t);
   if (body) {
     const target = floorUnder(body, root);
     floorY = floorY === -1 ? target : floorY + (target - floorY) * Math.min(1, dt / 300);

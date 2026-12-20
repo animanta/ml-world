@@ -30,11 +30,20 @@ export interface TakeFile {
   readonly digest: string;
 }
 
-export interface MotionScene {
+export interface Performer {
   readonly figure: Figure;
   readonly height?: number;
   readonly motion?: MotionValue & { readonly take: TakeFile };
   readonly face?: FaceValue;
+}
+
+export interface Partner extends Performer {
+  readonly motion: NonNullable<Performer["motion"]>;
+  readonly position: { readonly x: number; readonly y: number; readonly z: number };
+}
+
+export interface MotionScene extends Performer {
+  readonly partner?: Partner;
 }
 
 /** The resource a saved take is: named by `name`, with the digest of `text`. */
@@ -55,7 +64,7 @@ function element(id: string, kind: string, props: Readonly<Record<string, unknow
   };
 }
 
-function resources({ figure, motion }: MotionScene) {
+function resources({ figure, motion }: Performer, prefix: string) {
   const model = { uri: FIGURES[figure], type: "model/gltf-binary" };
   const take = motion && {
     uri: motion.take.uri,
@@ -63,31 +72,37 @@ function resources({ figure, motion }: MotionScene) {
     digest: motion.take.digest,
   };
   return [
-    { tag: "resource", id: "model", props: model, content: [] },
-    ...(take ? [{ tag: "resource", id: "take", props: take, content: [] }] : []),
+    { tag: "resource", id: prefix + "model", props: model, content: [] },
+    ...(take ? [{ tag: "resource", id: prefix + "take", props: take, content: [] }] : []),
   ];
 }
 
-function characterNode(scene: MotionScene) {
-  const character = element("character", "character", {
-    resource: "model",
+function characterNode(scene: Performer, prefix: string) {
+  const id = prefix + "character";
+  const character = element(id, "character", {
+    ...("position" in scene && { position: scene.position }),
+    resource: prefix + "model",
     parameters: scene.height === undefined ? {} : { height: scene.height },
   });
   if (scene.motion) {
     const { start, rate, loop, person } = scene.motion;
     const value = { start, rate, loop, ...(person !== undefined && { person }) };
     character.content.push(
-      element("character/motion", "motion", { resource: "take", parameters: value }),
+      element(`${id}/motion`, "motion", { resource: prefix + "take", parameters: value }),
     );
   }
   if (scene.face) {
-    character.content.push(element("character/face", "face", { parameters: scene.face }));
+    character.content.push(element(`${id}/face`, "face", { parameters: scene.face }));
   }
   return character;
 }
 
 /** The scene as a World file. */
 export function motionSceneSource(scene: MotionScene): string {
+  const partner = scene.partner;
+  if (partner && (!scene.motion || partner.motion.take.uri === scene.motion.take.uri)) {
+    throw new Error("Choose two takes with distinct file names");
+  }
   const table = openWorldJson({
     schemaId: worldSchema.id,
     schemaVersion: worldSchema.version,
@@ -99,8 +114,10 @@ export function motionSceneSource(scene: MotionScene): string {
         pin("pin:character", characterV1),
         pin("pin:motion", motionV1),
         pin("pin:face", faceV1),
-        ...resources(scene),
-        characterNode(scene),
+        ...resources(scene, ""),
+        ...(partner ? resources(partner, "partner/") : []),
+        characterNode(scene, ""),
+        ...(partner ? [characterNode(partner, "partner/")] : []),
       ],
     },
   });
@@ -129,11 +146,29 @@ export function readMotionScene(source: string): MotionScene {
   if (world.value.profile !== PROFILE) {
     throw new Error(`Expected a ${PROFILE} scene`);
   }
-  const [character, ...more] = charactersOf(world.value);
-  if (!character || more.length) {
-    throw new Error("A motion scene shows one character");
+  return castOf(charactersOf(world.value));
+}
+
+function castOf(cast: Character[]): MotionScene {
+  const [first] = cast;
+  if (cast.length === 1 && first) {
+    return sceneOf(first);
   }
-  return sceneOf(character);
+  const lead = cast.find(({ entity }) => entity.id === "character");
+  const other = cast.find(({ entity }) => entity.id === "partner/character");
+  if (cast.length !== 2 || !lead?.motion || !other) {
+    throw new Error("Expected a lead and a partner with their own takes");
+  }
+  return { ...sceneOf(lead), partner: partnerOf(other, lead.motion.take) };
+}
+
+function partnerOf(other: Character, lead: WorldResource): Partner {
+  const partner = sceneOf(other);
+  if (!partner.motion || !partner.motion.take.digest || !lead.digest) {
+    throw new Error("Both performances need pinned takes");
+  }
+  const { x, y, z = 0 } = other.entity.position;
+  return { ...partner, motion: partner.motion, position: { x, y, z } };
 }
 
 function sceneOf({ model, motion, face, value }: Character): MotionScene {

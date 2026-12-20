@@ -2536,7 +2536,7 @@
   },
   "packages/playground/src/motion-main.ts": {
     "@typescript-eslint/naming-convention": {
-      "count": 36
+      "count": 35
     },
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 6

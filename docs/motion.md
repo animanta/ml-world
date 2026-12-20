@@ -168,6 +168,22 @@ the mannequin or robot, its `motion` references the adjacent take by media type 
 and optional `face` enables expressions. **Open scene** accepts scene, take and optional video,
 rejects missing or mismatched takes and restores character, height and face settings.
 
+### Replay two performances together
+
+In [Motion Lab](https://animanta.github.io/ml-world/motion.html), record a take and choose
+**Settings → Save take**. Record or open the lead performance, then choose **Add partner**
+and select the first recording’s JSON file. The partner starts on the other model. Change
+**Partner offset (m)** to move it sideways. Close Settings to see both. Scrubbing moves
+both recordings together. The shorter one holds its last frame until the longer one ends.
+
+**Save scene** downloads a World file and two takes. Allow multiple downloads and keep the
+original file names. Select all three in **Open scene**. Each character has its own motion
+resource and digest. Replacing or removing the partner leaves the lead take alone.
+Opening a new lead take or starting live capture clears the partner, so save first.
+This workflow uses local files. BVH and glTF export still cover the lead recording and
+people captured in it. Hosted staging and animatic shots remain tracked in
+[#40](https://github.com/animanta/ml-world/issues/40).
+
 ## The bench
 
 `motion-bench.html` retargets Wave, Reach and pinch, Joust, Squat and Out of frame to the

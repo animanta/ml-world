@@ -62,3 +62,37 @@ test("a character this page does not have is refused", () => {
     readMotionScene(motionSceneSource(scene).replace('uri="robot.glb"', 'uri="dragon.glb"')),
   ).toThrow("This page has no character dragon.glb");
 });
+
+test("a partner keeps a separate rig, offset, clock and digest across reopens", async () => {
+  const other = saveTake(synthesize(wave, { fps: 15 }).take);
+  const second = await takeFile("partner-wave.json", other);
+  const pair: MotionScene = {
+    ...scene,
+    partner: {
+      figure: "mannequin",
+      position: { x: 1.3, y: 0, z: -0.5 },
+      motion: { start: 0.5, rate: 0.75, loop: false, take: second },
+    },
+  };
+  const source = motionSceneSource(pair);
+  const reopened = readMotionScene(source);
+  expect(reopened).toEqual(pair);
+  expect(motionSceneSource(reopened)).toBe(source);
+  expect(source).toContain('id="partner/character"');
+  const files = [new File([other], second.uri), new File([text], take.uri)];
+  expect(await loadTakeFile(second, files)).toBe(other);
+  expect(await loadTakeFile(take, files)).toBe(text);
+  expect(await refusal(loadTakeFile(second, [new File([text], second.uri)]))).toContain(
+    "not the take",
+  );
+  expect(() =>
+    motionSceneSource({
+      ...scene,
+      partner: {
+        figure: "robot",
+        position: { x: 1, y: 0, z: 0 },
+        motion: { start: 0, rate: 1, loop: false, take },
+      },
+    }),
+  ).toThrow("distinct file names");
+});
