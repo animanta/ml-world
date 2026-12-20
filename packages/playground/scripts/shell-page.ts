@@ -33,11 +33,6 @@ export const EXPERIMENTS: readonly PageSource[] = [
     tag: '<script type="module" src="./main.ts"></script>',
     name: "rules",
   },
-  {
-    html: "game.html",
-    tag: '<script type="module" src="./game-main.ts"></script>',
-    name: "game",
-  },
 ];
 
 export const BOARD_PAGE: PageSource = {

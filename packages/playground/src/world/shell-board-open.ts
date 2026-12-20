@@ -1,3 +1,4 @@
+import { isCourse } from "./ride-course";
 // The Animanta editor's board: the Playground itself, keeping its board in
 // the World document the editor is open on. A World Animanta has just
 // created can also start as a sample document or an empty scene.
@@ -134,11 +135,15 @@ function refresh(): void {
   }
 }
 
+function needsScene() {
+  return authoring.world.space === "3d" || isCourse(authoring.world);
+}
+
 async function displayWorld(): Promise<void> {
   if (!isUntouched(authoring.world)) {
     links?.querySelector('a[href="?room"]')?.remove();
     links?.querySelector(".sample-document")?.remove();
-    if (authoring.world.space === "3d") {
+    if (needsScene()) {
       closeDesk();
       store.stop();
       detach();

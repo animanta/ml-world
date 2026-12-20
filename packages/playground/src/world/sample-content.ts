@@ -1,4 +1,5 @@
 import type { MountContext } from "@canvas-ir/world-document";
+import { rideWindow } from "./ride-window";
 import { machineWindow } from "./machine-window";
 import { SandboxWindow } from "./sandbox-window";
 import { paintWindow } from "./paint-window";
@@ -31,8 +32,7 @@ export function sampleContent(name: string, render: () => void, context: MountCo
   const painting = name === "paint" ? paintWindow(components, context) : undefined;
   const physics =
     name === "physics" ? new SandboxWindow({ scene, components }, context, render) : undefined;
-  const machine = name === "machine" ? machineWindow(components, context, render) : undefined;
-  const shared = machine ?? physics ?? painting;
+  const shared = simulation(name, components, { context, render }) ?? physics ?? painting;
   const demo = shared ?? create(name, { scene, router }, host);
   return {
     scene,
@@ -47,6 +47,17 @@ export function sampleContent(name: string, render: () => void, context: MountCo
       }
     },
   };
+}
+
+function simulation(
+  name: string,
+  components: Components,
+  { context, render }: { context: MountContext; render: () => void },
+) {
+  if (name === "ride") {
+    return rideWindow(components, render, { context });
+  }
+  return name === "machine" ? machineWindow(components, context, render) : undefined;
 }
 
 function create(

@@ -132,6 +132,18 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Pelican Ride
+
+Choose **Sample document → Pelican Ride** in a new World. Open the course
+from Materials or use **Add document** on another desk. Toggle **Pedal**
+or **Reverse**, then **Flap** to clear the lakes. Fish restore wing stamina.
+**Pause** releases the controls. Choose a direction to resume or **Reset**
+to start over. In the standalone World you can also hold the arrow keys
+and Space, and press R to reset.
+
+The course stores terrain, lakes, fish, signs, checkpoints and crates with
+bodies. Each view runs its own race. Riding leaves both documents unchanged.
+
 ### Goldberg machine
 
 Choose **Sample document → Goldberg machine** in a new World. Use **Run**

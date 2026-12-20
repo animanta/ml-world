@@ -276,13 +276,8 @@ export interface GameUi {
   readonly message: (text: string | null) => void;
 }
 
-/** Which keys or touch buttons are held. */
-export const input = { right: false, left: false, flap: false };
-
-export const startGame = (
-  ui: GameUi,
-  course: Course = PELICAN_COURSE,
-): { restart: () => void; scene: Scene } => {
+export const startGame = (ui: GameUi, course: Course = PELICAN_COURSE) => {
+  const input = { right: false, left: false, flap: false };
   const { base: BASE, end: END, fish: FISH, checkpoints: CHECKPOINTS } = course;
   const ground = (x: number): number => groundY(course, x);
   const record = new RecordingContext();
@@ -502,10 +497,12 @@ export const startGame = (
     return hit;
   };
 
-  let last = performance.now();
-  const frame = (now: number): void => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
+  let now = 0;
+  const frame = (
+    dt: number,
+    { width, height, dpr }: { width: number; height: number; dpr: number },
+  ): void => {
+    now += dt * 1000;
     const onGround = grounded(rear) || grounded(front);
 
     // Pedals drive the rear wheel; in the air the arrows lean the bike instead.
@@ -639,9 +636,6 @@ export const startGame = (
     }
 
     // The camera leads the bike a little; it moves in whole device pixels, so the renderer scrolls what it drew.
-    const dpr = window.devicePixelRatio || 1;
-    const width = ui.canvas.clientWidth;
-    const height = ui.canvas.clientHeight;
     const v = chassis.getLinearVelocity();
     const target = {
       x: x - width * 0.35 + v.x * physics.scale * 0.25,
@@ -665,18 +659,20 @@ export const startGame = (
     );
     renderer.render();
     ui.hud({ fish: caught, total: FISH.length, stamina, time, speed: Math.abs(v.x) });
-    requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
-  // For tests and the curious: where the bike is.
-  (globalThis as { pelicanRide?: unknown }).pelicanRide = {
-    chassis,
-    rear,
-    front,
-    physics,
-    scene,
-    drive,
-    state: () => ({ dead, finished, checkpoint, input }),
+  return {
+    restart,
+    frame,
+    input,
+    finished: () => finished,
+    debug: {
+      chassis,
+      rear,
+      front,
+      physics,
+      scene,
+      drive,
+      state: () => ({ dead, finished, checkpoint, input }),
+    },
   };
-  return { restart, scene };
 };

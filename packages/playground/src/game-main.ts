@@ -1,5 +1,5 @@
 // The game page: keys and touch buttons, the HUD, and the game itself.
-import { input, startGame } from "./game";
+import { startGame } from "./game";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 
@@ -23,6 +23,21 @@ const game = startGame({
     message.textContent = text ?? "";
   },
 });
+
+const { input } = game;
+(globalThis as { pelicanRide?: unknown }).pelicanRide = game.debug;
+let last = performance.now();
+
+function animate(now: number) {
+  game.frame(Math.max(0, Math.min(0.05, (now - last) / 1000)), {
+    width: canvas.clientWidth,
+    height: canvas.clientHeight,
+    dpr: window.devicePixelRatio || 1,
+  });
+  last = now;
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
 
 const keys: Record<string, keyof typeof input> = {
   ArrowRight: "right",

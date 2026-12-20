@@ -39,7 +39,7 @@ If unavailable, Play reports the limitation.
 
 ### Board and room
 
-New and 2D Worlds open on the Playground board. Each edit updates changed elements
+New Worlds and 2D boards open on the Playground desk. Each edit updates changed elements
 by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
 The map, both books, table, series, galaxy, painting and physics sandbox
 save whether they are open in the World’s `openDemos` parameter. Opening or closing
@@ -50,6 +50,7 @@ To give a sample its own history and permissions, create a World and choose
 a window and launcher. The [physics sandbox](mounts.md#physics-sandbox) also
 saves its pieces and their bodies. **Force graph** starts with editable drawings
 and links. **Goldberg machine** opens its own [3D simulation](mounts.md#goldberg-machine).
+**Pelican Ride** saves a [playable course](mounts.md#pelican-ride) as a 2D World.
 Open any sample directly from Materials.
 On a second desk, use **Add document** to [sort the live table](mounts.md#live-table),
 [paint the landscape](mounts.md#paint-by-numbers), [move graph nodes](mounts.md#force-graph)
@@ -68,7 +69,8 @@ windows stand as tablets. Mounted tablets use the existing desk placements.
 **Drawings in 3D** opens the three.js room with the live board on its big screen.
 Choose **Back to the board** to close it.
 
-Rules, Breakable, Lighting and Play Pelican Ride replace the board in the same frame.
+**Play Pelican Ride** opens a movable game window on the desk.
+Rules, Breakable and Lighting replace the board in the same frame.
 **Back to the board** restores it. Rules remembers its initial mode. Shell closes
 frames on page navigation and disallows nested frames, so links to separate pages
 like Spatial desk, Drawings in 3D and the standalone World editor are omitted.

@@ -1,3 +1,5 @@
+import { courseSource } from "../game-course";
+import { PELICAN_COURSE } from "../pelican-course";
 import { initialMachine, machineName } from "./machine-sample";
 import { batch } from "../physics-demo";
 import { sandboxNodes } from "../physics-scene";
@@ -10,7 +12,10 @@ import { saveBoardLayout } from "./board-source";
 import { isUntouched } from "./shell-board";
 import { syncWorld } from "./world-sync";
 
-const choices = new Map(samples).set("graph", "Force graph").set("machine", machineName);
+const choices = new Map(samples)
+  .set("graph", "Force graph")
+  .set("machine", machineName)
+  .set("ride", "Pelican Ride");
 
 export function startSample(builder: ChangeBuilder, name: string) {
   const current = projectWorld(builder.current());
@@ -25,6 +30,9 @@ export function startSample(builder: ChangeBuilder, name: string) {
 }
 
 function sampleFile(name: string) {
+  if (name === "ride") {
+    return courseSource(PELICAN_COURSE);
+  }
   if (name === "machine") {
     return initialMachine();
   }

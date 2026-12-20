@@ -13,7 +13,7 @@ type Content = ReturnType<typeof sampleContent>;
 
 // Full frame in demo pixels. Measuring a mount must not load a book or allocate a series.
 function dimensions(name: string) {
-  if (name === "machine") {
+  if (name === "machine" || name === "ride") {
     return { width: 1120, height: 686 };
   }
   if (name === "physics") {
@@ -207,7 +207,11 @@ export class SampleView {
     ctx.fillRect(0, 0, width, (2 * y) / scale);
     ctx.fillStyle = "#183453";
     ctx.font = "600 19px system-ui";
-    ctx.fillText(samples.get(this.name) ?? machineName, 16, 30);
+    ctx.fillText(
+      samples.get(this.name) ?? (this.name === "ride" ? "Pelican Ride" : machineName),
+      16,
+      30,
+    );
     if (this.content) {
       this.drawBody(ctx, frame, this.content);
     } else {
@@ -283,7 +287,7 @@ function view(name: string): ElementPackage {
 }
 
 export const sampleViews = new Map<string, ElementPackage>(
-  [...samples.keys(), "graph", "machine"].map((name) => [
+  [...samples.keys(), "graph", "machine", "ride"].map((name) => [
     name,
     name === "table" ? tableView : view(name),
   ]),

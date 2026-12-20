@@ -30,6 +30,12 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Run a Goldberg machine
+
+Choose **Sample document → Goldberg machine** and use **Run** to send
+the gold ball to its target. Open the same machine on another desk with
+**Add document**. Switch cameras and reset it independently in either view.
+
 ### Add pieces to a shared physics sandbox
 
 Choose **Sample document → Physics sandbox** in a new World and mount it

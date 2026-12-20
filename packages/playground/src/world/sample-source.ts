@@ -1,3 +1,4 @@
+import { rideCourse } from "./ride-course";
 import { machineWorld } from "./machine-sample";
 import { setup } from "./sandbox-setup";
 import { matchesPin, projectWorld } from "@canvas-ir/world-document";
@@ -25,8 +26,8 @@ export function sampleSource(table: Table, name: string) {
   if (!world.ok) {
     return undefined;
   }
-  if (name === "machine") {
-    return machineWorld(world.value) ? world.value : undefined;
+  if (["machine", "ride"].includes(name)) {
+    return dedicated(world.value) === name ? world.value : undefined;
   }
   if (world.value.profile !== BOARD_PROFILE || !supports(world.value, name)) {
     return undefined;
@@ -40,8 +41,9 @@ export function singleSample(table: Table) {
   if (!world.ok) {
     return undefined;
   }
-  if (machineWorld(world.value)) {
-    return "machine";
+  const name = dedicated(world.value);
+  if (name) {
+    return name;
   }
   if (isGraph(world.value)) {
     const network = graph(table);
@@ -53,6 +55,13 @@ export function singleSample(table: Table) {
     return onlySandbox(world.value);
   }
   return singleWindow(world.value);
+}
+
+function dedicated(world: WorldSnapshot) {
+  if (machineWorld(world)) {
+    return "machine";
+  }
+  return rideCourse(world) ? "ride" : undefined;
 }
 
 function onlySandbox(world: WorldSnapshot) {

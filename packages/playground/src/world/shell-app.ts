@@ -1,3 +1,4 @@
+import { isCourse } from "./ride-course";
 import { installProvider } from "./shell-formats";
 import { docong } from "./docong";
 // The Animanta editor's app script, `app.js`, which `editor.js` loads once it
@@ -21,6 +22,6 @@ void sdk.discoverHost(parentOrigin).then(({ savedPreview }) => {
   }
 });
 
-await (world.space === "3d" && !isUntouched(world)
+await ((world.space === "3d" || isCourse(world)) && !isUntouched(world)
   ? import("./shell-scene")
   : import("./shell-board-open"));

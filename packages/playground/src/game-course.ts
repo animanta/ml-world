@@ -258,7 +258,10 @@ function lakeOf({ parameters: held }: WorldEntity) {
 
 /** Read a course from a World file. */
 export function readCourse(source: string): Course {
-  const world = openCourse(source);
+  return courseOf(openCourse(source));
+}
+
+export function courseOf(world: WorldSnapshot): Course {
   const elementsOf = byKind(world);
   const bodies = bodiesOf(world);
   return {

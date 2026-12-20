@@ -1,3 +1,5 @@
+import { readCourse, courseSource } from "../src/game-course";
+import { PELICAN_COURSE } from "../src/pelican-course";
 import { dropBodies } from "../src/world/sandbox-window";
 import { openBoard } from "../src/world/board-layout";
 import { saveFills } from "../src/world/paint-window";
@@ -272,4 +274,21 @@ test("a Goldberg sample is a standalone 3D World and retains its dedicated mount
   expect(sampleViews.get("machine")?.declaration.name).toBe("canvas-ir.machine-view");
   expect(builder.read("domino3/body")).toBeDefined();
   expect(builder.read("target")).toBeDefined();
+});
+
+test("Pelican Ride shares a native course, including checkpoint and body data", () => {
+  const builder = seed();
+  startSample(builder, "ride");
+  expect(readCourse(worldToSource(builder.current()))).toEqual(PELICAN_COURSE);
+  expect(singleSample(builder.current())).toBe("ride");
+  expect(sampleViews.get("ride")?.declaration.name).toBe("canvas-ir.ride-view");
+  builder.set("pin:fish", ["declaration"], "9.0.0");
+  expect(singleSample(builder.current())).toBeUndefined();
+});
+
+test("incomplete or unbounded courses never start a simulation", () => {
+  for (const change of [{ checkpoints: [] }, { end: 1e20 }, { lakes: [{ from: 30, to: 5 }] }]) {
+    const file = openWorldSource(courseSource({ ...PELICAN_COURSE, ...change }));
+    expect(file.ok && singleSample(file.value)).toBeUndefined();
+  }
 });

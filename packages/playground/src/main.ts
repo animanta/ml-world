@@ -147,7 +147,13 @@ const sources = new Map<string, string>();
 
 const recorderOptions: RecordingContextOptions = {
   captureSource: true,
-  describeImage: images.describe,
+  // The game screen changes each frame. Tracing its initial transparent pixels would hide it.
+  describeImage: (image) => {
+    if (image instanceof HTMLCanvasElement && image === images.get("ride:screen")) {
+      return { src: "ride:screen", width: image.width, height: image.height };
+    }
+    return images.describe(image);
+  },
 };
 
 // The playground's controls: cards in a scene of their own, drawn over the board with its view.
@@ -1250,6 +1256,7 @@ const exists = (id: string): boolean =>
 
 /** Each demo window's group on the board, by its icon's id. */
 const WINDOW_OF: Record<string, string> = {
+  ride: "ride:window",
   pelican: `${PELICAN_ID}:window`,
   physics: `${PHYSICS_ID}:window`,
   graph: `${GRAPH_ID}:window`,
@@ -1419,6 +1426,7 @@ function withWindows(ids: readonly string[]): string[] {
 /** The demos' windows open now: each one's group (a frame for a drawn demo), title and box. */
 function openWindows(): FloorWindow[] {
   const groups: readonly (readonly [string, string, number])[] = [
+    ["ride:window", "Pelican Ride", 40],
     [`${PELICAN_ID}:window`, "Pelican", 40],
     [`${PHYSICS_ID}:window`, "Physics", 40],
     [`${GRAPH_ID}:window`, "Graph", 40],
@@ -1899,6 +1907,28 @@ if (deskFixture || Object.keys(layout.works).length > 0) {
   mountDeskControls();
 }
 
+let courseWindow: { close: () => void; refresh: () => void } | undefined;
+
+async function playCourse() {
+  const { rideWindow } = await import("./world/ride-window");
+  if (!courseWindow) {
+    courseWindow = rideWindow(board.components, render, { images });
+    courseWindow.refresh();
+    board.components.move("ride", { a: 1, b: 0, c: 0, d: 1, e: 2400, f: -2700 });
+    frameAround("ride", "Pelican Ride", ["ride"], () => {
+      unframe("ride");
+      courseWindow?.close();
+      courseWindow = undefined;
+      render();
+    });
+    placeWindow("ride");
+  }
+  const box = windowBounds("ride:window");
+  if (box) {
+    reveal(box);
+  }
+}
+
 const hostedPages = boardPages();
 
 const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
@@ -1910,11 +1940,7 @@ const chromeOptions: ConstructorParameters<typeof Chrome>[1] = {
       text: "Play Pelican Ride",
       look: "accent",
       onClick: () => {
-        if (hostedPages) {
-          hostedPages("game", "");
-        } else {
-          (window.top ?? window).location.assign("./game.html");
-        }
+        void playCourse();
       },
     },
     // A host that keeps the board shows only the pages it has, and the board in 3D in place.

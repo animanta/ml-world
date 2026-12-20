@@ -18,7 +18,6 @@ const EXPERIMENTS: Readonly<Record<string, () => Promise<unknown>>> = {
   lighting: () => import("../lighting/lighting"),
   breakable: () => import("../breakable/main"),
   rules: () => import("../rules/main"),
-  game: () => import("../game-main"),
 };
 
 const screens = new Map<string, Screen>();
