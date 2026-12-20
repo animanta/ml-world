@@ -1,3 +1,4 @@
+import { isFills } from "./paint-state";
 import { restoreFrame } from "./board-frames";
 import type { IRDocument } from "canvas-ir";
 import { openWorldSource, projectWorld, worldToJson } from "@canvas-ir/world-document";
@@ -133,6 +134,8 @@ class BoardReader {
   private readParameter(key: string, value: unknown): void {
     if (key === "inventory" || key === "drawings" || key === "forceGraph") {
       this.readFlag(key, value);
+    } else if (key === "paintFills" && isFills(value)) {
+      this.layout.paintFills = value;
     } else if (key === "removed") {
       this.readRemoved(value);
     } else {

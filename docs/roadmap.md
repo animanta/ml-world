@@ -30,6 +30,13 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Rearrange a connected graph
+
+Choose **Sample document → Force graph** in a new World. Open it on another
+desk with **Add document**. Move a node from either window and watch its
+links follow in both. Choose **Force layout** in the original to rearrange
+the graph and save the result.
+
 ### Move a document in 3D
 
 With a mounted document in view, choose **View in 3D**. Drag the grip above

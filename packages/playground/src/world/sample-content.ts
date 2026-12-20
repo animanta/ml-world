@@ -1,3 +1,5 @@
+import type { MountContext } from "@canvas-ir/world-document";
+import { paintWindow } from "./paint-window";
 import { Components, EventRouter, Scene } from "canvas-ir";
 import { ImageRegistry } from "@canvas-ir/toolkit";
 import type { GalaxyHost } from "../galaxy-demo";
@@ -9,11 +11,13 @@ import { TenMillionPoints } from "../points-demo";
 import { WorldMap } from "../map-demo";
 import { StarsAndPlanets } from "../galaxy-demo";
 
-export function sampleContent(name: string, render: () => void) {
+export function sampleContent(name: string, render: () => void, context: MountContext) {
   const scene = new Scene({ version: 1, ops: [] });
   const router = new EventRouter(scene);
-  const components = new Components(scene, router);
   const images = new ImageRegistry({ trace: false });
+  const components = new Components(scene, router, {
+    recorder: { captureSource: false, describeImage: images.describe },
+  });
   const host = {
     render,
     log() {},
@@ -22,12 +26,14 @@ export function sampleContent(name: string, render: () => void) {
     recorder: { captureSource: false, describeImage: images.describe },
     toPage: (x: number, y: number) => ({ x, y }),
   };
-  const demo = create(name, { scene, router }, host);
+  const painting = name === "paint" ? paintWindow(components, context) : undefined;
+  const demo = painting ?? create(name, { scene, router }, host);
   return {
     scene,
     router,
     images,
     demo,
+    painting,
     flush() {
       if (demo instanceof WorldMap) {
         demo.flush();

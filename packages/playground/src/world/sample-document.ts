@@ -26,6 +26,9 @@ function windowLayout(name: string) {
   const layout = emptyLayout();
   layout.inventory = true;
   layout.drawings = [];
+  if (name === "paint") {
+    layout.paintFills = {};
+  }
   layout.windows[name] = { x: 0, y: 0 };
   layout.icons[name] = { x: -230, y: 0 };
   layout.openDemos = { [name]: true };

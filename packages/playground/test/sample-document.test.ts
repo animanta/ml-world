@@ -1,3 +1,5 @@
+import { saveFills } from "../src/world/paint-window";
+import { paintedRegions, toggleFills, isFills } from "../src/world/paint-state";
 import { LocalWorlds } from "@canvas-ir/world-example/mount";
 import { graph } from "../src/world/graph-network";
 import { arrangeGraph } from "../src/world/graph-document";
@@ -26,7 +28,7 @@ function seed() {
 }
 
 test("sample Worlds open with only their own launcher and document window", () => {
-  for (const name of ["table", "points", "map", "galaxy", "book", "declaration"]) {
+  for (const name of ["paint", "table", "points", "map", "galaxy", "book", "declaration"]) {
     const builder = seed();
     startSample(builder, name);
     const layout = openBoardLayout(worldToSource(builder.current()));
@@ -175,4 +177,48 @@ test("a read-only graph exposes fixed nodes and refuses direct edits", () => {
   expect(element.edit(move).ok).toBe(false);
   expect(updates()).toBe(0);
   element.dispose();
+});
+
+test("landscape palette fills use interior pixels and clear all regions of a color", () => {
+  const labels = [1, 1, 0, 0, 2, 2];
+  const map = { labels, keys: [2, 1, 5] };
+  const filled = toggleFills({ "0": true, "5": true }, map, [0, 1]);
+  expect(filled).toEqual({ "1": true, "2": true, "5": true });
+  expect(paintedRegions(filled, [2, 2, 1, 1, 0, 0])).toEqual(new Set([0, 1, 2]));
+  expect(toggleFills(filled, map, [0, 1])).toEqual({ "5": true });
+  expect(isFills({ "38400": true })).toBe(false);
+  expect(isFills({ "-1": true })).toBe(false);
+});
+
+test("painting from two views merges independent fills and respects permissions", () => {
+  const builder = seed();
+  startSample(builder, "paint");
+  const shelf = new LocalWorlds();
+  shelf.add("landscape", builder.current());
+  const document = shelf.open("landscape");
+  if (document === "missing") {
+    throw new Error("Missing painting");
+  }
+  const context = {
+    document,
+    mode: "edit",
+    time: () => STILL,
+    parameters: {},
+    changed() {},
+  } as const;
+  const read = () => openBoardLayout(worldToSource(document.table())).paintFills;
+  saveFills(context, { "334": true }, {});
+  saveFills(context, { "200": true }, {});
+  expect(read()).toEqual({ "334": true, "200": true });
+  saveFills(context, {}, { "334": true });
+  expect(read()).toEqual({ "200": true });
+  saveFills({ ...context, mode: "present" }, {}, { "200": true });
+  shelf.add("viewer", document.table(), "read");
+  const viewer = shelf.open("viewer");
+  if (viewer === "missing") {
+    throw new Error("Missing viewer");
+  }
+  saveFills({ ...context, document: viewer }, {}, { "200": true });
+  expect(openBoardLayout(worldToSource(viewer.table())).paintFills).toEqual({ "200": true });
+  expect(read()).toEqual({ "200": true });
 });

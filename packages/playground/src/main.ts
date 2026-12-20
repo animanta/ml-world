@@ -59,7 +59,7 @@ import type { SandboxPiece } from "./physics-scene";
 import { GRAPH_ID, createGraph, graphButton } from "./graph-demo";
 import type { ForceGraph } from "./graph-demo";
 import { PAINT_ID, paintComponent, paintingSource, pictureSource } from "./paint-demo";
-import type { PaintSource } from "./paint-demo";
+import type { PaintState, PaintSource } from "./paint-demo";
 import { MillionRows, TABLE_ID } from "./table-demo";
 import { POINTS_ID, TenMillionPoints } from "./points-demo";
 import { GALAXY_ID, StarsAndPlanets } from "./galaxy-demo";
@@ -952,12 +952,28 @@ const graphDemo = (): void => {
 };
 
 // Paint by numbers: a painting, or a picture of yours, vectorized into regions with shared borders.
+let sharedLandscape = false;
+
+function restorePainting(next: Layout) {
+  if (sharedLandscape) {
+    board.components.get<PaintState>(PAINT_ID)?.setState({ painted: next.paintFills ?? {} });
+  }
+}
+
+function savePainting(painted: PaintState["painted"]) {
+  layout.paintFills = painted;
+  restorePainting(layout);
+  remember();
+}
+
 const showPaint = (source: PaintSource): void => {
   if (board.components.get(PAINT_ID)) {
     board.components.unmount(PAINT_ID);
   }
   const t0 = performance.now();
-  board.components.mount(paintComponent(source));
+  sharedLandscape = !!source.palette;
+  board.components.mount(paintComponent(source, sharedLandscape ? savePainting : undefined));
+  restorePainting(layout);
   frameAround(PAINT_ID, `Paint by numbers: ${source.name}`, [PAINT_ID], closePaint);
   log(
     `paint by numbers: ${source.name}, ${source.canvas.width}×${source.canvas.height}, vectorized and drawn in ${(performance.now() - t0).toFixed(0)} ms`,
@@ -1458,6 +1474,7 @@ const fieldOpen = (): boolean =>
   field.some((id) => scene.get(id) !== undefined || scene.getGroup(id) !== undefined);
 
 const closePaint = (): void => {
+  sharedLandscape = false;
   unframe(PAINT_ID);
   board.components.unmount(PAINT_ID);
 };
@@ -2014,6 +2031,7 @@ function updateIcons(next: Layout): void {
 
 function restoreWindows(next: Layout): void {
   restoreDemos(next, icons);
+  restorePainting(next);
   if (table?.alive) {
     table.applyOrder(next.tableOrder);
   }

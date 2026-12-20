@@ -98,6 +98,7 @@ function drawingEntry(drawing: IRDocument, layout: Layout) {
 function demoSettings(layout: Layout) {
   return {
     ...(layout.forceGraph ? { forceGraph: true } : {}),
+    ...(layout.paintFills ? { paintFills: layout.paintFills } : {}),
     ...(layout.tableOrder ? { tableOrder: layout.tableOrder } : {}),
     ...(layout.openDemos ? { openDemos: layout.openDemos } : {}),
   };

@@ -41,16 +41,17 @@ If unavailable, Play reports the limitation.
 
 New and 2D Worlds open on the Playground board. Each edit updates changed elements
 by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
-The map, both books, the million-row table, ten-million-point series and galaxy
+The map, both books, table, series, galaxy and Paint by numbers
 save whether they are open in the World’s `openDemos` parameter. Opening or closing
 one updates other connected desks without moving their cameras.
 
 To give a sample its own history and permissions, create a World and choose
-**Sample document** before editing. Each of the six samples above starts with
+**Sample document** before editing. Each window above starts with
 just its window and launcher. **Force graph** starts with editable drawings
 and links. Open the sample directly from Materials.
 On a second desk, use **Add document** to [sort the live table](mounts.md#live-table),
-[move graph nodes](mounts.md#force-graph) or [navigate another sample](mounts.md#sample-windows). Converting the remaining
+[paint the landscape](mounts.md#paint-by-numbers), [move graph nodes](mounts.md#force-graph)
+or [navigate another sample](mounts.md#sample-windows). Converting the remaining
 built-in windows to independent documents is part of the
 [Playground plan](world-base.md#the-playground-on-this-base).
 

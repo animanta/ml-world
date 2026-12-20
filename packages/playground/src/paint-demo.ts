@@ -7,6 +7,8 @@ import { traceBorders, traceRegionPath } from "canvas-ir";
 import type { ComponentSpec, RegionMap, RegionOutlines, RecordingContext } from "canvas-ir";
 import { vectorize } from "@canvas-ir/vectorize";
 import type { PaletteColor, VectorizeResult } from "@canvas-ir/vectorize";
+import { paintedRegions, toggleFills } from "./world/paint-state";
+import type { Fills } from "./world/paint-state";
 import { origin } from "./collage";
 
 export const PAINT_ID = "paint-by-numbers";
@@ -107,8 +109,8 @@ const drawSource = (
 };
 
 export interface PaintState {
-  /** Region ids painted so far. */
-  readonly painted: readonly number[];
+  /** Interior pixels of painted regions. */
+  readonly painted: Fills;
   /** For a photo: how many colors to cluster it into. */
   readonly colors: number;
 }
@@ -234,7 +236,10 @@ const labelSpots = (map: RegionMap): { x: number; y: number; d: number }[] => {
 };
 
 /** The picture, its regions, the template and the palette, as one component: clicks paint regions, picked by the index map. */
-export const paintComponent = (source: PaintSource): ComponentSpec<PaintState> => {
+export const paintComponent = (
+  source: PaintSource,
+  save?: (next: Fills, previous: Fills) => void,
+): ComponentSpec<PaintState> => {
   const { width: w, height: h } = source.canvas;
   const S = Math.min(TEMPLATE_W / w, TEMPLATE_H / h);
   const P = PREVIEW / w;
@@ -270,7 +275,7 @@ export const paintComponent = (source: PaintSource): ComponentSpec<PaintState> =
   ): boolean => x >= b.x && x < b.x + bw && y >= b.y && y < b.y + bh;
   return {
     id: PAINT_ID,
-    state: { painted: [], colors: 16 },
+    state: { painted: {}, colors: 16 },
     meta: {
       source: "paint by numbers",
       role: "img",
@@ -281,7 +286,7 @@ export const paintComponent = (source: PaintSource): ComponentSpec<PaintState> =
       const { demo, spots } = get(colors);
       const { result, outlines } = demo;
       const map = result.regions!;
-      const done = new Set(painted);
+      const done = paintedRegions(painted, map.labels);
       const fills = (only: ReadonlySet<number> | null, scale: number): void => {
         for (const region of map.regions) {
           const paint = !only || only.has(region.id);
@@ -432,39 +437,32 @@ export const paintComponent = (source: PaintSource): ComponentSpec<PaintState> =
       click: (e, component) => {
         e.stopPropagation();
         const { painted, colors } = component.state;
-        const { x, y } = e.point;
+        const x = e.point.x - component.transform.e;
+        const y = e.point.y - component.transform.f;
         if (!source.palette) {
           const i = COUNTS.findIndex((_, i) => inside(x, y, chip(i), 38, 24));
           if (i >= 0) {
-            component.setState({ colors: COUNTS[i]!, painted: [] });
+            component.setState({ colors: COUNTS[i]!, painted: {} });
             return;
           }
         }
-        const map = get(colors).demo.result.regions!;
+        const { demo, spots } = get(colors);
+        const map = demo.result.regions!;
         const px = Math.floor((x - TEMPLATE.x) / S);
         const py = Math.floor((y - TEMPLATE.y) / S);
         const region = px < 0 || py < 0 || px >= w || py >= h ? -1 : map.labels[py * w + px]!;
-        if (region >= 0) {
-          component.setState({
-            painted: painted.includes(region)
-              ? painted.filter((r) => r !== region)
-              : [...painted, region],
-          });
-          return;
+        const k = demo.result.colors.findIndex((_, index) => inside(x, y, swatch(index), 72, 24));
+        const ids =
+          region >= 0 ? [region] : map.regions.filter((r) => r.value === k).map((r) => r.id);
+        if (ids.length) {
+          const keys = spots.map((spot) => Math.floor(spot.y) * w + Math.floor(spot.x));
+          const next = toggleFills(painted, { labels: map.labels, keys }, ids);
+          if (save) {
+            save(next, painted);
+          } else {
+            component.setState({ painted: next });
+          }
         }
-        const k = get(colors).demo.result.colors.findIndex((_, k) =>
-          inside(x, y, swatch(k), 72, 24),
-        );
-        if (k < 0) {
-          return;
-        }
-        const all = map.regions.filter((r) => r.value === k).map((r) => r.id);
-        const filled = all.every((r) => painted.includes(r));
-        component.setState({
-          painted: filled
-            ? painted.filter((r) => !all.includes(r))
-            : [...new Set([...painted, ...all])],
-        });
       },
     },
   };

@@ -12,6 +12,9 @@ type Content = ReturnType<typeof sampleContent>;
 
 // Full frame in demo pixels. Measuring a mount must not load a book or allocate a series.
 function dimensions(name: string) {
+  if (name === "paint") {
+    return { width: 782, height: 562 };
+  }
   if (name === "points") {
     return { width: 1500, height: 480 };
   }
@@ -68,6 +71,9 @@ export class SampleView {
 
   private update() {
     const available = !!sampleSource(this.context.document.table(), this.name);
+    if (available) {
+      this.content?.painting?.refresh();
+    }
     if (!available) {
       this.release();
       this.message = "Sample unavailable";
@@ -83,11 +89,16 @@ export class SampleView {
       if (generation !== this.generation) {
         return;
       }
-      this.content = sampleContent(this.name, () => {
-        if (this.generation === generation) {
-          this.invalidate();
-        }
-      });
+      this.content = sampleContent(
+        this.name,
+        () => {
+          if (this.generation === generation) {
+            this.invalidate();
+          }
+        },
+        this.context,
+      );
+      this.content.painting?.refresh();
     } catch {
       this.message = "Could not open the sample";
     }

@@ -69,6 +69,7 @@ export interface Layout {
   windows: Record<string, Point>;
   forceGraph?: boolean;
   tableOrder?: string;
+  paintFills?: Record<string, boolean>;
   openDemos?: Record<string, boolean>;
   icons: Record<string, Point>;
   removed: string[];

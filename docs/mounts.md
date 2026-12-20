@@ -132,6 +132,15 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Paint by numbers
+
+Choose **Sample document → Paint by numbers** in a new World and open it
+on another desk with **Add document**. Click a numbered region to fill or
+clear it. Click a palette color to do the same for all its regions.
+Both windows show the changes. The landscape saves each fill separately
+in `paintFills`, keyed by a pixel inside the region. Photos opened with
+**Paint my image…** stay local.
+
 ### Force graph
 
 Choose **Sample document → Force graph** in a new World. Use **Add document**

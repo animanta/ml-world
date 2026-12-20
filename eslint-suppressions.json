@@ -2716,7 +2716,7 @@
   },
   "packages/playground/src/paint-demo.ts": {
     "@typescript-eslint/naming-convention": {
-      "count": 34
+      "count": 31
     },
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 3
