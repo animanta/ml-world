@@ -166,13 +166,15 @@ test("upgrades versions 1 to 4 and rejects an unknown schema version", () => {
     root: { ...saved.root, props: { ...saved.root.props, version: "4" } },
   };
   expect(worldToJson(unwrap(openWorldJson(fourth)))).toEqual(saved);
-  const badVersion = openWorldJson({ ...saved, schemaVersion: "6" });
+  expect(openWorldJson({ ...saved, schemaVersion: "6" }).ok).toBe(false);
+  const badVersion = openWorldJson({ ...saved, schemaVersion: "7" });
   expect(badVersion).toMatchObject({
     ok: false,
     diagnostics: [{ code: "invalidValue" }],
   });
   expect(badVersion.diagnostics[0]?.message).toContain("expected canvas-ir.world@5");
-  expect(openWorldSource(interview.replace('version="1"', 'version="6"')).ok).toBe(false);
+  expect(openWorldSource(interview.replace('version="1"', 'version="6"')).ok).toBe(true);
+  expect(openWorldSource(interview.replace('version="1"', 'version="7"')).ok).toBe(false);
 });
 
 test("diagnoses dangling or mistyped references and placement cycles", () => {
