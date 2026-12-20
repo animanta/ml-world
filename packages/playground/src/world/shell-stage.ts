@@ -1,3 +1,4 @@
+import { filmPanel } from "./film-panel";
 import { FilmCamera } from "./shell-camera";
 import type { RoomView } from "./room-view";
 import { received } from "./shell-handoff";
@@ -133,6 +134,7 @@ export function stagePanel(view: RoomView) {
     playback,
     film.panel,
     ...film.exportControls(),
+    filmPanel(stage),
   );
   function update() {
     if (!document.hidden) {

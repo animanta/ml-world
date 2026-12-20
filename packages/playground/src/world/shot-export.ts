@@ -96,7 +96,13 @@ async function renderShot(
   progress.addEventListener("cancel", cancel);
   stage.playing = false;
   try {
-    return await encode(director, selected, { progress, signal: controller.signal });
+    const result = await encode(director, selected, { progress, signal: controller.signal });
+    verify(director, selected, controller.signal);
+    return result;
+  } catch (error) {
+    // A cancelled SDK stream can surface as a generic fetch failure.
+    controller.signal.throwIfAborted();
+    throw error;
   } finally {
     document.removeEventListener("visibilitychange", cancel);
     progress.removeEventListener("cancel", cancel);

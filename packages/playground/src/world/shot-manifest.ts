@@ -34,13 +34,17 @@ export function interval(start: number, end: number, length: number) {
 }
 
 export async function shotManifest(selection: Selection, bytes: Uint8Array) {
+  return shotIdentity(selection, await digest(bytes));
+}
+
+export async function shotIdentity(selection: Selection, sha256: string) {
   const { source, shot, startMs, endMs } = selection;
   const performers = selection.performers.map(({ role, file, position }) => ({
     role,
     sha256: file.sha256,
     position: { x: position.x, y: position.y, z: position.z ?? 0 },
   }));
-  const sha256 = await digest(bytes);
+
   const track = await identity(shot.track);
   const shotFields = {
     ...source,

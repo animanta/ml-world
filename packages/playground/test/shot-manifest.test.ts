@@ -1,3 +1,5 @@
+import { rejects } from "node:assert/strict";
+import { film, linkMovie } from "../src/world/shot-film";
 import { test, expect } from "bun:test";
 import { interval, shotManifest } from "../src/world/shot-manifest";
 
@@ -77,5 +79,57 @@ test("invalid and sub-millisecond empty trims fail before rendering", () => {
     [NaN, 2],
   ] as const) {
     expect(() => interval(from, to, 3000)).toThrow();
+  }
+});
+
+test("link only the matching Materials movie to a saved shot and escape the World identity", async () => {
+  const manifest = await shotManifest(selected, bytes);
+  const stage = { source, cameras: [shot], performers: [lead], length: 4000 };
+  const file = {
+    fileId: "movie",
+    mediaType: "video/mp4",
+    size: bytes.length,
+    sha256: manifest.sha256,
+  };
+  const angle = await linkMovie(stage, manifest, file);
+  expect(angle.fileId).toBe("movie");
+  await rejects(linkMovie(stage, manifest, { ...file, sha256: "2".repeat(64) }), /match/);
+  await rejects(
+    linkMovie({ ...stage, source: { ...source, sourceRevision: "18" } }, manifest, file),
+    /match/,
+  );
+  await rejects(linkMovie(stage, manifest, { ...file, fileId: '" invalid="' }), /MP4/);
+  await rejects(linkMovie(stage, null, file), /shot.json/);
+  const markup = film([{ ...angle, sourceId: 'stage"><&' }]);
+  expect(markup).toContain('world-source="stage&quot;&gt;&lt;&amp;"');
+  expect(markup).toContain('world-source-start="0.5s" world-source-end="1.525s"');
+  expect(markup).toContain('source-start="0s" source-end="1.025s"');
+  expect(markup).not.toContain(lead.file.fileId);
+});
+
+test("each film row has its own camera selection and two pinned alternatives", async () => {
+  const first = { ...(await shotManifest(selected, bytes)), fileId: "still" };
+  const second = {
+    ...first,
+    viewId: "B/view",
+    fileId: "move",
+    cameraId: "B",
+    cameraTakeId: "take",
+  };
+  const markup = film([first, second]);
+  expect(markup.match(/<av-video /g)).toHaveLength(4);
+  expect(markup.match(/<av-visual /g)).toHaveLength(2);
+  expect(markup.match(/world-camera-take="take"/g)).toHaveLength(3);
+  expect(markup).toContain('start="1.025s" end="2.05s"');
+  expect(() => film([first, first])).toThrow("another view");
+  for (const field of [
+    "sourceRevision",
+    "historyEpoch",
+    "performanceId",
+    "sourceId",
+    "startMs",
+    "endMs",
+  ]) {
+    expect(() => film([first, { ...second, [field]: "different" }])).toThrow("another view");
   }
 });

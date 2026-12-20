@@ -235,8 +235,24 @@ source interval in milliseconds. The movie starts at zero. Render another camera
 at the same revision and interval to keep the same performance across angles.
 **Discard** clears the in-memory result.
 
-To keep a copy in Materials, import the MP4 separately. Linking retained shots
-to Animatic remains part of [#40](https://github.com/animanta/ml-world/issues/40).
+### Watch and switch angles in Animatic
+
+1. Download **MP4 + shot data** for each angle. Extract each ZIP separately,
+   rename the movies to distinguish them and import the MP4s into Materials.
+2. Reopen the same saved room and wait for its performers. In **Performers → Make
+   an animatic**, choose **Add shot.json**, open the local JSON and select the matching
+   movie in Materials. Repeat for an optional second angle. World checks the file hash
+   and rebuilds the shot identity from the current saved scene. Changing the scene
+   requires a new render. The list lasts until you clear it or close the editor.
+3. Choose **Download film** and import the resulting `.avml.html` into Materials.
+   Open it in Animatic. Each shot plays the interval once, in the order you added
+   the angles. With two angles, use **Compare cameras** in the screenplay to change
+   either shot independently.
+
+The film references the retained MP4s and includes the World identifier. Keep it
+private and keep the movies accessible. A later edit to the room leaves the film’s
+existing selections intact. Real capture and phone AR verification remain in
+[#40](https://github.com/animanta/ml-world/issues/40).
 
 ## The bench
 
