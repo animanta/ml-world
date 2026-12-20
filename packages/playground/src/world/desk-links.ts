@@ -39,7 +39,11 @@ export function panelHasLinks(world: WorldSnapshot, id: string) {
 
 // The same source may occur more than once. A replacement source must not inherit its links.
 export function cardKey(panel: Panel, node: ElementNode) {
-  return prefix + JSON.stringify([panel.entity.id, panel.target, node.id]);
+  return mountedKey(panel.entity.id, panel.target, node.id);
+}
+
+export function mountedKey(panel: string, target: string, item: string) {
+  return prefix + JSON.stringify([panel, target, item]);
 }
 
 function bounds({ entity, units }: Panel, node: ElementNode): Rect {

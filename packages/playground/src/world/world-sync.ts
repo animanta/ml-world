@@ -33,6 +33,16 @@ function specOf(element: Element): NodeSpec {
   };
 }
 
+/** Preserve the complete subtree, including private drawing metadata, when changing documents. */
+export function rootItem(table: Table, id: string) {
+  const root = worldToJson(table).root as Element;
+  const item = root.content?.filter(isElement).find((child) => child.id === id);
+  if (!item) {
+    throw new Error("Expected a top-level item");
+  }
+  return specOf(item);
+}
+
 /** An element in the document, by its row, and what it has and should have. */
 interface Change {
   readonly row: string;

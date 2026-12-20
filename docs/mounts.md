@@ -352,6 +352,20 @@ The [room movie exporter](motion.md#render-a-shot) samples mounted views directl
 at the camera clock. The exported MP4 can play in Animatic through a World shot
 binding. It contains the rendered view. Editing the source requires a new render.
 
+### Moving ownership (in development)
+
+[Sticker transfer](../packages/playground/src/world/sticker-transfer.ts) prepares
+two reversible changes against confirmed board snapshots. The destination
+receives the sticker at its own pixel coordinates. The source loses the
+sticker. The host updates arrow ends and clears placements across live views.
+Conflicting IDs, incompatible pins, child-local arrows or stale snapshots
+stop the move. [Tests](../packages/playground/test/sticker-transfer.test.ts)
+apply and reverse the pair locally.
+
+The live desk still uses placements. Enabling ownership transfer requires
+[Shell linked edits and undo](https://github.com/animanta/ml-collab-shell/issues/357)
+to recheck both revisions and permissions and commit the changes together.
+
 ## AR table
 
 On the [standalone AR table](https://animanta.github.io/ml-world/ar.html), open

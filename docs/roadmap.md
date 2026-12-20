@@ -102,7 +102,9 @@ in this World. A second World showing the same source still shows it inside.
 
 Drag the item back onto the panel to change its position in the source.
 Other open Worlds showing that source see the new position live unless they
-have their own placement for the item.
+have their own placement for the item. On a 2D desk, stickers keep their
+artwork as you move them. Edit a sticker with **S** on its original board
+to see the new face on the desk.
 
 ## Remaining user outcomes
 
