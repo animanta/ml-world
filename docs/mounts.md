@@ -225,9 +225,19 @@ The [room movie exporter](motion.md#render-a-shot) samples mounted views directl
 at the camera clock. The exported MP4 can play in Animatic through a World shot
 binding. It contains the rendered view. Editing the source requires a new render.
 
+## AR table
+
+On the [standalone AR table](https://animanta.github.io/ml-world/ar.html), open
+Settings and choose **Показать доску** for the example or load a tagged 2D World file.
+Touch a card and drag it on or off the panel. The tracked camera supplies the
+picking ray for the same `MountLayer` and `moveItem` used in rooms. Losing the
+tracked scene cancels an unfinished drag. **Скачать стол с доской** downloads
+a JSON pair of World sources. Reopening it restores both the board edits and
+the table placements. These copies stay local. See the [setup guide](ar-table.md).
+
 ## Still to build
 
 1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits, denied access and revocation. Repeat the [verified desk carry and return](roadmap.md#take-an-item-off-a-mounted-board-or-harmony-stage) in a 3D room and on the AR table. Verify score editing with an independent viewer.
 2. **Element packages in the Animanta World editor.** Extend the build to additional elements as their packages and schemas become available.
-3. **AR controls.** Paint mounts on the AR table and route gestures through `moveItem`.
+3. **AR controls.** Extend touch to tracked hand gestures and verify live mounted documents in a hosted AR view. Camera access for isolated editors needs [Shell #358](https://github.com/animanta/ml-collab-shell/issues/358).
 4. **Animatic integration.** Connect the standalone clip renderer directly to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.

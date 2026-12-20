@@ -283,6 +283,14 @@
         background: #e1ece5;
         color: #16362c;
       }
+      #board-status:empty {
+        display: none;
+      }
+      #board-status:not(:empty) {
+        top: 116px;
+        font-size: 12px;
+      }
+      #board-status,
       #outcome {
         position: fixed;
         top: 76px;
@@ -406,6 +414,7 @@
       </div>
     </div>
     <div id="outcome" hidden></div>
+    <output id="board-status"></output>
     <div class="bottom">
       <p id="notice" role="status" aria-live="polite">Подготовка демо…</p>
       <button id="touch" class="primary" hidden disabled>Настроить касание</button>
@@ -441,6 +450,13 @@
         <p id="marker-sizes"></p>
       </details>
       <div class="stack">
+        <button id="board-toggle">Показать доску</button>
+        <button id="board-save" disabled>Скачать стол с доской</button>
+        <label>Открыть доску или стол<input id="board-open" type="file" /></label>
+        <p class="small">
+          Работа с копией в этой вкладке. Скачайте стол перед заменой доски или перезагрузкой
+          страницы.
+        </p>
         <button id="reference-settings">Проверка по предметам и объём руки</button
         ><button id="edit-field">Настроить поле</button
         ><button id="capture" disabled>Сохранить диагностический кадр</button

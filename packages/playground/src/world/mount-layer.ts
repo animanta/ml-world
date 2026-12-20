@@ -98,9 +98,16 @@ export class MountLayer {
 
   private readonly scene: Scene;
 
+  private readonly tracked: boolean;
+
   constructor(stage: RoomStage, drop: (drop: MountDrop) => void) {
     this.scene = stage.scene;
+    this.tracked = Boolean(stage.tracked);
     this.drag = new MountDrag(stage, drop, () => this.editable);
+  }
+
+  cancelDrag() {
+    this.drag.cancel();
   }
 
   /** Draws the mounts anew. */
@@ -121,6 +128,10 @@ export class MountLayer {
     paint.diffuseColor = color;
     // Some self-light, so a panel or card turned away from the room's lights still reads.
     paint.emissiveColor = color.scale(0.35);
+    if (this.tracked) {
+      paint.disableLighting = true;
+      paint.emissiveColor = color;
+    }
     paint.alpha = alpha;
     paint.backFaceCulling = false;
     this.parts.push(paint);
@@ -144,6 +155,10 @@ export class MountLayer {
     }
   }
 
+  private get panelColor() {
+    return this.tracked ? new Color3(0.12, 0.23, 0.29) : new Color3(0.93, 0.94, 0.96);
+  }
+
   /** The mount's panel: its space painted on when the element draws it; dimmed red when nothing mounted. */
   private panel(
     root: TransformNode,
@@ -160,7 +175,7 @@ export class MountLayer {
     panel.parent = root;
     panel.position.z = 0.002;
     const material = element
-      ? this.material(`${entity.id}/panel`, new Color3(0.93, 0.94, 0.96))
+      ? this.material(`${entity.id}/panel`, this.panelColor)
       : this.material(`${entity.id}/panel`, new Color3(0.6, 0.25, 0.25), 0.6);
     const drawing =
       picture?.space ?? (element ? undefined : panelLabel(problem ?? entity.kind, space));
@@ -180,6 +195,9 @@ export class MountLayer {
     this.parts.push(texture);
     material.diffuseTexture = texture;
     material.emissiveTexture = texture;
+    if (this.tracked) {
+      material.emissiveColor = Color3.Black();
+    }
     material.useAlphaFromDiffuseTexture = true;
   }
 

@@ -1,4 +1,3 @@
-import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
@@ -14,7 +13,8 @@ export interface MountDrop {
 
 export interface RoomStage {
   readonly scene: Scene;
-  readonly camera: ArcRotateCamera;
+  readonly camera: Camera;
+  readonly tracked?: boolean;
   readonly canvas: HTMLCanvasElement;
 }
 
@@ -97,8 +97,10 @@ export class MountDrag {
     if (!start) {
       return;
     }
-    const camera = scene.activeCamera ?? this.stage.camera;
-    camera.detachControl();
+    const camera = this.activeCamera();
+    if (!this.stage.tracked) {
+      camera.detachControl();
+    }
     canvas.setPointerCapture(event.pointerId);
     this.active = {
       ...item,
@@ -110,10 +112,14 @@ export class MountDrag {
     };
   }
 
+  private activeCamera() {
+    return this.stage.scene.activeCamera ?? this.stage.camera;
+  }
+
   private onPlane(event: PointerEvent, root: TransformNode) {
     const [x, y] = this.point(event);
-    const { scene, camera } = this.stage;
-    const ray = scene.createPickingRay(x, y, Matrix.Identity(), scene.activeCamera ?? camera);
+    const { scene } = this.stage;
+    const ray = scene.createPickingRay(x, y, Matrix.Identity(), this.activeCamera());
     const world = root.getWorldMatrix();
     const normal = Vector3.TransformNormal(Vector3.Forward(), world).normalize();
     const facing = Vector3.Dot(ray.direction, normal);
@@ -140,7 +146,7 @@ export class MountDrag {
     drag.mesh.position.y = position.y + (at.y - drag.start.y);
   }
 
-  private cancel() {
+  cancel() {
     const drag = this.active;
     if (!drag) {
       return;
@@ -153,7 +159,7 @@ export class MountDrag {
     if (canvas.hasPointerCapture(drag.pointer)) {
       canvas.releasePointerCapture(drag.pointer);
     }
-    if (scene.activeCamera === drag.camera) {
+    if (!this.stage.tracked && scene.activeCamera === drag.camera) {
       drag.camera.attachControl(true);
     }
   }

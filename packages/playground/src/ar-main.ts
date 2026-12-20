@@ -1,3 +1,4 @@
+import { TableBoard } from "./ar/table-board";
 import { CameraRecorder } from "./ar/camera-recorder";
 import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
 import { intrinsics, project, onTable, rotate, transpose } from "./ar/geometry";
@@ -676,6 +677,12 @@ const drawHand = (points: Pixel[]): void => {
 };
 
 const drawMarkerStates = (): void => {
+  if (!scene?.board?.shown || !tableReady) {
+    paintMarkers();
+  }
+};
+
+const paintMarkers = (): void => {
   ctx.font = "15px system-ui";
   ctx.lineWidth = 2;
   const origin = map.markers.keys().next().value;
@@ -1642,6 +1649,12 @@ void (async () => {
     const [cv, s] = await Promise.all([loadCV(), ARScene.create(el<HTMLCanvasElement>("scene"))]);
     vision = new Vision(cv);
     scene = s;
+    s.board = new TableBoard(
+      { scene: s.scene, camera: s.camera, canvas: overlay, tracked: true },
+      (text) => {
+        download(text, "application/json", "world-table.json");
+      },
+    );
     restoreVolumes();
     layout();
     // Read-only snapshots plus a replay entry point for recorded landmark frames.

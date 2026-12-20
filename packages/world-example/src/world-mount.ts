@@ -92,17 +92,23 @@ function coordinate(value: unknown): number {
   return typeof value === "number" ? value : 0;
 }
 
-function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
+function cardSize(entity: WorldEntity, fallback: number) {
   const size = entity.parameters ?? {};
-  const half = (value: number | undefined, key: string) =>
-    numberOr(value, numberOr(size[key], axes.item) / 2) * axes.x;
+  return {
+    x: numberOr(entity.extent?.x, numberOr(size.width, fallback) / 2),
+    y: numberOr(entity.extent?.y, numberOr(size.height, fallback) / 2),
+  };
+}
+
+function nodeOf(entity: WorldEntity, axes: Axes): ElementNode {
+  const half = cardSize(entity, axes.item);
   const { rotation } = entity;
   return {
     id: entity.id,
     label: entity.kind,
     position: mapped(entity.position, axes),
     ...(rotation === undefined ? {} : { rotation }),
-    extent: { x: half(entity.extent?.x, "width"), y: half(entity.extent?.y, "height"), z: 0 },
+    extent: { x: half.x * axes.x, y: half.y * axes.x, z: 0 },
     move: "free",
   };
 }
@@ -328,8 +334,10 @@ export class LocalWorlds implements LiveDocumentSource {
 }
 
 /** Keep the full footprint of turned, measured items inside a new mount. */
-function itemBounds({ position, extent, rotation }: WorldEntity) {
-  if (!extent) {
+function itemBounds(entity: WorldEntity) {
+  const { position, rotation } = entity;
+  const extent = cardSize(entity, 0);
+  if (!extent.x && !extent.y) {
     return [position];
   }
   const angle = rotation && "angle" in rotation ? rotation.angle : 0;

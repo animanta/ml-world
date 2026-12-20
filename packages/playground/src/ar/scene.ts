@@ -1,3 +1,4 @@
+import type { TableBoard } from "./table-board";
 // AR is an adapter around startBabylon, not a second sandbox. All board content,
 // crates, balls, labels, control components and Havok bodies belong to babylon.ts.
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -72,6 +73,8 @@ export const smoothPose = (
 };
 
 export class ARScene {
+  board?: TableBoard;
+
   readonly camera: FreeCamera;
 
   readonly engine;
@@ -139,6 +142,7 @@ export class ARScene {
   }
 
   setField(f: Field): void {
+    this.board?.track(false);
     this.loseHand(true);
     this.original.hands.contacts.length = 0;
     this.center = [f.x, 0, f.z];
@@ -380,6 +384,7 @@ export class ARScene {
       ),
     );
     this.original.visible = true;
+    this.board?.track(!this.editing);
   }
 
   diagnosticImage(): HTMLCanvasElement {
@@ -399,6 +404,7 @@ export class ARScene {
 
   hide(): void {
     this.original.visible = false;
+    this.board?.track(false);
     this.loseHand(true);
     this.engine.clear(new Color4(0, 0, 0, 0), true, true, true);
   }
