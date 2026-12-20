@@ -3,21 +3,21 @@
 Read [the product design](docs/design.md) and [what works today](docs/roadmap.md) before choosing work.
 Read [quality](docs/quality.md) and [code style](docs/code-style.md) before changing code.
 
-## Work toward the active milestone
+## Choose independent work
 
-- For ongoing product work, read [the execution plan](docs/execution.md). Check the active goal,
-  current branch, live issues and deployed versions before resuming. Follow the user's latest scope.
-- Take the highest-priority unblocked step through implementation, checks, documentation, release
-  and verification within the authority granted for this task. Record evidence and close issues
-  whose acceptance criteria are met. Continue to the next step without waiting for routine approval.
-- When a dependency is missing, check for an existing issue, then track the smallest necessary
-  upstream change where authorized. Record the condition for resuming, work on independent steps
-  and recheck dependencies at milestones. Keep the execution plan current when priorities change.
-- Report what works, what remains blocked and what comes next. Ask only for a consequential product
-  decision, missing authorization, a risk to existing data or verification only the user can provide.
-  Keep working while an answer is pending wherever possible.
-- Stop at the agreed goal, a user pause or when all in-scope paths need external action. Leave a
-  specific next step and the evidence needed to resume. This file grants no credentials or access.
+- Follow the user's scope and the [issue workflow](docs/execution.md). For ongoing product work,
+  use live GitHub issues to pick the highest-value unclaimed work. Check the current branch,
+  related changes and deployed versions. Claim the issue before editing.
+- Keep coordination on individual issues. Never require an edit to a shared plan or umbrella
+  issue to start, transfer or finish work. Respect active claims even under a shared account.
+- Deliver through checks, publication and verification within existing grants. Record the
+  evidence, release the claim and immediately choose the next actionable issue.
+- A dependency blocks only the affected step. Before stopping, review all in-scope open
+  issues and the design for useful independent work, including verification and fixes.
+  Revisit upstream changes at milestones. Avoid repeatedly polling unavailable dependencies.
+- Stop at the agreed goal, a user pause or when every in-scope path requires outside action.
+  Ask only for consequential decisions, missing authorization, risk to existing data or checks
+  only the user can perform. This file grants no credentials or access.
 
 ## Deliver user outcomes
 

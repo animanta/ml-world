@@ -1,58 +1,72 @@
-# World delivery plan
+# Working from GitHub issues
 
-Use [product design](design.md) for intent, [the application architecture](world-base.md)
-for the package model and [product status](roadmap.md) for verified workflows.
-[Open issues](https://github.com/animanta/ml-world/issues) hold acceptance checks and evidence.
-This plan gives the order of work. Recheck issue state and production before resuming.
+Use the [product design](design.md) and [application architecture](world-base.md)
+to judge value. [Open issues](https://github.com/animanta/ml-world/issues) hold
+scope, acceptance checks, dependencies, claims and evidence. This protocol
+changes only when the way we work changes. No shared file or parent issue
+needs updating to take the next task.
 
-## Current milestone
+## Choose work
 
-From a blank World on Animanta, place a Harmony score and a Painter document on
-one desk. Edit each in place and see the same changes in its standalone editor.
-Reopen the desk and verify the chosen views and positions. Each source keeps
-its own permissions and history. A newly registered compatible provider must
-work with the same World build.
+1. Check the user's scope, live issues, recent commits and the deployed version.
+   Look at [ready work](https://github.com/animanta/ml-world/issues?q=is%3Aopen+label%3Aready)
+   and outstanding verification. Include new, unlabeled and stale issues.
+2. Prefer urgent regressions or data risks (`priority:0`), then core outcomes and
+   prerequisites (`priority:1`), other product work (`priority:2`) and experiments
+   or refinements (`priority:3`). Break ties by what unlocks the most useful work
+   with the least overlap. An occupied high priority never holds up other work.
+3. Read the issue, recent comments, assignments and native dependencies. Respect
+   active work by others. Claim a concrete outcome. For parallel parts of a broad
+   scenario, use independently testable, linked issues. Leave overview issues
+   available for context without claiming the entire area.
 
-**Next step** — [#59](https://github.com/animanta/ml-world/issues/59).
-Connect the tested provider loader to [Shell discovery](https://github.com/animanta/ml-collab-shell/issues/338)
-when verified delivery is available. Check a new provider on the unchanged
-production editor, then repeat with [Painter](https://github.com/animanta/ml-painter/issues/5).
+## Claim one issue
 
-World 2.3.1 verified [Harmony editing](roadmap.md#edit-a-harmony-score-inside-a-world)
-on the desk and in a room. Disconnecting the score left a second board live.
-On reopen both panels returned in place. Earlier checks covered native sizing
-and fallback, separate consent and a carried item staying in one World.
-Read-only and revoked access have been simulated locally. The [catalog test](../packages/playground/test/provider-catalog.test.ts)
-covers two views from a package built after the host.
+Use a separate checkout per worker. Post a comment with a unique run name,
+the intended change, affected areas and an explicit UTC expiration. Use a
+two-hour lease by default. The comment ID identifies this claim even when
+workers share a GitHub account.
 
-## Order of work
+After posting, reread the thread before editing. The earliest active claim
+by creation time, then lowest comment ID, wins. A losing worker replies
+that it withdrew its own claim and picks another task. Only the winner sets
+`in-progress` and clears the previous state. These are cooperative claims.
+Labels and shared-account assignments alone cannot establish ownership.
 
-| Outcome                              | Issues             | What to establish                                                             |
-| ------------------------------------ | ------------------ | ----------------------------------------------------------------------------- |
-| Discover and mount providers         | #59, #42           | Trusted offers, authorized picker, live edits and reopen                      |
-| Open documents with missing packages | #47, #48           | Persist sizes and fallbacks, resolve pins and verify integrity                |
-| Use packages from different apps     | #49, #54           | Renderers, tools, views, anchors and offers                                   |
-| Combine packages on one desk         | #50, #51, #52, #53 | Layout, common interfaces, interoperability and moving items across documents |
-| Revisit real work                    | #29, #55           | Preserve placements, selection and viewport through navigation                |
-| Create scenes and shots              | #39, #40           | Shared 3D scenes and Animatic playback                                        |
-| Play together                        | #36, #41, #22      | Authoritative simulation, private state and playable games                    |
-| Evaluate and demonstrate             | #56, #38, #24      | Showcases, phone AR and lighting on representative devices                    |
+Renew before expiry on long tasks with a progress note citing the claim ID
+and new deadline. Recheck ownership before pushing or publishing. If an
+expired claim has no renewal, check recent work and preserve any commits.
+Post a fresh claim before taking over. A returning worker must yield to
+a valid successor. Never clear another worker's claim.
 
-[#57](https://github.com/animanta/ml-world/issues/57) tracks the application architecture.
-Work on prerequisites as needed. Completing the first milestone leaves the
-AR, timeline and cross-World transfer checks of #42 to verify separately.
+## Finish or switch
 
-## Resume conditions
+- Use one current state label per actionable issue. Preserve unrelated labels.
+  Set `ready` when work is available, or `verification` when acceptance checks
+  remain after implementation. Close only when the acceptance criteria pass.
+- If only part is blocked, complete the independent part or split the work.
+  When no work remains on that issue, use `blocked:internal` for a World
+  prerequisite or `blocked:external` for an outside change. Link the exact
+  dependency using GitHub's blocked-by relation where possible. Record what
+  will let work resume, including any required device or permission.
+- Record progress, outstanding checks and the release of your claim by ID
+  on the issue. Pick another task immediately. Recheck relevant dependencies
+  at release milestones or on new evidence. Before declaring the goal blocked,
+  review the full backlog and design for independent steps or missing issues.
 
-- The isolated editor currently builds its provider list ahead of time. A
-  published format alone does not supply a compatible element package.
-  When Shell provides discovery, pass approved offers to `installOffer`
-  before creating the picker and mount layers. Repeat the [catalog checks](mounts.md#shell-picker)
-  with a provider registered after the World release.
-- Run #46 checks alongside releases when a physical phone and independent
-  permission changes are available. Keep emulated touch evidence separate.
-- Recheck delegated preview persistence when Shell supports owner preview
-  writes for delegated editors. This does not block provider work.
+## Integrate safely
 
-Update the next step and resume conditions when the work changes. Put release
-evidence in the relevant issue and keep private document details out of this file.
+Fetch main and reconcile concurrent changes before the [full check](quality.md#the-gate).
+Push the clean, checked commit directly to main. If main advances incompatibly,
+integrate and repeat checks. Never force a push. For releases, announce the
+candidate commit and version on the owning issue. Check other active releases,
+main and the live catalog before activation. If another release is underway,
+continue independent work. Reuse a release that includes your change or
+rebuild on the latest main with a fresh version. Never replace newer work
+with a stale build.
+
+Verify the [published journey](quality.md#product-verification) within the
+granted access. Keep private identifiers out of public evidence. Distinguish
+local fixtures from production, emulated touch from phone tests, and a
+disconnect from permission revocation. Update [product status](roadmap.md)
+when a verified workflow changes.
