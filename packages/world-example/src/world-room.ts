@@ -2,6 +2,7 @@ import { applyWorldChanges, openWorldSource, worldSchema } from "@canvas-ir/worl
 import type { ActionRole } from "@canvas-ir/world-document";
 import {
   Authority,
+  ROOT_ID,
   DiagnosticError,
   SequenceAllocator,
   captureBootstrap,
@@ -80,6 +81,9 @@ export class WorldRoom {
     const opened = openWorldSource(source);
     if (!opened.ok) {
       throw new DiagnosticError(opened.diagnostics);
+    }
+    if (opened.value.get(ROOT_ID)?.props.version !== worldSchema.version) {
+      throw new Error("This World file needs a newer live room schema");
     }
     const roles = new Map<string, ActionRole>();
     const options = admission(catalogOf(catalog), (actor) => roles.get(actor) ?? "author");

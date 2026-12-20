@@ -192,6 +192,23 @@ async function openBoardProfile(page: Page): Promise<void> {
   assert.equal(notes.length, 2);
 }
 
+async function checkLayouts(page: Page) {
+  const source = await Bun.file(
+    new URL("../../world-document/fixtures/layout.world", import.meta.url),
+  ).text();
+  await upload(page, "layout.world", source);
+  await page.getByText("layout · 2D · layout.world").waitFor();
+  const select = page.getByLabel("Entity");
+  await select.selectOption("third");
+  assert.equal(await page.locator("#origin").innerText(), "Placed by paragraph (flow) · 54 × 16");
+  assert(await page.locator("#position-x").isDisabled());
+  await select.selectOption("chord");
+  assert.equal(await page.locator("#position-y").inputValue(), "20");
+  assert.equal(await page.locator("#origin").innerText(), "Placed by music (track) · 40 × 12");
+  await select.selectOption("music");
+  assert(await page.locator("#position-x").isEnabled());
+}
+
 export async function checkWorldEditor(page: Page): Promise<void> {
   await page.getByText("interview · 3D · Interview template").waitFor();
   await openFixture(page);
@@ -202,6 +219,7 @@ export async function checkWorldEditor(page: Page): Promise<void> {
   await saveBeforeOpeningTemplate(page);
   await openFlatWorld(page);
   await openAfterUndoToSavedState(page);
+  await checkLayouts(page);
   await openBoardProfile(page);
 }
 

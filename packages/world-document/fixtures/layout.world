@@ -1,0 +1,11 @@
+<world id="layout" version="6" space="2d" units="px" y="down">
+  <entity id="paragraph" kind="flow" position.x="20" position.y="30" layout.mode="flow" layout.width="100" layout.gap="4">
+    <entity id="first" kind="word" parameters.text="A" measure.width="36" measure.height="20" />
+    <entity id="second" kind="word" parameters.text="quiet" measure.width="60" measure.height="16" />
+    <entity id="third" kind="word" parameters.text="start" measure.width="54" measure.height="16" />
+  </entity>
+  <entity id="music" kind="score" position.x="20" position.y="125" layout.mode="track" layout.scale="40" layout.height="12" layout.gap="2">
+    <entity id="note" kind="tone" measure.start="1" measure.duration="2" />
+    <entity id="chord" kind="tone" measure.start="1" measure.duration="1" measure.lane="1" />
+  </entity>
+</world>

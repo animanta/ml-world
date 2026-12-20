@@ -34,7 +34,30 @@ export interface Placement {
   readonly worldRotation?: WorldRotation;
 }
 
+export type WorldLayout =
+  | { readonly mode: "flow"; readonly width: number; readonly gap?: number }
+  | { readonly mode: "list"; readonly gap?: number }
+  | {
+      readonly mode: "grid";
+      readonly width: number;
+      readonly height: number;
+      readonly columns: number;
+      readonly gap?: number;
+    }
+  | {
+      readonly mode: "track";
+      readonly scale: number;
+      readonly height: number;
+      readonly gap?: number;
+    };
+
+export type WorldMeasure =
+  | { readonly width: number; readonly height: number }
+  | { readonly start: number; readonly duration: number; readonly lane?: number };
+
 export interface WorldEntity extends Placement {
+  readonly layout?: WorldLayout;
+  readonly measure?: WorldMeasure;
   readonly kind: string;
   readonly resourceId?: string;
   readonly parameters?: JsonObject;

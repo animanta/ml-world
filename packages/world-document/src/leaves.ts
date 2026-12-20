@@ -7,6 +7,7 @@ import type {
   WorldDocumentRef,
   WorldOpaque,
   WorldResource,
+  WorldSnapshot,
 } from "./model";
 
 export function componentOf(row: TableNode): WorldComponent {
@@ -50,5 +51,17 @@ export function resourceOf(row: TableNode): WorldResource {
     ...(type === undefined ? {} : { type }),
     ...(digest === undefined ? {} : { digest }),
     ...(revision === undefined ? {} : { revision }),
+  };
+}
+
+export function rootFields(root: TableNode) {
+  const { profile, units, y, parameters } = root.props as Partial<
+    Pick<WorldSnapshot, "profile" | "units" | "y" | "parameters">
+  >;
+  return {
+    ...(profile === undefined ? {} : { profile }),
+    ...(units === undefined ? {} : { units }),
+    ...(y === undefined ? {} : { y }),
+    ...(parameters === undefined ? {} : { parameters }),
   };
 }

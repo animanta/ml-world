@@ -230,3 +230,9 @@ test("undo removes the committed break but not the run's elapsed play or other e
   expect(room.provenanceOf(commit.request)?.committedRevision).toBe(1);
   session.dispose();
 });
+
+test("a version 5 room refuses a layout file before creating a mismatched session", () => {
+  expect(() => {
+    WorldRoom.open("layout", '<world id="layout" version="6" space="2d" />');
+  }).toThrow("newer live room schema");
+});

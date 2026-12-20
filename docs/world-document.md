@@ -124,9 +124,33 @@ defines a table, two people, two cameras, and two shot occurrences that share th
 world. Its asset URIs illustrate external references. The example opens the tagged source, saves JSON, reopens it, moves the
 table, changes the reverse-shot camera, then undoes both edits.
 
+## Parent layouts in version 6 files
+
+Open the [layout example](../packages/world-document/fixtures/layout.world) in the
+[standalone editor](https://animanta.github.io/ml-world/world/). Select a word
+or note to inspect its computed center and full size. Move its parent to move the group.
+Edit the source to change the layout. The parent places direct child entities in
+its local XY plane, starting at its origin and progressing down the page in the
+document’s Y convention. Parent transforms still apply.
+
+| Parent `layout.mode` | Layout settings                                                         | Child `measure`                                 |
+| -------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| `flow`               | Wrap ordered runs at `width`, advancing by the tallest run in each line | `width`, `height` measured by the package       |
+| `list`               | Stack in document order                                                 | `width`, `height`                               |
+| `grid`               | Fill `columns` cells per row with cell `width` and `height`             | Omit                                            |
+| `track`              | `scale` units per time unit, lane `height`                              | `start`, `duration`, optional zero-based `lane` |
+
+All modes allow a nonnegative `gap` between items or lanes. Tracks allow overlaps.
+Omit `position`, `relativeTo` and `extent` on managed children. Projection derives
+them in memory, so changing a parent leaves child rows untouched. Free placement
+remains the default and requires `position`. Cameras keep their own positions.
+
+Use `worldSchemaV6` for these files. Hosted Worlds and live rooms still use
+`worldSchema` (version 5) pending [hosted layout support](https://github.com/animanta/ml-world/issues/61).
+
 ## Schema versions
 
-The JSON model declares `schemaId: "canvas-ir.world"` and `schemaVersion: "5"`.
+The default JSON model declares `schemaId: "canvas-ir.world"` and `schemaVersion: "5"`.
 The tagged source declares `version="5"` on the root. Versions 1 through 4
 open as version 5 on file import. Live replicas keep their registered version.
 
@@ -160,7 +184,7 @@ drawing, or else a box of the entity's extent labelled with its kind.
 />
 ```
 
-Animanta editor 2.0.0 introduced version 4 and 2.2.0 introduces version 5.
+Animanta editor 2.0.0 introduced version 4 and 2.2.0 introduced version 5.
 Each release declares an additive upgrade from the preceding schema. Existing
 Worlds keep their schema and editor until their owner chooses **Editor settings
 → Upgrade document**.

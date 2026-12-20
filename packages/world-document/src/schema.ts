@@ -248,3 +248,40 @@ export const worldSchemaDefinition = {
 };
 
 export const worldSchema = defineDocumentSchema(worldSchemaDefinition);
+
+const count = { type: "integer", minimum: 0 } as const;
+
+const layout = {
+  type: "object",
+  additionalProperties: false,
+  required: ["mode"],
+  properties: {
+    mode: { type: "string", enum: ["flow", "list", "grid", "track"] },
+    width: size,
+    height: size,
+    gap: size,
+    columns: count,
+    scale: size,
+  },
+} as const;
+
+const measure = {
+  type: "object",
+  additionalProperties: false,
+  properties: { width: size, height: size, start: size, duration: size, lane: count },
+} as const;
+
+/** Opt-in files. The hosted v5 schema still requires position on every entity. */
+const layoutEntity = entityOf({ ...entityFields, layout, measure });
+
+export const worldSchemaV6Definition = {
+  ...worldSchemaDefinition,
+  version: "6",
+  components: {
+    ...worldSchemaDefinition.components,
+    world: worldRoot("6"),
+    entity: { ...layoutEntity, props: { ...layoutEntity.props, required: ["kind"] } },
+  },
+};
+
+export const worldSchemaV6 = defineDocumentSchema(worldSchemaV6Definition);

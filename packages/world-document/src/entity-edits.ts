@@ -3,13 +3,15 @@
 // caller validates the candidate (projectWorld) before submitting it.
 import { DiagnosticError, ROOT_ID } from "ml-collab-codec";
 import type { ChangeBuilder, JsonObject, TableNode } from "ml-collab-codec";
-import type { WorldPosition, WorldRotation } from "./model";
+import type { WorldLayout, WorldMeasure, WorldPosition, WorldRotation } from "./model";
 
 /** An entity to add: its authored properties, as they are saved. */
 export interface NewEntity {
   readonly id: string;
   readonly kind: string;
-  readonly position: WorldPosition;
+  readonly position?: WorldPosition;
+  readonly layout?: WorldLayout;
+  readonly measure?: WorldMeasure;
   readonly component?: string;
   readonly parameters?: JsonObject;
   readonly rotation?: WorldRotation;

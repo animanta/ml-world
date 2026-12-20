@@ -25,6 +25,11 @@ function drawingBox(document: IRDocument, entity: WorldEntity): Rect | undefined
     : undefined;
 }
 
+function labelFor(entity: WorldEntity) {
+  const text = entity.parameters?.text;
+  return entity.measure && typeof text === "string" ? text : entity.kind;
+}
+
 function itemOf(world: WorldSnapshot, original: WorldEntity): Item {
   const entity = { ...original, worldPosition: boardPoint(original.worldPosition, world.y) };
   const drawing =
@@ -39,9 +44,13 @@ function itemOf(world: WorldSnapshot, original: WorldEntity): Item {
     ? {
         id: entity.id,
         box: { x: x - extent.x, y: y - extent.y, width: 2 * extent.x, height: 2 * extent.y },
-        label: entity.kind,
+        label: labelFor(entity),
       }
-    : { id: entity.id, box: { x, y, ...MARKER }, label: entity.id };
+    : {
+        id: entity.id,
+        box: { x, y: entity.layout ? y - MARKER.height : y, ...MARKER },
+        label: entity.id,
+      };
 }
 
 function union(items: readonly Item[]): Rect {

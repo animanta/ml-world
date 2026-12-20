@@ -1,8 +1,9 @@
 import { ROOT_ID } from "ml-collab-codec";
 import type { Diagnostic, Result, Table, TableNode } from "ml-collab-codec";
+import { layoutTable } from "./layout";
 import { checkReferences } from "./checks";
 import { drawingFromRows } from "./drawing";
-import { componentOf, documentOf, opaqueRow, resourceOf } from "./leaves";
+import { componentOf, documentOf, opaqueRow, resourceOf, rootFields } from "./leaves";
 import { compose, rotate, rotationOf } from "./rotation";
 import {
   container,
@@ -163,6 +164,8 @@ function entity(table: Table, row: TableNode, placement: Placement): WorldEntity
       owner: reference(row, "owner"),
       documentId: reference(row, "document"),
       extent: row.props.extent,
+      layout: row.props.layout,
+      measure: row.props.measure,
       fallbackId: reference(row, "fallback"),
     }),
   };
@@ -295,20 +298,13 @@ function projectRows(table: Table, root: TableNode, placements: Map<string, Plac
   };
 }
 
-function rootFields(root: TableNode) {
-  const { profile, units, y, parameters } = root.props as Partial<
-    Pick<WorldSnapshot, "profile" | "units" | "y" | "parameters">
-  >;
-  return {
-    ...(profile === undefined ? {} : { profile }),
-    ...(units === undefined ? {} : { units }),
-    ...(y === undefined ? {} : { y }),
-    ...(parameters === undefined ? {} : { parameters }),
-  };
-}
-
 // Called after Codec has verified the row shapes.
-export function projectValidatedTable(table: Table): Result<WorldSnapshot> {
+export function projectValidatedTable(source: Table): Result<WorldSnapshot> {
+  const laidOut = layoutTable(source);
+  if (!laidOut.ok) {
+    return laidOut;
+  }
+  const table = laidOut.value;
   const root = required(table.get(ROOT_ID), "Missing world root");
   const space = root.props.space as WorldSnapshot["space"];
   const diagnostics = checkReferences(table, root, space);

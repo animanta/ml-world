@@ -13,11 +13,23 @@ import {
 import type { Change, ChangeBuilder, DocumentModel, Result, Table } from "ml-collab-codec";
 import { projectValidatedTable } from "./projection";
 import type { WorldPosition, WorldSnapshot } from "./projection";
-import { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4 } from "./schema";
+import {
+  worldSchema,
+  worldSchemaV1,
+  worldSchemaV2,
+  worldSchemaV3,
+  worldSchemaV4,
+  worldSchemaV6,
+} from "./schema";
 
-export { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4 };
+export { worldSchema, worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4, worldSchemaV6 };
 
-export { worldSchemaDefinition, worldSchemaV3Definition, worldSchemaV4Definition } from "./schema";
+export {
+  worldSchemaV6Definition,
+  worldSchemaDefinition,
+  worldSchemaV3Definition,
+  worldSchemaV4Definition,
+} from "./schema";
 
 export {
   matchesPin,
@@ -91,35 +103,31 @@ function upgrade(parsed: Result<DocumentModel>): Result<DocumentModel> {
 
 const OLDER = [worldSchemaV1, worldSchemaV2, worldSchemaV3, worldSchemaV4];
 
-function olderSource(source: string) {
-  const version = /^\s*<world\b[^>]*\sversion="(\d+)"/.exec(source)?.[1];
-  return OLDER.find((schema) => schema.version === version);
+const schemas = [...OLDER, worldSchema, worldSchemaV6];
+
+function schemaFor(version: unknown) {
+  return schemas.find((schema) => schema.version === version) ?? worldSchema;
 }
 
-/** Open tagged source of any version; older versions are upgraded on read. */
+/** Open tagged source. Versions 1–4 upgrade to the hosted schema. */
 export function openWorldSource(source: string): Result<Table> {
-  const older = olderSource(source);
-  return open(older ? upgrade(parseDocument(source, older)) : parseDocument(source, worldSchema));
+  const schema = schemaFor(/^\s*<world\b[^>]*\sversion="(\d+)"/.exec(source)?.[1]);
+  const parsed = parseDocument(source, schema);
+  return open(OLDER.includes(schema) ? upgrade(parsed) : parsed);
 }
 
-function olderJson(json: unknown) {
-  const version = (json as { schemaVersion?: unknown } | null)?.schemaVersion;
-  return OLDER.find((schema) => schema.version === version);
-}
-
-/** Open a JSON model of any version; older versions are upgraded on read. */
+/** Open JSON without rewriting opt-in file versions. */
 export function openWorldJson(json: unknown): Result<Table> {
-  const older = olderJson(json);
-  return open(
-    older ? upgrade(decodeDocumentJson(json, older)) : decodeDocumentJson(json, worldSchema),
-  );
+  const schema = schemaFor((json as { schemaVersion?: unknown } | null)?.schemaVersion);
+  const parsed = decodeDocumentJson(json, schema);
+  return open(OLDER.includes(schema) ? upgrade(parsed) : parsed);
 }
 
 // Live Shell replicas stay on their registered schema. Unlike a file import,
 // projecting or serializing them must not silently change their version.
 function tableSchema(table: Table) {
   const version = table.get(ROOT_ID)?.props.version;
-  return OLDER.find((schema) => schema.version === version) ?? worldSchema;
+  return schemaFor(version);
 }
 
 export function worldToJson(table: Table): DocumentModel {
@@ -286,3 +294,5 @@ export type { PackagePin } from "./model";
 export type { Placeholder } from "./fallback";
 
 export { rotate } from "./rotation";
+
+export type { WorldLayout, WorldMeasure } from "./model";

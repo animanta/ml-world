@@ -33,15 +33,30 @@ export class PlacementForm {
 
   private readonly units = element("position-units", HTMLSpanElement);
 
-  show(world: Pick<WorldSnapshot, "space" | "units">, entity?: WorldEntity): void {
+  show(world: Pick<WorldSnapshot, "space" | "units" | "entities">, entity?: WorldEntity): void {
     const { space } = world;
     this.units.textContent = world.units ?? "m";
     this.zLabel.hidden = space === "2d";
     this.z.disabled = this.zLabel.hidden;
-    this.fields.disabled = entity === undefined;
-    const origin = entity?.relativeTo ?? entity?.parentId;
-    this.origin.textContent = origin ? `Relative to ${origin}` : "World origin";
+    this.showOrigin(world, entity);
     this.showPosition(entity?.position);
+  }
+
+  private showOrigin(world: Pick<WorldSnapshot, "entities">, entity?: WorldEntity) {
+    const parent = entity?.parentId;
+    const layout = parent ? world.entities.get(parent)?.layout : undefined;
+    this.fields.disabled = !entity || !!layout;
+    if (layout && entity?.extent) {
+      const { x, y } = entity.extent;
+      this.origin.textContent = `Placed by ${String(parent)} (${layout.mode}) · ${String(x * 2)} × ${String(y * 2)}`;
+      return;
+    }
+    this.freeOrigin(entity, parent);
+  }
+
+  private freeOrigin(entity?: WorldEntity, parent?: string) {
+    const origin = entity?.relativeTo ?? parent;
+    this.origin.textContent = origin ? `Relative to ${origin}` : "World origin";
   }
 
   private showPosition(position?: WorldPosition): void {

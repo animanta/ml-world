@@ -14,15 +14,15 @@ The World is the base layer for applications, above the Codec. An application is
 
 Every element in a World document has:
 
-| Part                                               | Today                                           | Plan                                                                                   |
-| -------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `id`, `kind`, parent and children                  | Done                                            |                                                                                        |
-| Position and rotation in the parent's frame        | Done                                            | Becomes one layout among several (below)                                               |
-| `parameters` checked against the pinned schema     | Done                                            |                                                                                        |
-| Actions with role and written fields, events       | Declared                                        | Run generically by the host                                                            |
-| Component pin                                      | Name, versions, optional package URI and digest | Trusted runtime delivery by Shell                                                      |
-| `extent`: half-size on each axis                   | Only bodies, meshes and mounted items           | Every element, written by its package, so a reader without the package keeps its place |
-| `fallback`: a stored Canvas IR picture or 3D model | No                                              | Drawn when the package is missing; without one, a labelled box of `extent`             |
+| Part                                               | Today                                                | Plan                                                                                                             |
+| -------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `id`, `kind`, parent and children                  | Done                                                 |                                                                                                                  |
+| Position and rotation in the parent's frame        | Done                                                 | [Parent layouts](world-document.md#parent-layouts-in-version-6-files) in version 6 files, hosted upgrade pending |
+| `parameters` checked against the pinned schema     | Done                                                 |                                                                                                                  |
+| Actions with role and written fields, events       | Declared                                             | Run generically by the host                                                                                      |
+| Component pin                                      | Name, versions, optional package URI and digest      | Trusted runtime delivery by Shell                                                                                |
+| `extent`: half-size on each axis                   | Optional since version 4, derived by managed layouts | Every element, written by its package, so a reader without the package keeps its place                           |
+| `fallback`: a stored Canvas IR picture or 3D model | Optional since version 4                             | Drawn when the package is missing; without one, a labelled box of `extent`                                       |
 
 **Layout belongs to the parent.** Free 2D or 3D placement is one layout. A flow (text), a time track (a score, a motion take), a list or a grid place their children, so a paragraph or a note stores no x and y.
 
