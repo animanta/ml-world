@@ -1,3 +1,4 @@
+import { recording } from "../src/world/motion-player";
 import { expect, test } from "bun:test";
 import { SCRIPTS, saveTake, synthesize } from "@canvas-ir/motion";
 import fixture from "../fixtures/motion-scene.world" with { type: "text" };
@@ -95,4 +96,12 @@ test("a partner keeps a separate rig, offset, clock and digest across reopens", 
       },
     }),
   ).toThrow("distinct file names");
+});
+
+test("the motion timeline samples a four-second wave in seconds", () => {
+  const take = recording("Wave");
+  expect(take.length).toBe(4);
+  const wrist = (time: number) => take.pose(time)?.body.joints.rightWrist.p.x ?? NaN;
+  expect(Math.abs(wrist(0.15) - wrist(0.5))).toBeGreaterThan(0.1);
+  expect(wrist(4)).toBeFinite();
 });

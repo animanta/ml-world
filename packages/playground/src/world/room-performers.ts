@@ -92,12 +92,19 @@ export function replaceRecording(builder: ChangeBuilder, previous: Performance, 
 }
 
 export function stagePerformance(builder: ChangeBuilder, performance: Performance) {
-  const { role, position, file } = performance;
+  stageCharacter(builder, performance, recordingProperties(performance.file));
+}
+
+export function stageCharacter(
+  builder: ChangeBuilder,
+  { role, position }: Pick<Performance, "role" | "position">,
+  recording: Parameters<typeof resource>[2],
+) {
   const { actor, model, take, motion } = ids(role);
   pinComponent(builder, actor + "/rig", characterV1);
   pinComponent(builder, actor + "/play", motionV1);
   resource(builder, model, { uri: modelUri });
-  resource(builder, take, recordingProperties(file));
+  resource(builder, take, recording);
   insertEntity(builder, {
     id: actor,
     kind: "character",

@@ -51,6 +51,8 @@ a window and launcher. The [physics sandbox](mounts.md#physics-sandbox) also
 saves its pieces and their bodies. **Force graph** starts with editable drawings
 and links. **Goldberg machine** opens its own [3D simulation](mounts.md#goldberg-machine).
 **Pelican Ride** saves a [playable course](mounts.md#pelican-ride) as a 2D World.
+**Motion take** stores the [selected motion and speed](mounts.md#motion-take)
+on a character and its motion child.
 Open any sample directly from Materials.
 On a second desk, use **Add document** to [sort the live table](mounts.md#live-table),
 [paint the landscape](mounts.md#paint-by-numbers), [move graph nodes](mounts.md#force-graph)

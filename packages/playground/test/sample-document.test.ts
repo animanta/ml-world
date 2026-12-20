@@ -1,3 +1,4 @@
+import { changeMotion, savedMotion } from "../src/world/motion-sample";
 import { readCourse, courseSource } from "../src/game-course";
 import { PELICAN_COURSE } from "../src/pelican-course";
 import { dropBodies } from "../src/world/sandbox-window";
@@ -291,4 +292,21 @@ test("incomplete or unbounded courses never start a simulation", () => {
     const file = openWorldSource(courseSource({ ...PELICAN_COURSE, ...change }));
     expect(file.ok && singleSample(file.value)).toBeUndefined();
   }
+});
+
+test("a motion study stores the pinned take and rate, and declines incompatible motion", () => {
+  const builder = seed();
+  startSample(builder, "motion");
+  expect(singleSample(builder.current())).toBe("motion");
+  expect(savedMotion(builder.current())).toMatchObject({ name: "Wave", rate: 1 });
+  changeMotion(builder, "Speed");
+  changeMotion(builder, "Next take");
+  const file = openWorldSource(worldToSource(builder.current()));
+  expect(file.ok && savedMotion(file.value)).toMatchObject({ name: "Squat", rate: 0.5 });
+  expect(sampleViews.get("motion")?.declaration.name).toBe("canvas-ir.motion-view");
+  builder.set("cast/Lead/play", ["declaration"], "9.0.0");
+  expect(singleSample(builder.current())).toBeUndefined();
+  const before = builder.changes.length;
+  changeMotion(builder, "Speed");
+  expect(builder.changes.length).toBe(before);
 });

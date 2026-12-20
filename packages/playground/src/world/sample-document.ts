@@ -1,3 +1,4 @@
+import { startMotion } from "./motion-sample";
 import { courseSource } from "../game-course";
 import { PELICAN_COURSE } from "../pelican-course";
 import { initialMachine, machineName } from "./machine-sample";
@@ -15,12 +16,17 @@ import { syncWorld } from "./world-sync";
 const choices = new Map(samples)
   .set("graph", "Force graph")
   .set("machine", machineName)
-  .set("ride", "Pelican Ride");
+  .set("ride", "Pelican Ride")
+  .set("motion", "Motion take");
 
 export function startSample(builder: ChangeBuilder, name: string) {
   const current = projectWorld(builder.current());
   if (!choices.has(name) || !current.ok || !isUntouched(current.value)) {
     throw new Error("Choose a sample in a new, untouched World.");
+  }
+  if (name === "motion") {
+    startMotion(builder);
+    return;
   }
   const source = openWorldSource(sampleFile(name));
   if (!source.ok) {

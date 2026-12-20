@@ -1,4 +1,5 @@
 import type { MountContext } from "@canvas-ir/world-document";
+import { motionWindow } from "./motion-window";
 import { rideWindow } from "./ride-window";
 import { machineWindow } from "./machine-window";
 import { SandboxWindow } from "./sandbox-window";
@@ -54,6 +55,9 @@ function simulation(
   components: Components,
   { context, render }: { context: MountContext; render: () => void },
 ) {
+  if (name === "motion") {
+    return motionWindow(components, context, render);
+  }
   if (name === "ride") {
     return rideWindow(components, render, { context });
   }

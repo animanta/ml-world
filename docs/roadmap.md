@@ -30,6 +30,13 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Ride a course on a desk
+
+Choose **Sample document → Pelican Ride** in a new World. Use **Add document**
+on another desk and toggle **Pedal** and **Flap** to collect fish. Each view
+runs independently. For a quick game, **Play Pelican Ride** opens a window
+on the Playground board.
+
 ### Run a Goldberg machine
 
 Choose **Sample document → Goldberg machine** and use **Run** to send

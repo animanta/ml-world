@@ -10,8 +10,19 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
-import { BONES, BONE_NAMES, HAND_LINES, JOINTS, frame, sub, v, length } from "@canvas-ir/motion";
+import { BONES, HAND_LINES, JOINTS, frame, sub, v, length } from "@canvas-ir/motion";
 import type { Body, JointName, JointSource, Vec3 } from "@canvas-ir/motion";
+
+// The solver tracks arm and leg rotations independently. Connect their anchors to the torso for display.
+const rods = {
+  ...BONES,
+  leftCollar: ["chest", "leftShoulder"],
+  rightCollar: ["chest", "rightShoulder"],
+  leftPelvis: ["hips", "leftHip"],
+  rightPelvis: ["hips", "rightHip"],
+} as const;
+
+const segments = Object.keys(rods) as (keyof typeof rods)[];
 
 type Side = "left" | "right" | "middle";
 
@@ -45,7 +56,7 @@ export class Mannequin {
     private readonly options: MannequinOptions = {},
   ) {
     this.root = new TransformNode(name, scene);
-    for (const b of BONE_NAMES) {
+    for (const b of segments) {
       const rod = CreateCylinder(
         `${name}/${b}`,
         {
@@ -130,8 +141,8 @@ export class Mannequin {
       return;
     }
     this.root.position.set(at.x, at.y, at.z);
-    for (const b of BONE_NAMES) {
-      const [from, to] = BONES[b];
+    for (const b of segments) {
+      const [from, to] = rods[b];
       const rod = this.bones.get(b)!;
       Mannequin.rod(rod, body.joints[from].p, body.joints[to].p);
       const source = body.joints[to].source;

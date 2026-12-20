@@ -132,6 +132,18 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Motion take
+
+Choose **Sample document → Motion take** in a new World. Open it directly
+or use **Add document** from a desk. **Next take** cycles through Wave,
+Squat and Reach and pinch. **Speed** cycles through full, half and quarter
+speed. Both controls update the original World for everyone with it open.
+
+**Play**, **Pause**, **Reset**, **Turn** and seeking on the time bar affect
+only your view. The bar shows seconds in the take. At half speed a four-second
+take lasts eight seconds. The sample uses built-in scripted takes. To stage
+your own recording, use **Choose take** in a 3D scene.
+
 ### Pelican Ride
 
 Choose **Sample document → Pelican Ride** in a new World. Open the course

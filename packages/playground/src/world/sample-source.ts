@@ -1,3 +1,4 @@
+import { motionSettings } from "./motion-sample";
 import { rideCourse } from "./ride-course";
 import { machineWorld } from "./machine-sample";
 import { setup } from "./sandbox-setup";
@@ -26,7 +27,7 @@ export function sampleSource(table: Table, name: string) {
   if (!world.ok) {
     return undefined;
   }
-  if (["machine", "ride"].includes(name)) {
+  if (["machine", "ride", "motion"].includes(name)) {
     return dedicated(world.value) === name ? world.value : undefined;
   }
   if (world.value.profile !== BOARD_PROFILE || !supports(world.value, name)) {
@@ -58,6 +59,9 @@ export function singleSample(table: Table) {
 }
 
 function dedicated(world: WorldSnapshot) {
+  if (motionSettings(world)) {
+    return "motion";
+  }
   if (machineWorld(world)) {
     return "machine";
   }
