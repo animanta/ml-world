@@ -30,6 +30,12 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Paint a landscape from another desk
+
+Start a World with **Sample document → Paint by numbers** and mount it in a
+second World. Fill the lake from the desk and the roof from the original.
+Both windows show the same painting, including after reopening.
+
 ### Rearrange a connected graph
 
 Choose **Sample document → Force graph** in a new World. Open it on another

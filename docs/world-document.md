@@ -41,13 +41,14 @@ If unavailable, Play reports the limitation.
 
 New and 2D Worlds open on the Playground board. Each edit updates changed elements
 by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
-The map, both books, table, series, galaxy and Paint by numbers
+The map, both books, table, series, galaxy, painting and physics sandbox
 save whether they are open in the World’s `openDemos` parameter. Opening or closing
 one updates other connected desks without moving their cameras.
 
 To give a sample its own history and permissions, create a World and choose
 **Sample document** before editing. Each window above starts with
-just its window and launcher. **Force graph** starts with editable drawings
+a window and launcher. The [physics sandbox](mounts.md#physics-sandbox) also
+saves its pieces and their bodies. **Force graph** starts with editable drawings
 and links. Open the sample directly from Materials.
 On a second desk, use **Add document** to [sort the live table](mounts.md#live-table),
 [paint the landscape](mounts.md#paint-by-numbers), [move graph nodes](mounts.md#force-graph)

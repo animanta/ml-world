@@ -1,7 +1,7 @@
 // A physics sandbox: crates, balls and stars drawn as canvas code, made bodies
 // by @canvas-ir/physics. planck.js simulates; each body's group moves by a
 // live transform, so nothing is recorded again while it falls.
-import { RecordingContext } from "canvas-ir";
+import { IDENTITY, RecordingContext } from "canvas-ir";
 import type { ComponentSpec, IRDocument, Scene } from "canvas-ir";
 import { Physics } from "@canvas-ir/physics";
 import { origin } from "./collage";
@@ -118,6 +118,7 @@ export interface Sandbox {
   readonly physics: Physics;
   /** Drops more bodies in from the top; returns the ids. */
   drop(count: number): string[];
+  sync(pieces: readonly SandboxPiece[]): void;
   /** Each piece as it is now: where it is and how far it has turned. */
   pieces(): SandboxPiece[];
 }
@@ -146,6 +147,22 @@ const newPiece = (): SandboxPiece => {
   };
   return { id, kind, x, y, angle: 0, size, color, body: pieceBody({ kind, size }, physical) };
 };
+
+/** Each shared batch has its own namespace so concurrent drops merge. */
+export function batch(count: number) {
+  const prefix = "sandbox/" + crypto.randomUUID() + "/";
+  return Array.from({ length: count }, newPiece).map((piece, index) => ({
+    ...piece,
+    id: prefix + String(index),
+  }));
+}
+
+/** Keep the frame translation outside the spinning bodies' live transforms. */
+export function moveSandbox(scene: Scene, dx: number, dy: number) {
+  const before = scene.transformOf(PHYSICS_ID);
+  scene.transform(PHYSICS_ID, { ...IDENTITY, e: -dx, f: -dy });
+  scene.setTransform(PHYSICS_ID, { ...before, e: before.e + dx, f: before.f + dy });
+}
 
 /** Draws the sandbox onto the scene and gives its parts bodies: the saved pieces, or 18 new ones. */
 export const createSandbox = (scene: Scene, saved?: readonly SandboxPiece[]): Sandbox => {
@@ -184,10 +201,20 @@ export const createSandbox = (scene: Scene, saved?: readonly SandboxPiece[]): Sa
       .setAngle(piece.angle);
     placed.set(id, piece);
   };
+  const insert = (piece: SandboxPiece, velocity?: { x: number; y: number }) => {
+    const stage = physics.scene;
+    const transform = stage.transformOf(PHYSICS_ID);
+    stage.setTransform(PHYSICS_ID, IDENTITY);
+    try {
+      add(piece, velocity);
+    } finally {
+      stage.setTransform(PHYSICS_ID, transform);
+    }
+  };
   const drop = (count: number): string[] =>
     Array.from({ length: count }, () => {
       const piece = newPiece();
-      add(piece, { x: (random() - 0.5) * 200, y: 0 });
+      insert(piece, { x: (random() - 0.5) * 200, y: 0 });
       return piece.id;
     });
   const pieces = (): SandboxPiece[] =>
@@ -206,7 +233,22 @@ export const createSandbox = (scene: Scene, saved?: readonly SandboxPiece[]): Sa
   } else {
     drop(18);
   }
-  return { physics, drop, pieces };
+  function sync(next: readonly SandboxPiece[]) {
+    const wanted = new Map(next.map((piece) => [piece.id, piece]));
+    for (const [id, previous] of placed) {
+      if (JSON.stringify(wanted.get(id)) !== JSON.stringify(previous)) {
+        physics.remove(id);
+        physics.scene.remove(id);
+        placed.delete(id);
+      }
+    }
+    for (const piece of next) {
+      if (!placed.has(piece.id)) {
+        insert(piece);
+      }
+    }
+  }
+  return { physics, drop, pieces, sync };
 };
 
 /** The sandbox's controls, drawn on the board: drop more, and a count. */

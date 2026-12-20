@@ -1,3 +1,4 @@
+import { setup } from "./sandbox-setup";
 import { isFills } from "./paint-state";
 import { restoreFrame } from "./board-frames";
 import type { IRDocument } from "canvas-ir";
@@ -96,12 +97,23 @@ class BoardReader {
 
   readonly preserved: PreservedBoard = { nodes: [] };
 
+  private readonly sandboxIds = new Set<string>();
+
   private readonly consumed = new Set<string>();
 
   private readonly statuses: ReadonlyMap<string, ComponentStatus>;
 
   constructor(private readonly world: WorldSnapshot) {
     this.statuses = componentStatus(world, BOARD_COMPONENTS);
+    const pieces = setup(world);
+    if (pieces) {
+      this.layout.sandbox = pieces;
+      this.sandboxIds.add("pin:body");
+      for (const piece of pieces) {
+        this.sandboxIds.add(piece.id);
+        this.sandboxIds.add("pin:" + piece.kind);
+      }
+    }
     if (world.defaultCameraId !== undefined) {
       this.preserved.defaultCamera = world.defaultCameraId;
     }
@@ -177,6 +189,10 @@ class BoardReader {
   private readonly boardPins: WorldNode[] = [];
 
   readNode(node: WorldNode): void {
+    if (node.id && this.sandboxIds.has(node.id)) {
+      this.preserved.nodes.push(node);
+      return;
+    }
     // The board writes the pins of the components it saves again.
     if (node.tag === "component" && isBoardPin(node)) {
       this.boardPins.push(node);

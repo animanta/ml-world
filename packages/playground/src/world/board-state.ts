@@ -1,3 +1,4 @@
+import type { SandboxPiece } from "../physics-scene";
 import type { WorldEntity } from "@canvas-ir/world-document";
 import type { IRDocument, Point } from "canvas-ir";
 import type { WorkPlacement } from "./work-placement";
@@ -68,6 +69,7 @@ export interface Layout {
   content: Record<string, Point>;
   windows: Record<string, Point>;
   forceGraph?: boolean;
+  sandbox?: readonly SandboxPiece[];
   tableOrder?: string;
   paintFills?: Record<string, boolean>;
   openDemos?: Record<string, boolean>;

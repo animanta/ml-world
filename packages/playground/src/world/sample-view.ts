@@ -12,6 +12,9 @@ type Content = ReturnType<typeof sampleContent>;
 
 // Full frame in demo pixels. Measuring a mount must not load a book or allocate a series.
 function dimensions(name: string) {
+  if (name === "physics") {
+    return { width: 652, height: 532 };
+  }
   if (name === "paint") {
     return { width: 782, height: 562 };
   }
@@ -72,7 +75,7 @@ export class SampleView {
   private update() {
     const available = !!sampleSource(this.context.document.table(), this.name);
     if (available) {
-      this.content?.painting?.refresh();
+      this.content?.shared?.refresh();
     }
     if (!available) {
       this.release();
@@ -98,7 +101,7 @@ export class SampleView {
         },
         this.context,
       );
-      this.content.painting?.refresh();
+      this.content.shared?.refresh();
     } catch {
       this.message = "Could not open the sample";
     }
@@ -149,6 +152,17 @@ export class SampleView {
     const point = this.point(at);
     if (!point || !this.content) {
       return undefined;
+    }
+    if (this.content.physics) {
+      const held = this.content.physics.grab(point, this.scale);
+      return held
+        ? {
+            drag: (next: Point) => {
+              held.drag({ x: next.x - at.x, y: next.y - at.y });
+            },
+            end: held.end,
+          }
+        : undefined;
     }
     const { router } = this.content;
     const generation = this.generation;

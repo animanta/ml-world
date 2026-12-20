@@ -1,3 +1,5 @@
+import { dropBodies } from "../src/world/sandbox-window";
+import { openBoard } from "../src/world/board-layout";
 import { saveFills } from "../src/world/paint-window";
 import { paintedRegions, toggleFills, isFills } from "../src/world/paint-state";
 import { LocalWorlds } from "@canvas-ir/world-example/mount";
@@ -221,4 +223,40 @@ test("painting from two views merges independent fills and respects permissions"
   saveFills({ ...context, document: viewer }, {}, { "200": true });
   expect(openBoardLayout(worldToSource(viewer.table())).paintFills).toEqual({ "200": true });
   expect(read()).toEqual({ "200": true });
+});
+
+test("sandbox drops append native bodies to the source, preserving existing pieces", () => {
+  const builder = seed();
+  startSample(builder, "physics");
+  const shelf = new LocalWorlds();
+  shelf.add("physics", builder.current());
+  const document = shelf.open("physics");
+  if (document === "missing") {
+    throw new Error("Missing sandbox");
+  }
+  const context = {
+    document,
+    mode: "edit",
+    time: () => STILL,
+    parameters: {},
+    changed() {},
+  } as const;
+  const read = () => openBoard(worldToSource(document.table()));
+  expect(singleSample(document.table())).toBe("physics");
+  const original = read();
+  expect(original.notes).toEqual([]);
+  expect(original.layout.sandbox).toHaveLength(18);
+  dropBodies({ ...context, mode: "present" });
+  expect(read().layout.sandbox).toHaveLength(18);
+  dropBodies(context);
+  dropBodies(context);
+  const next = read();
+  expect(next.layout.sandbox).toHaveLength(30);
+  for (const piece of original.layout.sandbox ?? []) {
+    expect(next.layout.sandbox).toContainEqual(piece);
+  }
+  expect(openBoardLayout(saveBoardLayout(next.layout)).sandbox).toHaveLength(30);
+  builder.set("pin:body", ["declaration"], "9.0.0");
+  expect(singleSample(builder.current())).toBeUndefined();
+  expect(openBoardLayout(worldToSource(builder.current())).sandbox).toBeUndefined();
 });

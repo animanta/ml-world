@@ -52,9 +52,9 @@ import { measureBoard } from "./world/board-frames";
 import { drawPlaceholders } from "./world/board-placeholder";
 import { morphInstance, morphSceneId } from "./morph-instance";
 import { PELICAN_ID, POSES_PER_TURN, Ride, rideButton } from "./pelican";
-import { PHYSICS_ID, createSandbox, sandboxButton } from "./physics-demo";
+import { moveSandbox, PHYSICS_ID, batch, createSandbox, sandboxButton } from "./physics-demo";
 import type { Sandbox } from "./physics-demo";
-import { readSandbox, sandboxSource } from "./physics-scene";
+import { pieceNode, readSandbox, sandboxSource } from "./physics-scene";
 import type { SandboxPiece } from "./physics-scene";
 import { GRAPH_ID, createGraph, graphButton } from "./graph-demo";
 import type { ForceGraph } from "./graph-demo";
@@ -217,11 +217,11 @@ export const board: Board = new Board({
         sandbox && scene.getGroup(PHYSICS_ID)
           ? parts.find((p) => sandbox!.physics.body(p)?.isDynamic())
           : undefined;
-      if (body && sandbox!.physics.grab(body, e.point)) {
+      if (body && sandbox!.physics.grab(body, sandboxPoint(e.point))) {
         holding = true;
         runPhysics();
         return {
-          drag: (p) => sandbox?.physics.drag(p),
+          drag: (p) => sandbox?.physics.drag(sandboxPoint(p)),
           end: () => {
             holding = false;
             sandbox?.physics.release();
@@ -327,6 +327,9 @@ const parentOf = (live: LiveText): string => (live.settings as LiveSpec).parent;
 
 /** After `moved` moved by (dx, dy): containers inside it follow, and text whose obstacles moved is laid out again. */
 const followMove = (moved: string, dx: number, dy: number): void => {
+  if (moved === PHYSICS_ID) {
+    moveSandbox(scene, dx, dy);
+  }
   const inside = (id: string) => id === moved || scene.groupChain(id).includes(moved);
   for (const live of liveTexts) {
     if (inside(parentOf(live))) {
@@ -889,6 +892,45 @@ const runPhysics = (): void => {
   requestAnimationFrame(frame);
 };
 
+function sandboxPoint(point: Point) {
+  const offset = board.components.get("physics-drop")?.transform;
+  return { x: point.x - (offset?.e ?? 0), y: point.y - (offset?.f ?? 0) };
+}
+
+function addShared(pieces: readonly SandboxPiece[]) {
+  if (!sandbox) {
+    return;
+  }
+  if (sandbox.physics.scene !== scene) {
+    sandbox.physics.rebind(scene);
+  }
+  sandbox.sync(pieces);
+  board.components.get<{ bodies: number }>("physics-drop")?.setState({ bodies: pieces.length });
+  runPhysics();
+}
+
+function dropMore() {
+  if (!sandbox) {
+    return;
+  }
+  if (sandbox.physics.scene !== scene) {
+    sandbox.physics.rebind(scene);
+  }
+  if (layout.sandbox && layout.preserved) {
+    const pieces = batch(6);
+    layout.preserved.nodes.push(...pieces.map(pieceNode));
+    layout.sandbox = [...layout.sandbox, ...pieces];
+    addShared(layout.sandbox);
+    remember();
+  } else {
+    sandbox.drop(6);
+    board.components
+      .get<{ bodies: number }>("physics-drop")
+      ?.setState({ bodies: sandbox.pieces().length });
+    runPhysics();
+  }
+}
+
 /** Opens the sandbox; with saved pieces, replaces what it holds by them. */
 const physicsDemo = (saved?: readonly SandboxPiece[]): void => {
   if (saved || !sandbox || !scene.getGroup(PHYSICS_ID)) {
@@ -900,16 +942,7 @@ const physicsDemo = (saved?: readonly SandboxPiece[]): void => {
   const count = (): number =>
     sandbox!.physics.bodies.filter((id) => sandbox!.physics.body(id)!.isDynamic()).length;
   if (!board.components.get("physics-drop")) {
-    board.components.mount(
-      sandboxButton(() => {
-        if (sandbox!.physics.scene !== scene) {
-          sandbox!.physics.rebind(scene);
-        }
-        sandbox!.drop(6);
-        board.components.get<{ bodies: number }>("physics-drop")?.setState({ bodies: count() });
-        runPhysics();
-      }),
-    );
+    board.components.mount(sandboxButton(dropMore));
   }
   board.components.get<{ bodies: number }>("physics-drop")?.setState({ bodies: count() });
   frameAround(
@@ -1619,7 +1652,7 @@ icon(
   "physics",
   () => scene.getGroup(PHYSICS_ID) !== undefined,
   () => {
-    physicsDemo();
+    physicsDemo(layout.sandbox);
   },
   closePhysics,
 );
@@ -2030,7 +2063,15 @@ function updateIcons(next: Layout): void {
 }
 
 function restoreWindows(next: Layout): void {
+  if (next.sandbox) {
+    layout.sandbox = next.sandbox;
+  } else {
+    delete layout.sandbox;
+  }
   restoreDemos(next, icons);
+  if (next.sandbox) {
+    addShared(next.sandbox);
+  }
   restorePainting(next);
   if (table?.alive) {
     table.applyOrder(next.tableOrder);

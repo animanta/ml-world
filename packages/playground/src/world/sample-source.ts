@@ -1,3 +1,4 @@
+import { setup } from "./sandbox-setup";
 import { matchesPin, projectWorld } from "@canvas-ir/world-document";
 import type { WorldComponent, WorldSnapshot } from "@canvas-ir/world-document";
 import type { Table } from "ml-collab-codec";
@@ -23,7 +24,7 @@ export function sampleSource(table: Table, name: string) {
   if (!world.ok || world.value.profile !== BOARD_PROFILE || !supports(world.value, name)) {
     return undefined;
   }
-  return world.value;
+  return name === "physics" && !setup(world.value) ? undefined : world.value;
 }
 
 /** Only a single sample gets the dedicated view. Mixed Worlds keep their full board. */
@@ -35,13 +36,29 @@ export function singleSample(table: Table) {
       ? "graph"
       : undefined;
   }
-  if (!world.ok || world.value.profile !== BOARD_PROFILE || world.value.entities.size > 2) {
+  if (world.ok && supports(world.value, "physics")) {
+    return onlySandbox(world.value);
+  }
+  return singleWindow(world.ok ? world.value : undefined);
+}
+
+function onlySandbox(world: WorldSnapshot) {
+  const pieces = setup(world);
+  return pieces &&
+    world.entities.size === pieces.length * 2 + 2 &&
+    world.entities.has("icons:physics")
+    ? "physics"
+    : undefined;
+}
+
+function singleWindow(world: WorldSnapshot | undefined) {
+  if (!world || world.profile !== BOARD_PROFILE || world.entities.size > 2) {
     return undefined;
   }
-  const keys = [...world.value.entities.keys()];
+  const keys = [...world.entities.keys()];
   return [...samples.keys()].find(
     (name) =>
       keys.every((id) => id === "windows:" + name || id === "icons:" + name) &&
-      supports(world.value, name),
+      supports(world, name),
   );
 }

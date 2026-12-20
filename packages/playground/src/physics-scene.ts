@@ -95,7 +95,7 @@ function pin(id: string, { name, declaration, implementation }: ComponentDeclara
   return { tag: "component", id, props: { name, declaration, implementation }, content: [] };
 }
 
-function pieceNode({ id, kind, x, y, angle, size, color, body }: SandboxPiece) {
+export function pieceNode({ id, kind, x, y, angle, size, color, body }: SandboxPiece) {
   const bodyNode = {
     tag: "entity",
     id: `${id}/body`,
@@ -108,9 +108,17 @@ function pieceNode({ id, kind, x, y, angle, size, color, body }: SandboxPiece) {
   return { tag: "entity", id, props, content: [bodyNode] };
 }
 
+export function sandboxNodes(pieces: readonly SandboxPiece[]) {
+  const kinds = KINDS.filter((kind) => pieces.some((piece) => piece.kind === kind));
+  return [
+    pin("pin:body", bodyV11),
+    ...kinds.map((kind) => pin("pin:" + kind, declare(kind))),
+    ...pieces.map(pieceNode),
+  ];
+}
+
 /** The sandbox's pieces as a World file. */
 export function sandboxSource(pieces: readonly SandboxPiece[]): string {
-  const kinds = KINDS.filter((kind) => pieces.some((piece) => piece.kind === kind));
   const table = openWorldJson({
     schemaId: worldSchema.id,
     schemaVersion: worldSchema.version,
@@ -124,11 +132,7 @@ export function sandboxSource(pieces: readonly SandboxPiece[]): string {
         units: "px",
         y: "down",
       },
-      content: [
-        pin("pin:body", bodyV11),
-        ...kinds.map((kind) => pin(`pin:${kind}`, declare(kind))),
-        ...pieces.map(pieceNode),
-      ],
+      content: sandboxNodes(pieces),
     },
   });
   if (!table.ok) {
@@ -171,7 +175,10 @@ function readPiece(entity: WorldEntity & { kind: PieceKind }, body: Body | undef
  * cannot read is refused; other elements are not sandbox pieces and are skipped.
  */
 export function readSandbox(source: string): SandboxPiece[] {
-  const world = openSandbox(source);
+  return sandboxPieces(openSandbox(source));
+}
+
+export function sandboxPieces(world: WorldSnapshot) {
   const statuses = componentStatus(world, PIECES);
   const bodies = bodiesOf(world);
   return [...world.entities.values()].filter(isPiece).map((entity) => {

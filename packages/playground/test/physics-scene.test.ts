@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Scene } from "canvas-ir";
-import { createSandbox } from "../src/physics-demo";
+import { moveSandbox, createSandbox } from "../src/physics-demo";
 import { readSandbox, sandboxSource } from "../src/physics-scene";
 import type { SandboxPiece } from "../src/physics-scene";
 
@@ -63,4 +63,30 @@ test("a piece with a body the sandbox cannot read is refused", () => {
   const source = sandboxSource(sandbox.pieces());
   const broken = source.replace('"restitution":0.45', '"restitution":4.5');
   expect(() => readSandbox(broken)).toThrow("cannot be read");
+});
+
+test("a moved sandbox keeps the same trajectories and drop positions inside its frame", () => {
+  const first = new Scene({ version: 1, ops: [] });
+  const second = new Scene({ version: 1, ops: [] });
+  const data = createSandbox(new Scene({ version: 1, ops: [] })).pieces();
+  const original = createSandbox(first, data);
+  const moved = createSandbox(second, data);
+  const shift = { a: 1, b: 0, c: 0, d: 1, e: -3000, f: -1500 };
+  for (let i = 0; i < 90; i++) {
+    if (i === 25) {
+      second.transform("physics", shift);
+      moveSandbox(second, shift.e, shift.f);
+    }
+    original.physics.step(1 / 60);
+    moved.physics.step(1 / 60);
+  }
+  for (const { id } of data) {
+    const box = first.bounds(id);
+    const actual = second.bounds(id);
+    if (!box || !actual) {
+      throw new Error("Missing piece");
+    }
+    expect(actual.x).toBeCloseTo(box.x + shift.e, 3);
+    expect(actual.y).toBeCloseTo(box.y + shift.f, 3);
+  }
 });

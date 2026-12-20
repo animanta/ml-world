@@ -1,3 +1,5 @@
+import { batch } from "../physics-demo";
+import { sandboxNodes } from "../physics-scene";
 import { graphLayout } from "./graph-document";
 import { samples } from "./desk-demos";
 import { openWorldSource, projectWorld } from "@canvas-ir/world-document";
@@ -29,8 +31,12 @@ function windowLayout(name: string) {
   if (name === "paint") {
     layout.paintFills = {};
   }
-  layout.windows[name] = { x: 0, y: 0 };
-  layout.icons[name] = { x: -230, y: 0 };
+  if (name === "physics") {
+    layout.preserved = { nodes: sandboxNodes(batch(18)) };
+  }
+  const at = { x: 0, y: 0 };
+  layout.windows[name] = at;
+  layout.icons[name] = { x: at.x - 230, y: at.y };
   layout.openDemos = { [name]: true };
   return layout;
 }

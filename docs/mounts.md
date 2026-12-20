@@ -132,6 +132,17 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Physics sandbox
+
+Choose **Sample document → Physics sandbox** in a new World. Open it from
+another desk with **Add document**. Click **Drop 6 more** in either window
+to add pieces to the original. Each crate, ball or star has a body with
+its own mass, friction, bounce and collider.
+
+Drag a piece to play locally. Each view runs its own simulation. Reopening
+starts from the saved drop positions. [Shared physics sessions](https://github.com/animanta/ml-world/issues/36)
+are still planned.
+
 ### Paint by numbers
 
 Choose **Sample document → Paint by numbers** in a new World and open it

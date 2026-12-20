@@ -3,6 +3,7 @@ import type { Layout } from "./board-state";
 
 // Only restore built-in document windows. Action icons can launch a picker or navigate.
 export const samples = new Map([
+  ["physics", "Physics sandbox"],
   ["paint", "Paint by numbers"],
   ["table", "A million rows"],
   ["points", "Ten million points"],
