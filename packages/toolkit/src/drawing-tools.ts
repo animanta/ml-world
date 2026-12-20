@@ -86,15 +86,26 @@ function shapeTool(round: boolean): CreationTool["begin"] {
   };
 }
 
+function arrowTarget(host: ToolContext["host"], screen: Point) {
+  const key = host.keyAt(screen);
+  if (
+    key?.startsWith("board:") &&
+    host.scene().getGroup(key.slice(6))?.meta?.connectable === false
+  ) {
+    return null;
+  }
+  return key;
+}
+
 function arrow({ host, style }: ToolContext, screen: Point): ToolSession {
   const from = host.toWorld(screen);
-  const key = host.keyAt(screen);
+  const key = arrowTarget(host, screen);
   let over = key;
   let to = from;
   return {
     move(at) {
       to = host.toWorld(at);
-      over = host.keyAt(at);
+      over = arrowTarget(host, at);
     },
     preview(overlay) {
       for (const held of [key, over]) {

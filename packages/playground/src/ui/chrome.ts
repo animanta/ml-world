@@ -130,7 +130,7 @@ export class Chrome {
         kind: "section",
         id: "tools-head",
         title: "Tools",
-        hint: "Keys V, P, R, O and T. Scroll to zoom, drag empty space to pan, and drag a card by its frame. Every feature is an icon somewhere on the board: zoom out to find them, press one to add it beside it.",
+        hint: "V selects and moves. A links stickers and shapes. Click again with S to change a sticker, C to flip a card, D to roll a die or I to turn a tile. Scroll to zoom out for more demos. Drag empty space to pan.",
       },
       toolItems(this.host.board, this.host.tools),
       { kind: "section", id: "actions-head", title: "Do" },

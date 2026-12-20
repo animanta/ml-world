@@ -65,9 +65,9 @@ export const toolsFor = (board: PartsHost): Tools =>
       connect: (from, to) => {
         board.connect(from, to);
       },
-      commit: (id, draw) => {
+      commit: (id, draw, meta = {}) => {
         const { interfaces } = board.tools;
-        board.drawGroup(id, draw, interfaces ? { interfaces } : {});
+        board.drawGroup(id, draw, interfaces ? { ...meta, interfaces } : meta);
         board.select([id]);
         board.emit("changed", { kind: "drawn", ids: [id] });
       },

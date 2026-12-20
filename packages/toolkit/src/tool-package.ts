@@ -1,6 +1,6 @@
 import type { InterfaceOffer } from "./connectable";
 import type { TextInput } from "./controls";
-import type { Point, RecordingContextOptions, Scene, RecordingContext } from "canvas-ir";
+import type { JsonValue, Point, RecordingContextOptions, Scene, RecordingContext } from "canvas-ir";
 import type { Overlay, Style } from "./tool-drawing";
 
 export type ToolName = string;
@@ -27,8 +27,12 @@ export interface ToolHost {
     from: { key: string | null; point: Point },
     to: { key: string | null; point: Point },
   ) => void;
-  /** Puts a newly recorded group on the board. */
-  readonly commit: (id: string, draw: (ctx: RecordingContext) => void) => void;
+  /** Records or replaces one drawing and its package state. */
+  readonly commit: (
+    id: string,
+    draw: (ctx: RecordingContext) => void,
+    meta?: Record<string, JsonValue>,
+  ) => void;
   readonly recorder: RecordingContextOptions;
   readonly stage: HTMLElement;
   readonly redraw: () => void;

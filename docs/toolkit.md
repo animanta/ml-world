@@ -118,6 +118,12 @@ Use `BoardHooks` to connect content and history.
   Text keeps the editor open until blur or Enter. Escape discards the draft.
   The board supplies snapping, target keys, group commits and connections.
   Duplicate package IDs, tool names or shortcuts fail during setup.
+- Playground adds [stickers](../packages/playground/src/world/stickers.ts) and
+  [tabletop pieces](../packages/playground/src/world/tabletop.ts). Use S to place
+  or change a sticker. Draw an arrow (A) between it and a rectangle (R).
+  A tool can replace its drawing with `host.commit(id, draw, meta)`. The owner,
+  piece type and value travel with the recorded drawing. Tabletop pieces opt
+  out of arrow attachment with `connectable: false`.
 - `controls.ts` mounts buttons, toggles, sliders, swatches, text boxes, fields, headings
   and palette on a `Surface` such as a card. Replace `draw` on buttons, toggles and sliders
   while retaining accessible behavior (`behaviours.ts`).
@@ -125,6 +131,15 @@ Use `BoardHooks` to connect content and history.
     or switch.
   - `ranged` sets by press or drag (`relative` for knobs). `valueAt` maps tracks, knobs
     or faders. Arrows step, Page Up/Down take larger steps, Home/End select limits.
+
+### Play a round beside a diagram
+
+Place four tiles (I) in a square, a die (D) and a face-down card (C). Try to
+close the loop in three rolls. Each click with the die tool rolls again.
+Spend each pip on a quarter turn by clicking a tile with I. Spend the whole
+roll, splitting turns across tiles however you like. When the paths form a
+circle, click the card with C to mark a win. Use V to move pieces. Players
+keep count and judge the result. The board saves the visible faces and turns.
 
 ### Playback and images
 

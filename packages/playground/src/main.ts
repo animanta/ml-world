@@ -21,6 +21,8 @@ import type {
   JsonValue,
   Rect,
 } from "canvas-ir";
+import { stickerPackage } from "./world/stickers";
+import { tabletopPackage } from "./world/tabletop";
 import { vectorize } from "@canvas-ir/vectorize";
 import { LiveText } from "@canvas-ir/text";
 import {
@@ -160,7 +162,7 @@ const cards = new CardLayer(cardCanvas, stage, {
 // The board (the toolkit's): picking, outlines, dragging with snapping, the lasso, the tools, connectors, the cards'
 // pointers, pinch and wheel zoom, and the frame loop. What is on it, and what a change means, is this page's.
 export const board: Board = new Board({
-  toolPackages: drawingPackages,
+  toolPackages: [...drawingPackages, stickerPackage, tabletopPackage],
   stage,
   canvas,
   overlay,
