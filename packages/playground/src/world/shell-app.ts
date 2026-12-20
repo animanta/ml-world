@@ -1,3 +1,5 @@
+import { installProvider } from "./shell-formats";
+import { docong } from "./docong";
 // The Animanta editor's app script, `app.js`, which `editor.js` loads once it
 // has connected. The board, the 3D room and most experiments are one
 // file so they share their code (Animanta takes at most 64 assets in a
@@ -6,6 +8,8 @@
 import { isUntouched } from "./shell-board";
 import { received } from "./shell-handoff";
 import { opening } from "./shell-readiness";
+
+installProvider(docong);
 
 const { authoring, sdk, parentOrigin } = received();
 

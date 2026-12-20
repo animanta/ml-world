@@ -149,3 +149,58 @@ test("arrows pick turned cards independently and never bind to hidden or replace
   layer.show([view("first", 150)]);
   expect(hooks.boxOf(key)?.x).toBeCloseTo(155);
 });
+
+function wordLayer(hooks: Board["hooks"], offers: string[]) {
+  const layer = new DeskLayer(boardFor(hooks), {
+    choose() {},
+    selected: () => undefined,
+    move() {
+      throw new Error("Moved reader");
+    },
+    drop() {
+      throw new Error("Moved source");
+    },
+    addView({ view }) {
+      offers.push(JSON.stringify(view.parameters));
+    },
+  });
+  layer.editable = true;
+  return layer;
+}
+
+function wordPanel() {
+  const source = view("reader", 100);
+  const word = {
+    id: "word",
+    position: { x: 20, y: 10 },
+    extent: { x: 10, y: 5 },
+    move: "fixed" as const,
+    offer: { parameters: { quote: "locator" }, extent: { x: 30, y: 20 } },
+  };
+  return { ...source, element: { ...source.element, nodes: () => [], anchors: () => [word] } };
+}
+
+test("a turned word accepts a connector and makes a linked view only on an outside drop", () => {
+  const hooks: Board["hooks"] = {};
+  const router = gestures(hooks);
+  const offers: string[] = [];
+  const layer = wordLayer(hooks, offers);
+  const source = wordPanel();
+  layer.show([source]);
+  const inside = { x: 110, y: 120 };
+  const outside = { x: 220, y: 122 };
+  expect(hooks.keyAt?.(inside)).toContain("word");
+  router.pointerDown(inside);
+  router.pointerMove({ x: 110, y: 160 });
+  router.pointerUp({ x: 110, y: 160 });
+  router.pointerDown(inside);
+  router.pointerMove(outside);
+  layer.show([{ mount: source.mount, problem: "Access denied" }]);
+  router.pointerUp(outside);
+  expect(offers).toEqual([]);
+  layer.show([source]);
+  router.pointerDown(inside);
+  router.pointerMove(outside);
+  router.pointerUp(outside);
+  expect(offers).toEqual(['{"quote":"locator"}']);
+});

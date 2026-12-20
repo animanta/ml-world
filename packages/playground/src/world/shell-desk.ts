@@ -2,6 +2,7 @@ import { deskControls, refreshControls, panelSelection } from "./desk-transform"
 import { addLabel } from "./shell-formats";
 import { moveEntity } from "@canvas-ir/world-document";
 import type { Board } from "@canvas-ir/toolkit";
+import { addView } from "./desk-anchors";
 import { DeskLayer } from "./desk-layer";
 import { received } from "./shell-handoff";
 import { ShellDocuments } from "./shell-mounts";
@@ -96,6 +97,10 @@ function deskView(
       new DeskLayer(board, {
         ...panelSelection(controls, board.render.bind(board)),
         drop,
+        reveal: board.reveal.bind(board),
+        addView: (request) => {
+          void addView(authoring, request).catch(report).finally(redraw);
+        },
         move: (entity, position) => {
           void authoring
             .edit((builder) => {

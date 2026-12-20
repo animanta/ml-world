@@ -1,25 +1,38 @@
+import { beside } from "./desk-anchors";
+import type { ViewRequest } from "./desk-anchors";
 import { DeskLinks, cardKey } from "./desk-links";
 import type { LinkBoard } from "./desk-links";
 import { providerFor } from "./shell-formats";
 import { deskScale } from "./desk-transform";
 import { mountPicture, placedNodes, turnOf } from "@canvas-ir/world-document";
-import type { ElementNode, WorldEntity } from "@canvas-ir/world-document";
+import type { ElementNode, ElementAnchor, WorldEntity } from "@canvas-ir/world-document";
 import type { Board } from "@canvas-ir/toolkit";
 import { multiply, replayDocument } from "canvas-ir";
-import type { Matrix2D, Point } from "canvas-ir";
+import type { Matrix2D, Point, Rect } from "canvas-ir";
 import type { MountDrop, ShownMount } from "./mount-layer";
 
 type Panel = ReturnType<typeof panel>;
 
-function panel({ mount, element, problem }: ShownMount) {
+function dimensions({ mount, element }: ShownMount) {
   const provider = element && providerFor(mount.ref, mount.element);
   return {
-    entity: mount.entity,
-    target: mount.ref.target,
+    nativeUnits: provider?.deskUnitsPerMeter ?? 1,
     units: provider ? provider.deskUnitsPerMeter * deskScale(mount.entity) : 1,
     size: element?.space() ?? mount.entity.extent ?? { x: 110, y: 32 },
+  };
+}
+
+function panel(shown: ShownMount) {
+  const { mount, element, problem } = shown;
+  const anchors = element?.anchors?.() ?? [];
+  return {
+    anchors,
+    element,
+    ...dimensions(shown),
+    entity: mount.entity,
+    target: mount.ref.target,
     picture: element && mountPicture(element, mount.placements),
-    nodes: element ? placedNodes(element.nodes(), mount.placements) : [],
+    nodes: element ? [...placedNodes(element.nodes(), mount.placements), ...anchors] : [],
     available: !!element,
     problem,
   };
@@ -84,6 +97,8 @@ function outline(ctx: CanvasRenderingContext2D, view: Matrix2D, size: Point) {
 }
 
 interface Actions {
+  addView?(request: ViewRequest): void;
+  reveal?(box: Rect): void;
   selected(): string | undefined;
   choose(id: string): void;
   drop(event: MountDrop): void;
@@ -108,16 +123,7 @@ export class DeskLayer {
     const grab = board.hooks.grab?.bind(board.hooks);
     board.hooks.overlay = (ctx, device, scale) => {
       overlay?.(ctx, device, scale);
-      for (const entry of this.entries) {
-        const view = draw(ctx, device, entry);
-        if (entry.entity.id === actions.selected()) {
-          outline(ctx, view, entry.size);
-        }
-      }
-      this.links.paint(ctx, device);
-      if (this.preview) {
-        marker(ctx, device, this.preview);
-      }
+      this.paint(ctx, device);
     };
     const click = board.hooks.overlayClick?.bind(board.hooks);
     board.hooks.overlayClick = (event) => {
@@ -125,7 +131,12 @@ export class DeskLayer {
       if (!match) {
         return click?.(event) ?? false;
       }
-      actions.choose(match.entry.entity.id);
+      const anchor = match.entry.anchors.find((item) => item === match.node);
+      if (anchor) {
+        this.activate(match.entry, anchor);
+      } else {
+        actions.choose(match.entry.entity.id);
+      }
       return true;
     };
     board.hooks.grab = (event) => {
@@ -136,6 +147,48 @@ export class DeskLayer {
       const match = this.pick(start);
       return match ? this.drag(match.entry, start, match.node) : (grab?.(event) ?? null);
     };
+  }
+
+  private paint(ctx: CanvasRenderingContext2D, device: Matrix2D) {
+    for (const entry of this.entries) {
+      const view = draw(ctx, device, entry);
+      if (entry.entity.id === this.actions.selected()) {
+        outline(ctx, view, entry.size);
+      }
+    }
+    this.links.paint(ctx, device);
+    if (this.preview) {
+      marker(ctx, device, this.preview);
+    }
+  }
+
+  private activate(entry: Panel, anchor: ElementAnchor) {
+    if (anchor.follow) {
+      this.follow(entry, anchor.follow);
+    } else if (anchor.open && this.editable) {
+      const units = entry.nativeUnits;
+      const { position, frame } = beside(entry, anchor.open.extent, this.entries);
+      this.actions.addView?.({ entity: entry.entity, units, view: anchor.open, position });
+      this.actions.reveal?.(frame);
+    } else {
+      anchor.activate?.();
+    }
+  }
+
+  private follow(entry: Panel, follow: string) {
+    const source = this.entries.find(
+      (item) => item.target === entry.target && item.element?.focusAnchor?.(follow),
+    );
+    if (source) {
+      const { x, y } = source.entity.worldPosition;
+      const radius = Math.hypot(source.size.x, source.size.y) * source.units;
+      this.actions.reveal?.({
+        x: x - radius,
+        y: y - radius,
+        width: 2 * radius,
+        height: 2 * radius,
+      });
+    }
   }
 
   show(mounts: readonly ShownMount[]) {
@@ -194,6 +247,18 @@ export class DeskLayer {
   private drop(entry: Panel, node: ElementNode, { start, point }: { start: Point; point: Point }) {
     const before = localPoint(entry, start);
     const after = localPoint(entry, point);
+    const anchor = entry.anchors.find((item) => item === node);
+    if (anchor) {
+      if (anchor.offer && (Math.abs(after.x) > entry.size.x || Math.abs(after.y) > entry.size.y)) {
+        this.actions.addView?.({
+          entity: entry.entity,
+          units: entry.nativeUnits,
+          view: anchor.offer,
+          position: point,
+        });
+      }
+      return;
+    }
     const position = {
       x: node.position.x + after.x - before.x,
       y: node.position.y + after.y - before.y,

@@ -248,6 +248,7 @@ export type {
   ElementEdit,
   ElementFrame,
   ElementMode,
+  ElementAnchor,
   ElementNode,
   ElementModel,
   ElementPackage,

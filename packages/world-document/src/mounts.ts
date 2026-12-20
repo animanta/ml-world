@@ -95,11 +95,21 @@ export interface ElementModel {
   readonly scale?: number;
 }
 
+/** A hit area in a drawing. Host links use its stable ID, never the displayed text. */
+export interface ElementAnchor extends ElementNode {
+  readonly activate?: () => void;
+  readonly follow?: string;
+  readonly offer?: { readonly parameters: JsonObject; readonly extent: WorldPosition };
+  readonly open?: { readonly parameters: JsonObject; readonly extent: WorldPosition };
+}
+
 /** A mounted element: the items the host may handle, and its own edits to its own document. */
 export interface MountedElement {
   /** Half the size of its space along each axis, around the mount's origin. */
   space(): WorldPosition;
   nodes(): readonly ElementNode[];
+  anchors?(): readonly ElementAnchor[];
+  focusAnchor?(id: string): boolean;
   edit(edit: ElementEdit): EditOutcome;
   /**
    * Draws the space at `time`. In render mode the same document and time

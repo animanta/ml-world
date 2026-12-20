@@ -1,0 +1,2760 @@
+{
+  "id": "runtime-docong-native-probe",
+  "version": "5",
+  "rootTag": "dg-document",
+  "components": {
+    "compositionDefinition": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["compositionField"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "dependencies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "fragment": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["version"],
+        "additionalProperties": false
+      }
+    },
+    "compositionField": {
+      "identity": "stable",
+      "content": {
+        "mode": "none"
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "contract": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "when": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "target": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["scope", "path"],
+        "additionalProperties": false
+      }
+    },
+    "compositionOccurrence": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["compositionItem"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "repeat": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["definition", "version", "scope"],
+        "additionalProperties": false
+      }
+    },
+    "compositionItem": {
+      "identity": "stable",
+      "content": {
+        "mode": "none"
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "dg-document": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-template", "dg-filling", "dg-authoring-draft"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "wordPackage": {
+            "type": "string"
+          },
+          "wordSource": {
+            "type": "string"
+          },
+          "wordSourceDigest": {
+            "type": "string"
+          },
+          "wordStructure": {
+            "type": "string"
+          },
+          "wordDiagnostics": {
+            "type": "string"
+          },
+          "outputOrigin": {
+            "type": "string"
+          },
+          "documentRunMetrics": {
+            "type": "string"
+          },
+          "defaultParagraphRunMetrics": {
+            "type": "string"
+          },
+          "fontCatalog": {
+            "type": "string"
+          },
+          "paragraphStyleNames": {
+            "type": "string"
+          },
+          "independentOutputBlockers": {
+            "type": "string"
+          },
+          "practicalDocxPolicy": {
+            "type": "string"
+          },
+          "nativeProfile": {
+            "type": "string"
+          },
+          "compatibilityProfile": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-template": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-body", "dg-settings"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-body": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": [
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-comment",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-section": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": [
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          },
+          "firstHeaderRef": {
+            "type": "string"
+          },
+          "firstFooterRef": {
+            "type": "string"
+          },
+          "titlePage": {
+            "type": "boolean"
+          },
+          "columnCount": {
+            "type": "integer"
+          },
+          "columnSpacing": {
+            "type": "string"
+          },
+          "columnSeparator": {
+            "type": "boolean"
+          },
+          "gridType": {
+            "type": "string"
+          },
+          "gridLinePitch": {
+            "type": "string"
+          },
+          "gridCharacterSpacing": {
+            "type": "integer"
+          },
+          "headerRef": {
+            "type": "string"
+          },
+          "footerRef": {
+            "type": "string"
+          },
+          "pageWidth": {
+            "type": "string"
+          },
+          "pageHeight": {
+            "type": "string"
+          },
+          "marginTop": {
+            "type": "string"
+          },
+          "marginBottom": {
+            "type": "string"
+          },
+          "marginLeft": {
+            "type": "string"
+          },
+          "marginRight": {
+            "type": "string"
+          },
+          "headerDistance": {
+            "type": "string"
+          },
+          "footerDistance": {
+            "type": "string"
+          },
+          "gutter": {
+            "type": "string"
+          },
+          "pageBreakBefore": {
+            "type": "boolean"
+          },
+          "orientation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-choice": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-branch"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "defaultCase": {
+            "type": "string"
+          },
+          "blockTargets": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-branch": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-row",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "case": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-condition": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-rule",
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-rule": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-expression", "dg-ref", "dg-choice-ref", "dg-literal", "dg-tuple"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "repetitionRef": {
+            "type": "string"
+          },
+          "scale": {
+            "type": "integer"
+          },
+          "rounding": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-repetition": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-sample"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string"
+          },
+          "minItems": {
+            "type": "integer"
+          },
+          "maxItems": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-sample": {
+      "identity": "none",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-row",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-table": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-column", "dg-row", "dg-repetition", "dg-choice"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "gridColumns": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "string"
+          },
+          "tableAlign": {
+            "type": "string"
+          },
+          "tableIndent": {
+            "type": "string"
+          },
+          "tableShading": {
+            "type": "string"
+          },
+          "tableCellShading": {
+            "type": "string"
+          },
+          "tableStylePlacement": {
+            "type": "string"
+          },
+          "tableBorderDefaults": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-column": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "width": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-row": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-cell"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "repeatHeader": {
+            "type": "boolean"
+          },
+          "cantSplit": {
+            "type": "boolean"
+          },
+          "rowHeight": {
+            "type": "string"
+          },
+          "rowHeightRule": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-cell": {
+      "identity": "none",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "column": {
+            "type": "integer"
+          },
+          "colspan": {
+            "type": "integer"
+          },
+          "rowspan": {
+            "type": "integer"
+          },
+          "spanItems": {
+            "type": "boolean"
+          },
+          "wordOmitted": {
+            "type": "boolean"
+          },
+          "cellContinuationPresentation": {
+            "type": "string"
+          },
+          "cellVerticalAlign": {
+            "type": "string"
+          },
+          "cellShading": {
+            "type": "string"
+          },
+          "cellBorderTop": {
+            "type": "string"
+          },
+          "cellBorderRight": {
+            "type": "string"
+          },
+          "cellBorderBottom": {
+            "type": "string"
+          },
+          "cellBorderLeft": {
+            "type": "string"
+          },
+          "paddingTop": {
+            "type": "string"
+          },
+          "paddingRight": {
+            "type": "string"
+          },
+          "paddingBottom": {
+            "type": "string"
+          },
+          "paddingLeft": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-list": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-item"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "numberingRef": {
+            "type": "string"
+          },
+          "numberingLevel": {
+            "type": "integer"
+          },
+          "numberingStart": {
+            "type": "integer"
+          },
+          "wordParagraph": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-item": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list",
+          "dg-input",
+          "dg-input-collection",
+          "dg-constraint"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "numberingRef": {
+            "type": "string"
+          },
+          "numberingLevel": {
+            "type": "integer"
+          },
+          "numberingStart": {
+            "type": "integer"
+          },
+          "wordParagraph": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-line-break": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "clear": {
+            "type": "string"
+          },
+          "wordBreakRun": {
+            "type": "string"
+          },
+          "runMetrics": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-tab": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-hyperlink": {
+      "identity": "none",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "wordLink": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-heading": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "caps": {
+            "type": "boolean"
+          },
+          "smallCaps": {
+            "type": "boolean"
+          },
+          "textShading": {
+            "type": "string"
+          },
+          "textBorder": {
+            "type": "string"
+          },
+          "baselineShift": {
+            "type": "string"
+          },
+          "kerningThreshold": {
+            "type": "string"
+          },
+          "underlineStyle": {
+            "type": "string"
+          },
+          "underlineColor": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "fontEastAsia": {
+            "type": "string"
+          },
+          "fontComplexScript": {
+            "type": "string"
+          },
+          "fontSizeComplexScript": {
+            "type": "string"
+          },
+          "boldComplexScript": {
+            "type": "boolean"
+          },
+          "italicComplexScript": {
+            "type": "boolean"
+          },
+          "complexScript": {
+            "type": "boolean"
+          },
+          "rtlText": {
+            "type": "boolean"
+          },
+          "languageEastAsia": {
+            "type": "string"
+          },
+          "languageComplexScript": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          },
+          "fontFamily": {
+            "type": "string"
+          },
+          "fontSize": {
+            "type": "string"
+          },
+          "characterSpacing": {
+            "type": "string"
+          },
+          "verticalAlign": {
+            "type": "string"
+          },
+          "wordRun": {
+            "type": "string"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "underline": {
+            "type": "boolean"
+          },
+          "strike": {
+            "type": "boolean"
+          },
+          "highlight": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string"
+          },
+          "highlightColor": {
+            "type": "string"
+          },
+          "borderTop": {
+            "type": "string"
+          },
+          "borderRight": {
+            "type": "string"
+          },
+          "borderBottom": {
+            "type": "string"
+          },
+          "borderLeft": {
+            "type": "string"
+          },
+          "tabStops": {
+            "type": "string"
+          },
+          "defaultTabInterval": {
+            "type": "string"
+          },
+          "paragraphShading": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "suppressHyphenation": {
+            "type": "boolean"
+          },
+          "contextualSpacing": {
+            "type": "boolean"
+          },
+          "spacingGroup": {
+            "type": "string"
+          },
+          "lineMinimum": {
+            "type": "string"
+          },
+          "alignment": {
+            "type": "string"
+          },
+          "spaceBefore": {
+            "type": "string"
+          },
+          "spaceAfter": {
+            "type": "string"
+          },
+          "indentLeft": {
+            "type": "string"
+          },
+          "indentRight": {
+            "type": "string"
+          },
+          "firstLine": {
+            "type": "string"
+          },
+          "lineHeight": {
+            "type": "string"
+          },
+          "lineMultiple": {
+            "type": "string"
+          },
+          "pageBreakBefore": {
+            "type": "boolean"
+          },
+          "keepNext": {
+            "type": "boolean"
+          },
+          "keepLines": {
+            "type": "boolean"
+          },
+          "widowControl": {
+            "type": "boolean"
+          },
+          "numberingRef": {
+            "type": "string"
+          },
+          "numberingLevel": {
+            "type": "integer"
+          },
+          "numberingStart": {
+            "type": "integer"
+          },
+          "wordParagraph": {
+            "type": "string"
+          },
+          "paragraphMarkMetrics": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-paragraph": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "caps": {
+            "type": "boolean"
+          },
+          "smallCaps": {
+            "type": "boolean"
+          },
+          "textShading": {
+            "type": "string"
+          },
+          "textBorder": {
+            "type": "string"
+          },
+          "baselineShift": {
+            "type": "string"
+          },
+          "kerningThreshold": {
+            "type": "string"
+          },
+          "underlineStyle": {
+            "type": "string"
+          },
+          "underlineColor": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "fontEastAsia": {
+            "type": "string"
+          },
+          "fontComplexScript": {
+            "type": "string"
+          },
+          "fontSizeComplexScript": {
+            "type": "string"
+          },
+          "boldComplexScript": {
+            "type": "boolean"
+          },
+          "italicComplexScript": {
+            "type": "boolean"
+          },
+          "complexScript": {
+            "type": "boolean"
+          },
+          "rtlText": {
+            "type": "boolean"
+          },
+          "languageEastAsia": {
+            "type": "string"
+          },
+          "languageComplexScript": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          },
+          "fontFamily": {
+            "type": "string"
+          },
+          "fontSize": {
+            "type": "string"
+          },
+          "characterSpacing": {
+            "type": "string"
+          },
+          "verticalAlign": {
+            "type": "string"
+          },
+          "wordRun": {
+            "type": "string"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "underline": {
+            "type": "boolean"
+          },
+          "strike": {
+            "type": "boolean"
+          },
+          "highlight": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string"
+          },
+          "highlightColor": {
+            "type": "string"
+          },
+          "borderTop": {
+            "type": "string"
+          },
+          "borderRight": {
+            "type": "string"
+          },
+          "borderBottom": {
+            "type": "string"
+          },
+          "borderLeft": {
+            "type": "string"
+          },
+          "tabStops": {
+            "type": "string"
+          },
+          "defaultTabInterval": {
+            "type": "string"
+          },
+          "paragraphShading": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "suppressHyphenation": {
+            "type": "boolean"
+          },
+          "contextualSpacing": {
+            "type": "boolean"
+          },
+          "spacingGroup": {
+            "type": "string"
+          },
+          "lineMinimum": {
+            "type": "string"
+          },
+          "alignment": {
+            "type": "string"
+          },
+          "spaceBefore": {
+            "type": "string"
+          },
+          "spaceAfter": {
+            "type": "string"
+          },
+          "indentLeft": {
+            "type": "string"
+          },
+          "indentRight": {
+            "type": "string"
+          },
+          "firstLine": {
+            "type": "string"
+          },
+          "lineHeight": {
+            "type": "string"
+          },
+          "lineMultiple": {
+            "type": "string"
+          },
+          "pageBreakBefore": {
+            "type": "boolean"
+          },
+          "keepNext": {
+            "type": "boolean"
+          },
+          "keepLines": {
+            "type": "boolean"
+          },
+          "widowControl": {
+            "type": "boolean"
+          },
+          "numberingRef": {
+            "type": "string"
+          },
+          "numberingLevel": {
+            "type": "integer"
+          },
+          "numberingStart": {
+            "type": "integer"
+          },
+          "wordParagraph": {
+            "type": "string"
+          },
+          "paragraphMarkMetrics": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-span": {
+      "identity": "none",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "caps": {
+            "type": "boolean"
+          },
+          "smallCaps": {
+            "type": "boolean"
+          },
+          "textShading": {
+            "type": "string"
+          },
+          "textBorder": {
+            "type": "string"
+          },
+          "baselineShift": {
+            "type": "string"
+          },
+          "kerningThreshold": {
+            "type": "string"
+          },
+          "underlineStyle": {
+            "type": "string"
+          },
+          "underlineColor": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "fontEastAsia": {
+            "type": "string"
+          },
+          "fontComplexScript": {
+            "type": "string"
+          },
+          "fontSizeComplexScript": {
+            "type": "string"
+          },
+          "boldComplexScript": {
+            "type": "boolean"
+          },
+          "italicComplexScript": {
+            "type": "boolean"
+          },
+          "complexScript": {
+            "type": "boolean"
+          },
+          "rtlText": {
+            "type": "boolean"
+          },
+          "languageEastAsia": {
+            "type": "string"
+          },
+          "languageComplexScript": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          },
+          "fontFamily": {
+            "type": "string"
+          },
+          "fontSize": {
+            "type": "string"
+          },
+          "characterSpacing": {
+            "type": "string"
+          },
+          "verticalAlign": {
+            "type": "string"
+          },
+          "wordRun": {
+            "type": "string"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "underline": {
+            "type": "boolean"
+          },
+          "strike": {
+            "type": "boolean"
+          },
+          "highlight": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string"
+          },
+          "highlightColor": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-variable": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "defaultType": {
+            "type": "string"
+          },
+          "defaultText": {
+            "type": "string"
+          },
+          "defaultAmount": {
+            "type": "string"
+          },
+          "defaultCurrency": {
+            "type": "string"
+          },
+          "defaultDate": {
+            "type": "string"
+          },
+          "defaultDecimal": {
+            "type": "string"
+          },
+          "defaultInteger": {
+            "type": "string"
+          },
+          "defaultBoolean": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-computed": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-expression"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-comment": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-message"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "authorLabel": {
+            "type": "string"
+          },
+          "targetRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-message": {
+      "identity": "none",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": ["dg-span"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-footnote": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "wordReferenceRun": {
+            "type": "string"
+          },
+          "referenceMetrics": {
+            "type": "string"
+          },
+          "markMetrics": {
+            "type": "string"
+          },
+          "markerStyleMetrics": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-endnote": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "wordReferenceRun": {
+            "type": "string"
+          },
+          "referenceMetrics": {
+            "type": "string"
+          },
+          "markMetrics": {
+            "type": "string"
+          },
+          "markerStyleMetrics": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-expression": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-expression", "dg-ref", "dg-literal", "dg-choice-ref"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "repetitionRef": {
+            "type": "string"
+          },
+          "scale": {
+            "type": "integer"
+          },
+          "rounding": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-ref": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-choice-ref": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-literal": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "decimal": {
+            "type": "string"
+          },
+          "integer": {
+            "type": "string"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-xref": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-opaque": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "wordLocation": {
+            "type": "string"
+          },
+          "wordObjectDigest": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          },
+          "pageField": {
+            "type": "string"
+          },
+          "resourceDigest": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-settings": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-numbering", "dg-note-numbering", "dg-style", "dg-header", "dg-footer"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-numbering": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-numbering-level"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-numbering-level": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "numberStyle": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "format": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "restartAfter": {
+            "type": "integer"
+          },
+          "labelAlignment": {
+            "type": "string"
+          },
+          "labelSuffix": {
+            "type": "string"
+          },
+          "labelIndent": {
+            "type": "string"
+          },
+          "labelHanging": {
+            "type": "string"
+          },
+          "labelTab": {
+            "type": "string"
+          },
+          "labelFirstLine": {
+            "type": "string"
+          },
+          "labelRun": {
+            "type": "string"
+          },
+          "legal": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-note-numbering": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "restart": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-style": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "caps": {
+            "type": "boolean"
+          },
+          "smallCaps": {
+            "type": "boolean"
+          },
+          "textShading": {
+            "type": "string"
+          },
+          "textBorder": {
+            "type": "string"
+          },
+          "baselineShift": {
+            "type": "string"
+          },
+          "kerningThreshold": {
+            "type": "string"
+          },
+          "underlineStyle": {
+            "type": "string"
+          },
+          "underlineColor": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "fontEastAsia": {
+            "type": "string"
+          },
+          "fontComplexScript": {
+            "type": "string"
+          },
+          "fontSizeComplexScript": {
+            "type": "string"
+          },
+          "boldComplexScript": {
+            "type": "boolean"
+          },
+          "italicComplexScript": {
+            "type": "boolean"
+          },
+          "complexScript": {
+            "type": "boolean"
+          },
+          "rtlText": {
+            "type": "boolean"
+          },
+          "languageEastAsia": {
+            "type": "string"
+          },
+          "languageComplexScript": {
+            "type": "string"
+          },
+          "styleRef": {
+            "type": "string"
+          },
+          "fontFamily": {
+            "type": "string"
+          },
+          "fontSize": {
+            "type": "string"
+          },
+          "characterSpacing": {
+            "type": "string"
+          },
+          "verticalAlign": {
+            "type": "string"
+          },
+          "wordRun": {
+            "type": "string"
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "underline": {
+            "type": "boolean"
+          },
+          "strike": {
+            "type": "boolean"
+          },
+          "highlight": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string"
+          },
+          "highlightColor": {
+            "type": "string"
+          },
+          "borderTop": {
+            "type": "string"
+          },
+          "borderRight": {
+            "type": "string"
+          },
+          "borderBottom": {
+            "type": "string"
+          },
+          "borderLeft": {
+            "type": "string"
+          },
+          "tabStops": {
+            "type": "string"
+          },
+          "defaultTabInterval": {
+            "type": "string"
+          },
+          "paragraphShading": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "suppressHyphenation": {
+            "type": "boolean"
+          },
+          "contextualSpacing": {
+            "type": "boolean"
+          },
+          "spacingGroup": {
+            "type": "string"
+          },
+          "lineMinimum": {
+            "type": "string"
+          },
+          "alignment": {
+            "type": "string"
+          },
+          "spaceBefore": {
+            "type": "string"
+          },
+          "spaceAfter": {
+            "type": "string"
+          },
+          "indentLeft": {
+            "type": "string"
+          },
+          "indentRight": {
+            "type": "string"
+          },
+          "firstLine": {
+            "type": "string"
+          },
+          "lineHeight": {
+            "type": "string"
+          },
+          "lineMultiple": {
+            "type": "string"
+          },
+          "pageBreakBefore": {
+            "type": "boolean"
+          },
+          "keepNext": {
+            "type": "boolean"
+          },
+          "keepLines": {
+            "type": "boolean"
+          },
+          "widowControl": {
+            "type": "boolean"
+          },
+          "family": {
+            "type": "string"
+          },
+          "basedOn": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-header": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-footer": {
+      "identity": "stable",
+      "content": {
+        "mode": "mixed",
+        "allowedTags": [
+          "dg-xref",
+          "dg-opaque",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-line-break",
+          "dg-tab",
+          "dg-hyperlink",
+          "dg-span",
+          "dg-variable",
+          "dg-computed",
+          "dg-comment",
+          "dg-footnote",
+          "dg-endnote",
+          "dg-opaque",
+          "dg-heading",
+          "dg-paragraph",
+          "dg-section",
+          "dg-choice",
+          "dg-condition",
+          "dg-repetition",
+          "dg-table",
+          "dg-list"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-filling": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": [
+          "dg-answer",
+          "dg-selection",
+          "dg-repeat-items",
+          "dg-binding",
+          "dg-draft",
+          "dg-records"
+        ]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "baselineRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-answer": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-value", "compositionDefinition", "compositionOccurrence"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-value": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "decimal": {
+            "type": "string"
+          },
+          "integer": {
+            "type": "string"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-selection": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "optionRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-repeat-items": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-repeat-item"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-repeat-item": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-answer", "dg-selection", "dg-repeat-items", "dg-binding", "dg-draft"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-item-review": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-comment"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-authoring-draft": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "input": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-input": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "defaultType": {
+            "type": "string"
+          },
+          "defaultText": {
+            "type": "string"
+          },
+          "defaultAmount": {
+            "type": "string"
+          },
+          "defaultCurrency": {
+            "type": "string"
+          },
+          "defaultDate": {
+            "type": "string"
+          },
+          "defaultDecimal": {
+            "type": "string"
+          },
+          "defaultInteger": {
+            "type": "string"
+          },
+          "defaultBoolean": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-input-collection": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-sample"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "minItems": {
+            "type": "integer"
+          },
+          "maxItems": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-constraint": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-rule"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-tuple": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-literal"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-records": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-record"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-record": {
+      "identity": "stable",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-property", "dg-source-collection"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "itemKey": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-property": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-value", "dg-record"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-source-collection": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-record"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-binding": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": ["dg-map"]
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "recordRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-map": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "conversion": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dg-draft": {
+      "identity": "none",
+      "content": {
+        "mode": "element",
+        "allowedTags": []
+      },
+      "props": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "baseRevision": {
+            "type": "integer"
+          },
+          "diagnostic": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

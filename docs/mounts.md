@@ -123,6 +123,30 @@ An `ElementNode` has an ID, a frame in the mount's space (position and optional 
 
 Exposing items as nodes, rather than as one opaque picture, is what lets the host's gestures work on another format's items in 2D, 3D and AR without the format implementing them.
 
+### Word links and quotes on the desk
+
+Use **Add document** with a Docong v5 article. Draw an arrow to a word, drag
+a word outside the reader to make a quote sticker, or choose **Pin this page**
+for a separate window. **Show in document** on a sticker turns the reader to
+the linked word and highlights it. A connector has a loose end while its word
+is off the current page or access is unavailable.
+
+The optional `anchors()` method returns hit areas in the drawing's coordinate
+system. Like nodes, they have stable IDs and half extents. A click can invoke
+`activate` locally, `follow` a source via `focusAnchor`, or `open` another view.
+Dragging an `offer` outside creates a view of the same authorized document
+with the offered parameters and size. The desk saves the reference and
+placement. Reading, following and paging leave both histories unchanged.
+
+The reader reflows static body text into its own pages. It skips comments,
+form values and conditional content. A pin follows the first word of its page.
+Locators combine a stable block ID with a word fingerprint, occurrence and
+repeat count. Replacing the word or changing that count can leave a link
+unresolved. Locators are metadata, not a secrecy mechanism. No quote text
+is stored in the World. The [v5 schema](../packages/playground/src/world/docong-v5.json)
+comes from [Docong 1.2.58](https://github.com/animanta/ml-doc/blob/d0b4b203800c10af5d690208e0cc23050bcd3579/src/shell/published-schema.json).
+The test checks its serialized digest against the published catalog.
+
 ### Drawing
 
 `draw(time)` returns what the element looks like, as Canvas IR documents, so every host can show it: a 2D host composites the drawings, and a 3D or AR host rasterizes them onto the mount's surface. A drawing uses the space's units, with its origin at the space's centre and y pointing down, as Canvas IR does: (x, y) in a drawing is (x, −y) in the mount's frame.
