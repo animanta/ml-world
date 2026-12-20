@@ -131,7 +131,7 @@ class BoardReader {
   }
 
   private readParameter(key: string, value: unknown): void {
-    if (key === "inventory" || key === "drawings") {
+    if (key === "inventory" || key === "drawings" || key === "forceGraph") {
       this.readFlag(key, value);
     } else if (key === "removed") {
       this.readRemoved(value);
@@ -153,12 +153,12 @@ class BoardReader {
     }
   }
 
-  private readFlag(key: "inventory" | "drawings", value: unknown): void {
+  private readFlag(key: "inventory" | "drawings" | "forceGraph", value: unknown): void {
     if (value !== true) {
       throw new Error(`Invalid board parameter ${key}`);
     }
-    if (key === "inventory") {
-      this.layout.inventory = true;
+    if (key !== "drawings") {
+      this.layout[key] = true;
     } else {
       this.layout.drawings ??= [];
     }

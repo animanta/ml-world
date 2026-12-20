@@ -1,3 +1,4 @@
+import { graphLayout } from "./graph-document";
 import { samples } from "./desk-demos";
 import { openWorldSource, projectWorld } from "@canvas-ir/world-document";
 import type { ChangeBuilder } from "ml-collab-codec";
@@ -6,23 +7,29 @@ import { saveBoardLayout } from "./board-source";
 import { isUntouched } from "./shell-board";
 import { syncWorld } from "./world-sync";
 
-/** The window and its launcher are ordinary board entities in their own World. */
+const choices = new Map(samples).set("graph", "Force graph");
+
 export function startSample(builder: ChangeBuilder, name: string) {
   const current = projectWorld(builder.current());
-  if (!samples.has(name) || !current.ok || !isUntouched(current.value)) {
+  if (!choices.has(name) || !current.ok || !isUntouched(current.value)) {
     throw new Error("Choose a sample in a new, untouched World.");
   }
+  const layout = name === "graph" ? graphLayout() : windowLayout(name);
+  const source = openWorldSource(saveBoardLayout(layout));
+  if (!source.ok) {
+    throw new Error("Could not create the sample World");
+  }
+  syncWorld(builder, source.value);
+}
+
+function windowLayout(name: string) {
   const layout = emptyLayout();
   layout.inventory = true;
   layout.drawings = [];
   layout.windows[name] = { x: 0, y: 0 };
   layout.icons[name] = { x: -230, y: 0 };
   layout.openDemos = { [name]: true };
-  const source = openWorldSource(saveBoardLayout(layout));
-  if (!source.ok) {
-    throw new Error("Could not create the sample World");
-  }
-  syncWorld(builder, source.value);
+  return layout;
 }
 
 export function sampleButton(start: (name: string) => void) {
@@ -35,7 +42,7 @@ export function sampleButton(start: (name: string) => void) {
     const title = document.createElement("strong");
     title.textContent = "Start this World with one sample";
     dialog.append(title);
-    for (const [name, label] of samples) {
+    for (const [name, label] of choices) {
       const pick = document.createElement("button");
       pick.textContent = label;
       pick.onclick = () => {
@@ -51,7 +58,7 @@ export function sampleButton(start: (name: string) => void) {
     dialog.append(cancel);
     dialog.onclose = () => {
       dialog.remove();
-      if (samples.has(dialog.returnValue)) {
+      if (choices.has(dialog.returnValue)) {
         start(dialog.returnValue);
       }
     };

@@ -3,6 +3,7 @@ import type { WorldComponent, WorldSnapshot } from "@canvas-ir/world-document";
 import type { Table } from "ml-collab-codec";
 import { BOARD_COMPONENTS } from "./board-components";
 import { BOARD_PROFILE } from "./board-state";
+import { graph, isGraph } from "./graph-network";
 import { samples } from "./desk-demos";
 
 const declaration = BOARD_COMPONENTS.find((item) => item.name === "canvas-ir.board.window");
@@ -28,6 +29,12 @@ export function sampleSource(table: Table, name: string) {
 /** Only a single sample gets the dedicated view. Mixed Worlds keep their full board. */
 export function singleSample(table: Table) {
   const world = projectWorld(table);
+  if (world.ok && isGraph(world.value)) {
+    const network = graph(table);
+    return network && network.nodes.size + network.links.length === world.value.entities.size
+      ? "graph"
+      : undefined;
+  }
   if (!world.ok || world.value.profile !== BOARD_PROFILE || world.value.entities.size > 2) {
     return undefined;
   }

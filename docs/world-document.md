@@ -46,10 +46,11 @@ save whether they are open in the World’s `openDemos` parameter. Opening or cl
 one updates other connected desks without moving their cameras.
 
 To give a sample its own history and permissions, create a World and choose
-**Sample document** before editing. Pick one of those six samples. The new World
-contains just that window and its launcher. Its entry in Materials opens it alone.
-On a second desk, use **Add document** to [sort the live table](mounts.md#live-table)
-or [navigate another sample](mounts.md#sample-windows). Converting the remaining
+**Sample document** before editing. Each of the six samples above starts with
+just its window and launcher. **Force graph** starts with editable drawings
+and links. Open the sample directly from Materials.
+On a second desk, use **Add document** to [sort the live table](mounts.md#live-table),
+[move graph nodes](mounts.md#force-graph) or [navigate another sample](mounts.md#sample-windows). Converting the remaining
 built-in windows to independent documents is part of the
 [Playground plan](world-base.md#the-playground-on-this-base).
 

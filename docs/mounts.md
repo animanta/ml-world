@@ -132,6 +132,17 @@ desk to sort, then click again to reverse. Writers change the source World's
 its own selection. The host stores a `canvas-ir.table-view` pin and the panel
 dimensions. A mixed board still uses the ordinary World mount.
 
+### Force graph
+
+Choose **Sample document → Force graph** in a new World. Use **Add document**
+on another desk to open it. Drag a node inside the panel to move it in the
+source. The links follow on both desks. Drag the background to move only
+the panel. Read-only viewers see the same graph with fixed nodes.
+
+In the source, **Force layout** uses the current connections to rearrange
+connectable drawings in one edit. The original Playground graph demo still
+runs its continuous simulation.
+
 ### Sample windows
 
 For either book, the world map, the galaxy or the ten-million-point chart,

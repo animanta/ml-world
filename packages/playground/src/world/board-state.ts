@@ -67,6 +67,7 @@ export interface Layout {
   works: Record<string, WorkPlacement>;
   content: Record<string, Point>;
   windows: Record<string, Point>;
+  forceGraph?: boolean;
   tableOrder?: string;
   openDemos?: Record<string, boolean>;
   icons: Record<string, Point>;

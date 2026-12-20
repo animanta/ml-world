@@ -30,6 +30,12 @@ the galaxy or the ten-million-point chart. Use **Add document** on a second
 desk to open it. Scroll or zoom inside the window. When you reopen the desk,
 the window stays in place and navigation returns to the starting view.
 
+### Move a document in 3D
+
+With a mounted document in view, choose **View in 3D**. Drag the grip above
+the tablet, then choose **Look from above**. Reopen the desk to find the
+panel in its new position.
+
 ### Edit a Harmony score inside a World
 
 In [Animanta](https://animanta.com/), create a **Harmony Score** or use one you can edit.

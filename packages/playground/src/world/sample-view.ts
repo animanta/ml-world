@@ -1,3 +1,4 @@
+import { GraphView } from "./graph-view";
 import { RecordingContext, multiply, replayDocument } from "canvas-ir";
 import type { Matrix2D, Point, WheelInput } from "canvas-ir";
 import { worldSchema } from "@canvas-ir/world-document";
@@ -248,10 +249,10 @@ function view(name: string): ElementPackage {
     },
     formats: [worldSchema.id],
     modes: ["edit", "present"],
-    mount: (context) => new SampleView(context, name),
+    mount: (context) => (name === "graph" ? new GraphView(context) : new SampleView(context, name)),
   };
 }
 
-export const sampleViews = new Map(
-  [...samples.keys()].map((name) => [name, name === "table" ? tableView : view(name)]),
+export const sampleViews = new Map<string, ElementPackage>(
+  [...samples.keys(), "graph"].map((name) => [name, name === "table" ? tableView : view(name)]),
 );

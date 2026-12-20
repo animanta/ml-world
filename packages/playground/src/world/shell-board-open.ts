@@ -1,6 +1,8 @@
 // The Animanta editor's board: the Playground itself, keeping its board in
 // the World document the editor is open on. A World Animanta has just
 // created can also start as a sample document or an empty scene.
+import { isGraph } from "./graph-network";
+import { arrangeGraph } from "./graph-document";
 import { deskMounts } from "./shell-desk";
 import { boardLocations } from "./shell-locations";
 import { hostBoard } from "./board-host";
@@ -48,6 +50,27 @@ if (to3d instanceof HTMLButtonElement) {
 const links = document.querySelector(".playground-links");
 
 const stage = document.getElementById("stage");
+
+const arrange = document.createElement("button");
+arrange.textContent = "Force layout";
+arrange.hidden = true;
+arrange.onclick = () => {
+  arrange.disabled = true;
+  arrange.textContent = "Force layout";
+  void store
+    .flush()
+    .then(() => authoring.edit(arrangeGraph))
+    .then(refresh)
+    .catch((error: unknown) => {
+      arrange.textContent = error instanceof Error ? error.message : "Could not arrange the graph";
+    })
+    .finally(() => {
+      arrange.disabled = false;
+    });
+};
+if (authoring.writable) {
+  links?.append(arrange);
+}
 
 let fitSample = false;
 
@@ -125,6 +148,7 @@ async function displayWorld(): Promise<void> {
     }
   }
   await store.refresh(showBoard);
+  arrange.hidden = !isGraph(authoring.world);
   if (fitSample) {
     board.setView(board.home());
     fitSample = false;
