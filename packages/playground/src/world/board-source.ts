@@ -95,10 +95,17 @@ function drawingEntry(drawing: IRDocument, layout: Layout) {
   };
 }
 
+function demoSettings(layout: Layout) {
+  return {
+    ...(layout.tableOrder ? { tableOrder: layout.tableOrder } : {}),
+    ...(layout.openDemos ? { openDemos: layout.openDemos } : {}),
+  };
+}
+
 function rootParameters(layout: Layout) {
   const parameters = {
     ...layout.preserved?.parameters,
-    ...(layout.openDemos ? { openDemos: layout.openDemos } : {}),
+    ...demoSettings(layout),
     ...(layout.inventory ? { inventory: true } : {}),
     ...(layout.drawings ? { drawings: true } : {}),
     ...(layout.removed.length ? { removed: layout.removed } : {}),

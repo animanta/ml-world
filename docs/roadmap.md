@@ -9,6 +9,13 @@ A workflow counts as available once someone has verified it end to end in the pu
 Name the board, create it and drag a card to rearrange the scene. Reopen the World from
 Materials to find the card and its connected arrows where you left them.
 
+### Keep a demo open while switching views
+
+Open the million-row table, a book, the map, the galaxy or the data series.
+Other windows on the same World show the same open demos without moving their
+cameras. Centre the table and choose **View in 3D** to see it standing on the
+desk. **Look from above** returns it to the board. Reopen the World to resume.
+
 ### Edit a Harmony score inside a World
 
 In [Animanta](https://animanta.com/), create a **Harmony Score** or use one you can edit.

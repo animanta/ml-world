@@ -55,6 +55,14 @@ const WIDTH = COLUMNS.reduce((w, c) => w + c.width, 0);
 
 const LEFT = COLUMNS.map((_, i) => COLUMNS.slice(0, i).reduce((w, c) => w + c.width, 0));
 
+export const tableHeaders = COLUMNS.map(({ key, width }, index) => ({
+  key,
+  width,
+  height: HEADER,
+  x: (LEFT[index] ?? 0) + width / 2,
+  y: TITLE + HEADER / 2,
+}));
+
 const FIRST = [
   "Ada",
   "Alan",
@@ -237,6 +245,8 @@ interface FrameState {
 export interface TableHost {
   /** Called once the window was closed. */
   readonly closed?: () => void;
+  readonly sorted?: (order: string) => void;
+  readonly embedded?: boolean;
   readonly components: () => Components;
   readonly render: () => void;
   readonly log: (line: string) => void;
@@ -537,8 +547,27 @@ export class MillionRows {
     }
   }
 
-  private sortBy(key: Key): void {
-    const desc = this.sort?.key === key ? !this.sort.desc : false;
+  nextOrder(key: Key) {
+    return this.sort?.key === key && !this.sort.desc ? "-" + key : key;
+  }
+
+  applyOrder(order = ""): void {
+    const desc = order.startsWith("-");
+    const column = COLUMNS.find((item) => item.key === (desc ? order.slice(1) : order));
+    if (!column && !this.sort) {
+      return;
+    }
+    if (column && this.sort?.key === column.key && this.sort.desc === desc) {
+      return;
+    }
+    this.sortBy(column?.key ?? "id", !!column && desc);
+    if (!column) {
+      this.sort = null;
+      this.frame?.setState({ sort: null });
+    }
+  }
+
+  private sortBy(key: Key, desc: boolean): void {
     const t0 = performance.now();
     if (key === "id") {
       this.order = desc ? Uint32Array.from({ length: ROWS }, (_, i) => ROWS - 1 - i) : null;
@@ -615,12 +644,16 @@ export class MillionRows {
         c.fillStyle = "#0f172a";
         c.textBaseline = "middle";
         c.fillText("A million rows", TITLE_LEFT, TITLE / 2);
-        drawClose(c, closeBox(TITLE), false);
+        if (!this.host.embedded) {
+          drawClose(c, closeBox(TITLE), false);
+        }
         c.font = "12px system-ui, sans-serif";
         c.fillStyle = "#64748b";
         c.textAlign = "right";
         c.fillText(
-          `${s.note}. Click a header to sort; Shift-click or drag to select; Ctrl+C copies.`,
+          this.host.embedded
+            ? "1,000,000 rows"
+            : `${s.note}. Click a header to sort; Shift-click or drag to select; Ctrl+C copies.`,
           WIDTH,
           TITLE / 2,
         );
@@ -671,7 +704,9 @@ export class MillionRows {
             return;
           }
           e.stopPropagation();
-          this.sortBy(column as Key);
+          const order = this.nextOrder(column as Key);
+          this.applyOrder(order);
+          this.host.sorted?.(order);
         },
       },
     };

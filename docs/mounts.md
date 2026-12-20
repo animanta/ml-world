@@ -123,6 +123,15 @@ An `ElementNode` has an ID, a frame in the mount's space (position and optional 
 
 Exposing items as nodes, rather than as one opaque picture, is what lets the host's gestures work on another format's items in 2D, 3D and AR without the format implementing them.
 
+### Live table
+
+Create a World with **Sample document → A million rows**. In another World,
+choose **Add document** and select that material. Click a column heading on the
+desk to sort, then click again to reverse. Writers change the source World's
+`tableOrder`. Open the original to scroll, select and copy cells. Each view keeps
+its own selection. The host stores a `canvas-ir.table-view` pin and the panel
+dimensions. A mixed board still uses the ordinary World mount.
+
 ### Word links and quotes on the desk
 
 Use **Add document** with a Docong v5 article. Draw an arrow to a word, drag

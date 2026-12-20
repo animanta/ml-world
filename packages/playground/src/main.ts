@@ -1045,7 +1045,12 @@ const tableDemo = (): void => {
       render: () => render(),
       log,
       closed: refreshIcons,
+      sorted: (order) => {
+        layout.tableOrder = order;
+        remember();
+      },
     });
+    table.applyOrder(layout.tableOrder);
   }
   reveal(table.bounds);
 };
@@ -2048,6 +2053,9 @@ function updateIcons(next: Layout): void {
 
 function restoreWindows(next: Layout): void {
   restoreDemos(next, icons);
+  if (table?.alive) {
+    table.applyOrder(next.tableOrder);
+  }
   desktop.refresh();
   for (const [name, at] of Object.entries(next.windows)) {
     const id = WINDOW_OF[name];

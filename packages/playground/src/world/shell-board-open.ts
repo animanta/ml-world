@@ -1,9 +1,10 @@
 // The Animanta editor's board: the Playground itself, keeping its board in
 // the World document the editor is open on. A World Animanta has just
-// created can instead become a 3D room, until the board is first touched.
+// created can also start as a sample document or an empty scene.
 import { deskMounts } from "./shell-desk";
 import { boardLocations } from "./shell-locations";
 import { hostBoard } from "./board-host";
+import { sampleButton, startSample } from "./sample-document";
 import { startScene } from "./room-starter";
 import { ShellBoard, isUntouched } from "./shell-board";
 import { opening } from "./shell-readiness";
@@ -48,6 +49,8 @@ const links = document.querySelector(".playground-links");
 
 const stage = document.getElementById("stage");
 
+let fitSample = false;
+
 if (links && stage && authoring.writable && isUntouched(authoring.world)) {
   const link = document.createElement("a");
   link.href = "?room";
@@ -66,12 +69,27 @@ if (links && stage && authoring.writable && isUntouched(authoring.world)) {
         links.append(message);
       });
   });
-  links.append(link);
+  const sample = sampleButton((name) => {
+    void authoring
+      .edit((builder) => {
+        startSample(builder, name);
+      })
+      .then(() => {
+        fitSample = true;
+        refresh();
+      })
+      .catch((error: unknown) => {
+        sample.textContent = error instanceof Error ? error.message : "Could not start the sample";
+      });
+  });
+  sample.className = "sample-document";
+  links.append(link, sample);
   // Once the board is touched it is this World's, and stays.
   stage.addEventListener(
     "pointerdown",
     () => {
       link.remove();
+      sample.remove();
     },
     { capture: true, once: true },
   );
@@ -96,6 +114,7 @@ function refresh(): void {
 async function displayWorld(): Promise<void> {
   if (!isUntouched(authoring.world)) {
     links?.querySelector('a[href="?room"]')?.remove();
+    links?.querySelector(".sample-document")?.remove();
     if (authoring.world.space === "3d") {
       closeDesk();
       store.stop();
@@ -106,6 +125,10 @@ async function displayWorld(): Promise<void> {
     }
   }
   await store.refresh(showBoard);
+  if (fitSample) {
+    board.setView(board.home());
+    fitSample = false;
+  }
 }
 
 async function update(): Promise<void> {
@@ -133,6 +156,7 @@ const closeDesk = deskMounts(
     }
     await store.flush();
     links?.querySelector('a[href="?room"]')?.remove();
+    links?.querySelector(".sample-document")?.remove();
   },
   refresh,
 );

@@ -135,8 +135,16 @@ class BoardReader {
       this.readFlag(key, value);
     } else if (key === "removed") {
       this.readRemoved(value);
-    } else if (key === "openDemos" && isVisibility(value)) {
+    } else {
+      this.readView(key, value);
+    }
+  }
+
+  private readView(key: string, value: unknown): void {
+    if (key === "openDemos" && isVisibility(value)) {
       this.layout.openDemos = value;
+    } else if (key === "tableOrder" && typeof value === "string") {
+      this.layout.tableOrder = value;
     } else if (key === "room") {
       this.layout.room = value;
     } else {

@@ -1,3 +1,4 @@
+import { tableView } from "./table-view";
 import { defineDocumentSchema } from "ml-collab-codec";
 import { checkProvider, matchesPin, worldSchema } from "@canvas-ir/world-document";
 import type {
@@ -26,7 +27,7 @@ export const boards: Provider = {
   pair: { formatId: shellWorldDefinition.id, schemaVersion: shellWorldDefinition.version },
   schema: defineDocumentSchema(shellWorldDefinition),
   element: worldMountElement,
-  elements: [worldMountElement],
+  elements: [worldMountElement, tableView],
   deskUnitsPerMeter: 1,
 };
 

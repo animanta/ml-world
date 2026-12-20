@@ -37,7 +37,7 @@ export function panelWriter(
     parameters: JsonObject;
   },
 ) {
-  const pin = isBoard(provider) ? PIN : viewPin(world, view);
+  const pin = isBoard(provider) && view === provider.element ? PIN : viewPin(world, view);
   const ref = [...world.documents.values()].find(
     (entry) => providerFor(entry) === provider && entry.target === target,
   )?.id;

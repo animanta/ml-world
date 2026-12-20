@@ -43,9 +43,14 @@ New and 2D Worlds open on the Playground board. Each edit updates changed elemen
 by ID in the `canvas-ir.board@2` profile, preserving the World ID and unrelated data.
 The map, both books, the million-row table, ten-million-point series and galaxy
 save whether they are open in the World’s `openDemos` parameter. Opening or closing
-one updates other connected desks without moving their cameras. The windows still
-belong to the board while [standalone documents](world-base.md#the-playground-on-this-base)
-are in development.
+one updates other connected desks without moving their cameras.
+
+To give a sample its own history and permissions, create a World and choose
+**Sample document** before editing. Pick one of those six samples. The new World
+contains just that window and its launcher. Its entry in Materials opens it alone.
+Use **Add document** on a second desk to [mount a live table](mounts.md#live-table).
+The other five currently mount as board cards. Converting all built-in windows
+to independent documents remains part of the [Playground plan](world-base.md#the-playground-on-this-base).
 
 **View in 3D** tilts the same desk and stands its open demo windows up as tablets.
 Centre a window first to frame it in the 3D view. **Look from above** lays the

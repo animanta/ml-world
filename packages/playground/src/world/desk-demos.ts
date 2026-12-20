@@ -2,12 +2,19 @@ import type { DesktopIcon } from "@canvas-ir/toolkit";
 import type { Layout } from "./board-state";
 
 // Only restore built-in document windows. Action icons can launch a picker or navigate.
-const demos = ["table", "points", "galaxy", "map", "book", "declaration"];
+export const samples = new Map([
+  ["table", "A million rows"],
+  ["points", "Ten million points"],
+  ["galaxy", "Stars and planets"],
+  ["map", "World map"],
+  ["book", "War and Peace"],
+  ["declaration", "Human rights in 529 languages"],
+]);
 
 type Icons = ReadonlyMap<string, Pick<DesktopIcon, "show" | "hide" | "open">>;
 
 export function rememberDemo(layout: Layout, icons: Icons, name: string) {
-  if (!demos.includes(name)) {
+  if (!samples.has(name)) {
     return false;
   }
   const open = icons.get(name)?.open?.() === true;
@@ -23,7 +30,7 @@ function isVisible(layout: Layout, name: string) {
 }
 
 export function restoreDemos(layout: Layout, icons: Icons) {
-  for (const name of demos) {
+  for (const name of samples.keys()) {
     const icon = icons.get(name);
     if (!icon?.open) {
       continue;

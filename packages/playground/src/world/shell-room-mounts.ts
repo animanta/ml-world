@@ -1,3 +1,4 @@
+import { singleTable, tableView } from "./table-view";
 import { mountSources, mountFrames } from "./shot-mounts";
 import { MountActions } from "./mount-actions";
 import { panelWriter } from "./shell-panel";
@@ -201,6 +202,17 @@ export class RoomMounts {
     }
   }
 
+  private choose(chosen: MountReference) {
+    const provider = hosted(chosen);
+    if (!provider || !isBoard(provider)) {
+      return provider && chooseView(provider);
+    }
+    const document = this.documents.open(chosen.target);
+    return typeof document !== "string" && singleTable(document.table())
+      ? tableView
+      : provider.element;
+  }
+
   /** Lets the viewer choose a World in Animanta and stands it in the room as a board. */
   async add({
     position,
@@ -214,9 +226,9 @@ export class RoomMounts {
       this.say(REFUSALS[chosen.failure]);
       return;
     }
+    let view: ElementPackage | undefined;
     try {
-      const provider = hosted(chosen);
-      const view = provider && (await chooseView(provider));
+      view = await this.choose(chosen);
       if (!view) {
         this.documents.releaseUnused(chosen.target);
         this.say("No view added.");
@@ -230,7 +242,7 @@ export class RoomMounts {
     }
     this.redraw();
     this.say(
-      chosen.formatId === boards.pair.formatId
+      view === boards.element
         ? "Board added. Drag its cards to move them on the board, or off it into the World."
         : "Document view added.",
     );
@@ -253,6 +265,10 @@ export class RoomMounts {
     });
   }
 
+  private parameters(provider: typeof boards, target: string) {
+    return isBoard(provider) ? this.fit(target) : {};
+  }
+
   private async saveBoard(
     chosen: MountReference,
     view: ElementPackage,
@@ -268,7 +284,8 @@ export class RoomMounts {
     if (typeof source === "string") {
       throw new Error(REFUSALS[source]);
     }
-    const parameters = isBoard(provider) ? this.fit(target) : {};
+    const parameters =
+      view === tableView ? { width: this.width() } : this.parameters(provider, target);
     const size = measureView(view, source, parameters);
     const extent = this.viewIsDesk ? deskExtent(size, provider.deskUnitsPerMeter) : size;
     const others = this.occupied();
