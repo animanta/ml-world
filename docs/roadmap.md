@@ -20,6 +20,17 @@ in another window to see the change live. Edits appear in the score’s **Histor
 The World remembers the views and where you placed them. Reopen it and approve access
 to the score to resume editing. If you decline, the panels keep their places.
 
+### Take an item off a mounted board or Harmony stage
+
+On the 2D desk, use **Add document** to open another World or choose **Stage**
+for a Harmony score. Drag a card or the harmonica beyond the panel edge.
+Reopen the host and approve access again. The item stays where you left it
+in this World. A second World showing the same source still shows it inside.
+
+Drag the item back onto the panel to change its position in the source.
+Other open Worlds showing that source see the new position live unless they
+have their own placement for the item.
+
 ## Remaining user outcomes
 
 The [standalone editor](https://animanta.github.io/ml-world/world/) and demos test individual

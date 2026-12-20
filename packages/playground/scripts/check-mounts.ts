@@ -27,6 +27,19 @@ function positionIn(source: string, id: string): string {
   return match[1];
 }
 
+async function cancelDrag(page: Page) {
+  const canvas = page.locator("canvas");
+  const box = await canvas.boundingBox();
+  assert(box);
+  const x = box.x + IDEA.x;
+  const y = box.y + IDEA.y;
+  await page.mouse.click(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y + 36, { steps: 4 });
+  await canvas.dispatchEvent("pointercancel", { pointerId: 1, pointerType: "mouse" });
+  await page.mouse.up();
+}
+
 export async function checkMounts(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.reload();
@@ -35,6 +48,10 @@ export async function checkMounts(page: Page): Promise<void> {
   await board.getByText("idea").first().waitFor();
   await page.waitForTimeout(1000);
   const before = await board.innerText();
+  const initial = await room.innerText();
+  await cancelDrag(page);
+  assert.equal(await board.innerText(), before);
+  assert.equal(await room.innerText(), initial);
   await drag(page, IDEA, { x: 500, y: 250 });
   await page.getByText("Saved in the board: idea moved.").waitFor();
   assert.notEqual(positionIn(await board.innerText(), "idea"), positionIn(before, "idea"));
@@ -44,4 +61,7 @@ export async function checkMounts(page: Page): Promise<void> {
   await page.getByText(/Placed in the room: chart/).waitFor();
   assert.match(await room.innerText(), /id="table-board~chart" kind="placement"/);
   assert.equal(positionIn(await board.innerText(), "chart"), chart);
+  await drag(page, { x: 640, y: 300 }, CHART);
+  await page.getByText(/chart moved back onto the board/).waitFor();
+  assert.doesNotMatch(await room.innerText(), /placement/);
 }

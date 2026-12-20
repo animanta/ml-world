@@ -213,13 +213,13 @@ bundles its providers pending [Shell discovery and verified delivery](https://gi
 
 ## Desk and timeline hosts
 
-In the Shell editor build, **Add board** places a live World at the centre of the 2D view. Drag its background to move the panel, or drag a card inside, outside and back. The desk draws `mountPicture` in its overlay. Layout saves preserve live references and placements. Mounted Worlds currently show cards, so their original drawings and controls still need work.
+In the Shell editor build, **Add document** places a live World at the centre of the 2D view. Drag its background to move the panel, or drag a card inside, outside and back. The desk draws `mountPicture` in its overlay. Layout saves preserve live references and placements. Mounted Worlds currently show cards, so their original drawings and controls still need work.
 
 `mountClip(mount, { registry, source, group }, { fps, count, start })` renders a read-only snapshot into a Canvas IR clip. The caller must resolve the authorized revision first. The clip starts at zero and holds each drawing for one frame, sampling the element from `start` seconds. Changes to the source do not update an existing clip.
 
 ## Still to build
 
-1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits, denied access and revocation. Confirm that a card dragged inside a board changes only that board's history and a placement outside changes only the room. Verify score editing with the published editor and a second viewer.
+1. **Verify live mounts in Animanta.** Shell queues confirmations for up to four pending or open targets. Test removing one while another waits, denied access and revocation. Repeat the [verified desk carry and return](roadmap.md#take-an-item-off-a-mounted-board-or-harmony-stage) in a 3D room and on the AR table. Verify score editing with an independent viewer.
 2. **Element packages in the Animanta World editor.** Extend the build to additional elements as their packages and schemas become available.
 3. **Desk and AR controls.** Add selection, sizing and turning on the desk. Paint mounts on the AR table and route gestures through `moveItem`.
 4. **Animatic integration.** Connect the clip renderer to a video timeline and verify a shot with pinned performance and camera takes in the native viewer.

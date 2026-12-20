@@ -1,0 +1,168 @@
+import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import type { Camera } from "@babylonjs/core/Cameras/camera";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Scene } from "@babylonjs/core/scene";
+import type { ElementFrame, ElementNode } from "@canvas-ir/world-document";
+
+export interface MountDrop {
+  readonly mountId: string;
+  readonly node: ElementNode;
+  readonly to: ElementFrame;
+}
+
+export interface RoomStage {
+  readonly scene: Scene;
+  readonly camera: ArcRotateCamera;
+  readonly canvas: HTMLCanvasElement;
+}
+
+interface Item {
+  readonly root: TransformNode;
+  readonly mountId: string;
+  readonly node: ElementNode;
+}
+
+interface Dragging extends Item {
+  readonly pointer: number;
+  readonly mesh: AbstractMesh;
+  readonly camera: Camera;
+  readonly start: Vector3;
+}
+
+export class MountDrag {
+  private readonly items = new Map<AbstractMesh, Item>();
+
+  private active: Dragging | undefined;
+
+  constructor(
+    private readonly stage: RoomStage,
+    private readonly drop: (drop: MountDrop) => void,
+    private readonly editable: () => boolean,
+  ) {
+    const { canvas } = stage;
+    canvas.addEventListener("pointerdown", (event) => {
+      this.start(event);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      this.follow(event);
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      this.end(event);
+    });
+    for (const type of ["pointercancel", "lostpointercapture"] as const) {
+      canvas.addEventListener(type, (event) => {
+        if (this.active?.pointer === event.pointerId) {
+          this.cancel();
+        }
+      });
+    }
+  }
+
+  track(mesh: AbstractMesh, item: Item) {
+    this.items.set(mesh, item);
+  }
+
+  clear() {
+    this.cancel();
+    this.items.clear();
+  }
+
+  private point(event: PointerEvent): [number, number] {
+    const rect = this.stage.canvas.getBoundingClientRect();
+    const engine = this.stage.scene.getEngine();
+    return [
+      ((event.clientX - rect.left) * engine.getRenderWidth()) / rect.width,
+      ((event.clientY - rect.top) * engine.getRenderHeight()) / rect.height,
+    ];
+  }
+
+  private start(event: PointerEvent) {
+    if (this.active || !this.editable() || event.button !== 0) {
+      return;
+    }
+    const { scene, canvas } = this.stage;
+    const [x, y] = this.point(event);
+    const mesh = scene.pick(x, y, (candidate) => this.items.has(candidate)).pickedMesh;
+    if (!mesh) {
+      return;
+    }
+    const item = this.items.get(mesh);
+    if (!item) {
+      return;
+    }
+    const start = this.onPlane(event, item.root);
+    if (!start) {
+      return;
+    }
+    const camera = scene.activeCamera ?? this.stage.camera;
+    camera.detachControl();
+    canvas.setPointerCapture(event.pointerId);
+    this.active = { ...item, mesh, start, pointer: event.pointerId, camera };
+  }
+
+  private onPlane(event: PointerEvent, root: TransformNode) {
+    const [x, y] = this.point(event);
+    const { scene, camera } = this.stage;
+    const ray = scene.createPickingRay(x, y, Matrix.Identity(), scene.activeCamera ?? camera);
+    const world = root.getWorldMatrix();
+    const normal = Vector3.TransformNormal(Vector3.Forward(), world).normalize();
+    const facing = Vector3.Dot(ray.direction, normal);
+    if (Math.abs(facing) < 1e-6) {
+      return undefined;
+    }
+    const distance = Vector3.Dot(root.getAbsolutePosition().subtract(ray.origin), normal) / facing;
+    const hit = ray.origin.add(ray.direction.scale(distance));
+    return Vector3.TransformCoordinates(hit, Matrix.Invert(world));
+  }
+
+  private follow(event: PointerEvent) {
+    const drag = this.active;
+    if (!drag || drag.pointer !== event.pointerId) {
+      return;
+    }
+    const at = this.onPlane(event, drag.root);
+    if (!at) {
+      return;
+    }
+    const { position } = drag.node;
+    drag.mesh.position.x = position.x + (at.x - drag.start.x);
+    drag.mesh.position.y = position.y + (at.y - drag.start.y);
+  }
+
+  private cancel() {
+    const drag = this.active;
+    if (!drag) {
+      return;
+    }
+    this.active = undefined;
+    drag.mesh.position.x = drag.node.position.x;
+    drag.mesh.position.y = drag.node.position.y;
+    const { canvas, scene } = this.stage;
+    if (canvas.hasPointerCapture(drag.pointer)) {
+      canvas.releasePointerCapture(drag.pointer);
+    }
+    if (scene.activeCamera === drag.camera) {
+      drag.camera.attachControl(true);
+    }
+  }
+
+  private end(event: PointerEvent) {
+    const drag = this.active;
+    if (!drag || drag.pointer !== event.pointerId) {
+      return;
+    }
+    const { x, y } = drag.mesh.position;
+    const { mountId, node, camera } = drag;
+    this.cancel();
+    if (!this.editable() || camera !== this.stage.scene.activeCamera) {
+      return;
+    }
+    if (x === node.position.x && y === node.position.y) {
+      return;
+    }
+    const position = { x, y, z: node.position.z ?? 0 };
+    this.drop({ mountId, node, to: { position } });
+  }
+}
