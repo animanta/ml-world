@@ -215,6 +215,8 @@ bundles its providers pending [Shell discovery and verified delivery](https://gi
 
 On the 2D desk, **Add document** places a panel near the centre of the view. Click it or choose it in **Arrange**. A blue border marks the selection. **Smaller** and **Larger** scale it about its centre. **Turn left** and **Turn right** rotate it 15° at a time. Drag the background to move it, or drag a card inside, outside and back. Selection leaves history unchanged. Each placement saves its own size, angle and position in the host World.
 
+Press **A** and drag an arrow from a desk shape to a card on a mounted board, or the other way around. The end follows the card in that particular view, even when the panel turns or the card moves. A hollow orange circle marks a loose end while the card is missing or the source is unavailable. Reopening the same source restores the connection if the card still exists. The host stores the panel, source and item IDs with the arrow. Linking needs no write access to the source.
+
 The desk draws `mountPicture` in its overlay and keeps the saved panel bounds if access is unavailable. Mounted Worlds currently show cards, so their original drawings and controls still need work.
 
 `mountClip(mount, { registry, source, group }, { fps, count, start })` renders a read-only snapshot into a Canvas IR clip. The caller must resolve the authorized revision first. The clip starts at zero and holds each drawing for one frame, sampling the element from `start` seconds. Changes to the source do not update an existing clip.

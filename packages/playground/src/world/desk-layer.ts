@@ -1,3 +1,5 @@
+import { DeskLinks, cardKey } from "./desk-links";
+import type { LinkBoard } from "./desk-links";
 import { providerFor } from "./shell-formats";
 import { deskScale } from "./desk-transform";
 import { mountPicture, placedNodes, turnOf } from "@canvas-ir/world-document";
@@ -13,6 +15,7 @@ function panel({ mount, element, problem }: ShownMount) {
   const provider = element && providerFor(mount.ref, mount.element);
   return {
     entity: mount.entity,
+    target: mount.ref.target,
     units: provider ? provider.deskUnitsPerMeter * deskScale(mount.entity) : 1,
     size: element?.space() ?? mount.entity.extent ?? { x: 110, y: 32 },
     picture: element && mountPicture(element, mount.placements),
@@ -90,14 +93,17 @@ interface Actions {
 export class DeskLayer {
   editable = false;
 
+  private readonly links: DeskLinks;
+
   private entries: Panel[] = [];
 
   private preview: Point | undefined;
 
   constructor(
-    private readonly board: Pick<Board, "hooks" | "render">,
+    private readonly board: LinkBoard & Pick<Board, "render">,
     private readonly actions: Actions,
   ) {
+    this.links = new DeskLinks(board, (point) => this.key(point));
     const overlay = board.hooks.overlay?.bind(board.hooks);
     const grab = board.hooks.grab?.bind(board.hooks);
     board.hooks.overlay = (ctx, device, scale) => {
@@ -108,6 +114,7 @@ export class DeskLayer {
           outline(ctx, view, entry.size);
         }
       }
+      this.links.paint(ctx, device);
       if (this.preview) {
         marker(ctx, device, this.preview);
       }
@@ -133,7 +140,16 @@ export class DeskLayer {
 
   show(mounts: readonly ShownMount[]) {
     this.entries = mounts.map(panel);
+    this.links.update(this.entries);
     this.board.render();
+  }
+
+  private key(point: Point) {
+    const match = this.pick(point);
+    if (!match) {
+      return undefined;
+    }
+    return match.node ? cardKey(match.entry, match.node) : null;
   }
 
   private pick(start: Point) {

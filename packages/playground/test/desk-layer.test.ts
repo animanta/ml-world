@@ -44,24 +44,22 @@ function gestures(hooks: Board["hooks"]) {
   return router;
 }
 
+function boardFor(hooks: Board["hooks"]) {
+  const scene = new Scene(new RecordingContext().getDocument());
+  return {
+    hooks,
+    render: () => {},
+    scene,
+    router: new EventRouter(scene),
+    connectors: { ids: () => new Map<string, string>().keys() },
+    documentOf: () => scene.document,
+  };
+}
+
 test("a turned placeholder selects inside its saved bounds and drops only on release", () => {
   const hooks: Board["hooks"] = {};
   const log: string[] = [];
-  const layer = new DeskLayer(
-    { hooks, render: () => {} },
-    {
-      choose(id) {
-        log.push(id);
-      },
-      selected: () => undefined,
-      move(entity, point) {
-        log.push([entity.id, point.x, point.y].join(","));
-      },
-      drop() {
-        throw new Error("No source access");
-      },
-    },
-  );
+  const layer = interactive(hooks, log);
   layer.editable = true;
   layer.show([placeholder()]);
   const router = gestures(hooks);
@@ -83,4 +81,71 @@ test("a turned placeholder selects inside its saved bounds and drops only on rel
   router.pointerMove(end);
   router.pointerUp(end);
   expect(log).toEqual(["left", "left,125,115"]);
+});
+
+function interactive(hooks: Board["hooks"], log: string[]) {
+  return new DeskLayer(boardFor(hooks), {
+    choose(id) {
+      log.push(id);
+    },
+    selected: () => undefined,
+    move(entity, point) {
+      log.push([entity.id, point.x, point.y].join(","));
+    },
+    drop() {
+      throw new Error("No source access");
+    },
+  });
+}
+
+function view(id: string, x: number) {
+  const { mount } = placeholder();
+  const entity = { ...mount.entity, id, worldPosition: { x, y: 100 } };
+  const element = {
+    space: () => ({ x: 90, y: 30 }),
+    nodes: () => [
+      { id: "note:1", position: { x: 20, y: 10 }, extent: { x: 10, y: 5 }, move: "fixed" as const },
+    ],
+    edit: () => ({ ok: false as const, reason: "Read-only" }),
+    dispose: () => {},
+  };
+  return { mount: { ...mount, entity }, element };
+}
+
+test("arrows pick turned cards independently and never bind to hidden or replaced sources", () => {
+  const hooks: Board["hooks"] = {
+    keyAt: () => "board:behind",
+    boxOf: () => ({ x: 1, y: 1, width: 2, height: 2 }),
+  };
+  const layer = interactive(hooks, []);
+  const first = view("first", 100);
+  const other = view("other", 300);
+  layer.show([first, other]);
+  if (!hooks.keyAt || !hooks.boxOf) {
+    throw new Error("Missing hooks");
+  }
+  const key = hooks.keyAt({ x: 110, y: 120 });
+  if (!key) {
+    throw new Error("Missing endpoint");
+  }
+  expect(key).toStartWith("mount:");
+  expect(hooks.keyAt({ x: 310, y: 120 })).not.toBe(key);
+  expect(hooks.keyAt({ x: 100, y: 70 })).toBeNull();
+  expect(hooks.keyAt({ x: 200, y: 200 })).toBe("board:behind");
+  const box = hooks.boxOf(key);
+  if (!box) {
+    throw new Error("Missing bounds");
+  }
+  expect(box.x).toBeCloseTo(105);
+  expect(box.y).toBeCloseTo(110);
+  expect(box.width).toBeCloseTo(10);
+  expect(box.height).toBeCloseTo(20);
+  layer.show([{ mount: first.mount, problem: "Forbidden" }, other]);
+  expect(hooks.boxOf(key)).toBeNull();
+  expect(hooks.keyAt({ x: 110, y: 120 })).toBeNull();
+  const replacement = { ...first.mount, ref: { ...first.mount.ref, target: "different" } };
+  layer.show([{ ...first, mount: replacement }]);
+  expect(hooks.boxOf(key)).toBeNull();
+  layer.show([view("first", 150)]);
+  expect(hooks.boxOf(key)?.x).toBeCloseTo(155);
 });

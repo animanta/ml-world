@@ -32,6 +32,10 @@ export class BoardConnectors {
 
   constructor(private readonly host: ConnectorHost) {}
 
+  ids() {
+    return this.drawn.keys();
+  }
+
   has(id: string): boolean {
     return this.drawn.has(id);
   }
