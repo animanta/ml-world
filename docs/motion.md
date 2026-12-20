@@ -241,6 +241,28 @@ frame both performers from 155° at 8° elevation, orbit 50°, check both ends f
 obstructions and save the move. This uses the open editor and its edit permissions.
 The saved track keeps its positions if you later move or replace an actor.
 
+### Replay a phone camera move
+
+1. In the [AR table](https://animanta.github.io/ml-world/ar.html), follow the
+   [marker setup](ar-table.md). Use automatic tracking and measured marker sizes.
+   Once the table is stable, tap **Записать ход камеры**, move the phone, tap
+   **Стоп** and then **Скачать ход камеры**. The JSON contains relative camera
+   offsets, viewing directions and elapsed milliseconds. Keep this movement
+   private. It excludes images, hand data, marker maps and absolute timestamps.
+2. In the hosted room, load the performers and select a saved starting camera.
+   Choose **Preview phone move** and open `world-camera-move.json`. Scrub or
+   resume playback. **Save phone move** adds a separate track and camera.
+   Drag the view to leave the preview without saving.
+3. The first frame aligns to the camera’s opening pose, even for a moving starting
+   camera. One metre maps to one room metre. World keeps the horizon level and
+   uses its own lens. A short move holds its final view. A long move ends at the
+   performance boundary.
+
+Recording stops at one minute. A tracking gap over half a second cancels the move.
+Keep the markers visible and try disabling hand tracking if processing is slow.
+The phone shows the AR table during capture. Live framing of the saved World on
+the phone is still part of [#40](https://github.com/animanta/ml-world/issues/40).
+
 ### Render a shot
 
 In **Performers**, select a saved camera and enter start and end times in seconds.

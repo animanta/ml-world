@@ -92,6 +92,26 @@
         pointer-events: none;
         border: 0;
       }
+      #camera-move {
+        position: fixed;
+        z-index: 3;
+        top: max(16px, env(safe-area-inset-top));
+        left: 12px;
+        max-width: calc(100vw - 160px);
+      }
+      #camera-move button {
+        font-size: 13px;
+        padding: 7px;
+      }
+      #camera-move output {
+        display: block;
+        background: #15171bd9;
+        color: white;
+        font-size: 13px;
+      }
+      #camera-move:has(button:first-child:disabled):has(button:nth-child(2)[hidden]) {
+        display: none;
+      }
       #menu {
         position: fixed;
         right: max(16px, env(safe-area-inset-right));
@@ -371,6 +391,7 @@
       tabindex="-1"
       aria-hidden="true"
     ></iframe>
+    <div id="camera-move"></div>
     <button id="menu" aria-label="Настройки AR-стола">Настройки</button>
     <div id="welcome">
       <div class="table-icon"></div>

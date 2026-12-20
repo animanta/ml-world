@@ -1,3 +1,4 @@
+import { phoneTrack, readPhoneFile } from "./phone-camera";
 import { directionPanel } from "./camera-controls";
 import { frameShot } from "./camera-framing";
 import type { Direction } from "./camera-framing";
@@ -83,7 +84,7 @@ export class FilmCamera {
       this.record.onclick = () => {
         this.toggle();
       };
-      this.panel.append(this.save, this.record);
+      this.panel.append(this.save, this.record, this.phone());
     }
     this.panel.append(this.status);
     view.scene.onBeforeRenderObservable.add(() => {
@@ -106,6 +107,62 @@ export class FilmCamera {
   exportControls() {
     const movie = moviePanel({ view: this.view, stage: this.stage, selected: () => this.current });
     return this.author.writable ? [this.direction, ...movie] : movie;
+  }
+
+  private phone() {
+    const file = document.createElement("input");
+    file.type = "file";
+    file.accept = ".json,application/json";
+    const load = control("Preview phone move");
+    load.onclick = () => {
+      if (!this.phoneOpening()) {
+        this.status.textContent = "Load performers and select a saved starting camera.";
+        return;
+      }
+      file.click();
+    };
+    file.onchange = () => {
+      const move = file.files?.item(0);
+      file.value = "";
+      if (move) {
+        void this.loadMove(move);
+      }
+    };
+    return load;
+  }
+
+  private phoneOpening() {
+    if (
+      !this.stage.length ||
+      this.recording ||
+      this.view.playing ||
+      this.view.walking ||
+      this.save.disabled
+    ) {
+      return undefined;
+    }
+    return this.current?.track[0];
+  }
+
+  private async loadMove(file: File) {
+    const opening = this.phoneOpening();
+    if (!opening) {
+      this.status.textContent = "Load performers and select a saved starting camera.";
+      return;
+    }
+    try {
+      const data = await readPhoneFile(file);
+      if (this.phoneOpening() !== opening) {
+        throw new Error("Scene changed. Choose the camera again.");
+      }
+      const track = phoneTrack(data, opening, this.stage.length);
+      this.release("Phone preview");
+      this.preview = track;
+      this.save.textContent = "Save phone move";
+      this.stage.seekTo(0);
+    } catch (error) {
+      this.status.textContent = error instanceof Error ? error.message : "Invalid camera file.";
+    }
   }
 
   private direct(request: Direction) {

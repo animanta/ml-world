@@ -1,3 +1,4 @@
+import { CameraRecorder } from "./ar/camera-recorder";
 import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
 import { intrinsics, project, onTable, rotate, transpose } from "./ar/geometry";
 import type { Intrinsics, Pixel, Pose, V3 } from "./ar/geometry";
@@ -195,7 +196,12 @@ const outcome = (message: string): void => {
   el("outcome").hidden = !message;
 };
 
+const recorder = new CameraRecorder(el("camera-move"), (text) => {
+  download(text, "application/json", "world-camera-move.json");
+});
+
 const reset = (full = true): void => {
+  recorder.stop();
   if (full) {
     if (scene) {
       scene.volume.setReferences([]);
@@ -261,6 +267,7 @@ const layout = (): void => {
 new ResizeObserver(layout).observe(el("stage"));
 
 const stop = (): void => {
+  recorder.stop();
   el("volume-status").hidden = true;
   running = false;
   starting = false;
@@ -807,6 +814,7 @@ const tick = (now: number): void => {
       pose = compose(planePose, correctionPose(correction));
       poseSource = { frameId: currentCapture.frameId, capturedAt: currentCapture.capturedAt };
       scene.pose(pose, k);
+      recorder.track(pose, currentCapture.capturedAt, anchor() === "aruco");
       if (hands.active && handEnabled && !scene.editing) {
         const interval = hands.active === "GPU" ? 50 : 83;
         if (started - lastHandInference >= interval) {
@@ -864,6 +872,7 @@ const tick = (now: number): void => {
     if (scene.editing) {
       drawPlane();
     }
+    recorder.missing(started - lastPose);
     scene.volume.measure();
     const vs = scene.volume;
     el("volume-status").hidden = !vs.options.enabled;
