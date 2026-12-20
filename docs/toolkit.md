@@ -99,6 +99,16 @@ Use `BoardHooks` to connect content and history.
   right-angle paths, width, dashes and open, filled, dot or absent tips. Labels sit beside
   hand-drawn bows or on a pill over clean lines. `arrowPath()` returns geometry, label
   position and end angles. Persist group metadata via `toMeta()` and `fromMeta()`.
+- A package can offer [versioned interfaces](../packages/toolkit/src/connectable.ts)
+  via a creation tool’s `interfaces` or a drawing’s root `meta.interfaces`.
+  Each entry has a name, exact version and JSON data. For example,
+  `{ ...CONNECTABLE, data: { outline: "ellipse", ports: { out: { x: 1, y: 0.5 } }, onDelete: "detach" } }`
+  puts a port halfway down the right edge. Coordinates are fractions from the top left.
+  Start or end an arrow within 22% of the shorter side of a port to pin its name.
+  Otherwise the end follows the box or ellipse outline. Missing, ambiguous or
+  unsupported offers fall back to the box. Old links keep their original behavior.
+  Deleting a target frees the end at its last point (`detach`) or keeps the binding
+  for restoration (`retain`). Temporary absence always keeps it.
 - [Drawing packages](../packages/toolkit/src/drawing-tools.ts) supply pen, shapes,
   text and connectors. Pass `toolPackages` to `Board` to choose the set. The default
   is `drawingPackages`. An empty list leaves selection available.

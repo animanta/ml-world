@@ -45,6 +45,8 @@ export * from "./window";
 
 export * from "./connectors";
 
+export * from "./connectable";
+
 export * from "./connector-draw";
 
 export * from "./tools";

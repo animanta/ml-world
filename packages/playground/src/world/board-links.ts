@@ -9,7 +9,7 @@ import { drawingId } from "./drawing-root";
  * hold by ID (`target`); a key the board cannot name that way is kept as
  * `key`. The drawn arrow stays a native drawing inside the link.
  */
-interface LinkEnd {
+interface LinkEnd extends Pick<End, "attachment"> {
   readonly target?: string;
   readonly key?: string;
   readonly x: number;
@@ -55,14 +55,16 @@ function keyOf(target: string): string {
   return `${prefix}:${decodeURIComponent(target.slice(at + 1))}`;
 }
 
-function linkEnd({ key, x, y }: End): LinkEnd {
+function linkEnd({ key, ...point }: End): LinkEnd {
   const target = key === undefined ? undefined : targetOf(key);
-  return target === undefined ? { ...(key === undefined ? {} : { key }), x, y } : { target, x, y };
+  return target === undefined
+    ? { ...(key === undefined ? {} : { key }), ...point }
+    : { target, ...point };
 }
 
-function connectorEnd({ target, key, x, y }: LinkEnd): End {
+function connectorEnd({ target, key, ...point }: LinkEnd): End {
   const held = target === undefined ? key : keyOf(target);
-  return held === undefined ? { x, y } : { key: held, x, y };
+  return held === undefined ? point : { key: held, ...point };
 }
 
 function rootOf(drawing: IRDocument): Group | undefined {

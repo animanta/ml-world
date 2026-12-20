@@ -25,6 +25,7 @@
     "./card": "./src/card.ts",
     "./cards": "./src/cards.ts",
     "./window": "./src/window.ts",
+    "./connectable": "./src/connectable.ts",
     "./connectors": "./src/connectors.ts",
     "./connector-draw": "./src/connector-draw.ts",
     "./tool-package": "./src/tool-package.ts",

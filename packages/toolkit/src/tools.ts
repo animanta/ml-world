@@ -46,6 +46,10 @@ export class Tools {
     return this.catalog.tools.get(this.current)?.overCards ?? false;
   }
 
+  get interfaces() {
+    return this.catalog.tools.get(this.current)?.interfaces;
+  }
+
   get cursor() {
     const tool = this.catalog.tools.get(this.current);
     return tool ? (tool.cursor ?? "crosshair") : "";

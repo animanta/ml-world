@@ -58,7 +58,9 @@ function object(
   return { type: "object", properties, required: [...required], additionalProperties: false };
 }
 
-const end = object({ target: text, key: text, x: number, y: number }, ["x", "y"]);
+const attachment = object({ name: text, version: text, port: text }, ["name", "version"]);
+
+const end = object({ target: text, key: text, x: number, y: number, attachment }, ["x", "y"]);
 
 const arrowEnd = { enum: ["open", "filled", "dot", "none"] } as const;
 

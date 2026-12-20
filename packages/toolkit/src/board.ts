@@ -129,9 +129,7 @@ export class Board {
     this.connectors = new BoardConnectors(this);
     this.pointing = new Pointing(this);
     this.input = new BoardInput(this);
-    this.viewport.onChange(() => {
-      this.viewChanged();
-    });
+    this.viewport.onChange(this.viewChanged.bind(this));
     this.input.listen(options.keys ?? window);
     this.input.observe(options.stage);
     this.wire(false);
@@ -240,6 +238,7 @@ export class Board {
     if (ids.length === 0) {
       return;
     }
+    this.connectors.removing(ids);
     removeFrom(this.scene, this.components, ids);
     this.pointing.hover = null;
     this.hooks.removed?.(ids);

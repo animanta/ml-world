@@ -7,6 +7,8 @@
 // or not, with a head (and a tail) open, filled or a dot, and its word as a label on the line.
 //
 // A connector keeps all it needs in its group's meta, so it is saved, exported and restored like any other drawing.
+import { endpoint } from "./connectable";
+import type { Attachment, ConnectionTarget } from "./connectable";
 import type { JsonValue, Point, Rect } from "canvas-ir";
 
 /**
@@ -15,6 +17,7 @@ import type { JsonValue, Point, Rect } from "canvas-ir";
  * gone is left.
  */
 export interface End {
+  readonly attachment?: Attachment;
   readonly key?: string;
   readonly x: number;
   readonly y: number;
@@ -152,7 +155,7 @@ const elbowEnds = (ends: Held, gap: number): ArrowEnds => {
  * Where an arrow's ends are drawn: each attached end on its thing's edge, facing the other end along the bow, and a
  * loose one where it is. `boxOf` gives an attached thing's box, or null when it isn't on the board now.
  */
-export const route = (connector: Connector, boxOf: (key: string) => Rect | null): ArrowEnds => {
+const boxRoute = (connector: Connector, boxOf: (key: string) => Rect | null): ArrowEnds => {
   const ends = held(connector, boxOf);
   const gap = gapOf(connector);
   const path = connector.style?.path ?? "curve";
@@ -166,6 +169,27 @@ export const route = (connector: Connector, boxOf: (key: string) => Rect | null)
     to: ends.boxTo ? edgePoint(ends.boxTo, control, gap) : ends.to,
   };
 };
+
+/** A pinned port or outline refines the default route. */
+export function route(
+  connector: Connector,
+  boxOf: (key: string) => Rect | null,
+  resolve?: (end: End) => ConnectionTarget | undefined,
+): ArrowEnds {
+  const path = boxRoute(connector, boxOf);
+  if (!resolve || !connector.to) {
+    return path;
+  }
+  const gap = gapOf(connector);
+  return {
+    ...path,
+    from: endpoint(connector.from.attachment, resolve(connector.from), {
+      fallback: path.from,
+      gap,
+    }),
+    to: endpoint(connector.to.attachment, resolve(connector.to), { fallback: path.to, gap }),
+  };
+}
 
 /** The line an arrow is drawn along, where its word goes, and the direction it arrives at each end. */
 export interface ArrowPath {

@@ -1,3 +1,5 @@
+import { portPosition } from "./connectable";
+import type { Connectable } from "./connectable";
 // What the drawing tools draw: the shapes they record onto the board, and the previews on the overlay while a shape
 // is drawn (in device pixels), with the snap mark and the text being typed.
 import { applyToPoint, fitCurve, simplifyPolyline, traceCurve } from "canvas-ir";
@@ -86,6 +88,7 @@ export const recordText = (
 export const previewHeld = (
   overlay: Overlay,
   box: { x: number; y: number; width: number; height: number },
+  target?: Connectable,
 ) => {
   const { ctx, device, dpr } = overlay;
   const from = applyToPoint(device, box.x, box.y);
@@ -94,6 +97,15 @@ export const previewHeld = (
   ctx.lineWidth = 2 * dpr;
   ctx.setLineDash([]);
   ctx.strokeRect(from.x, from.y, to.x - from.x, to.y - from.y);
+  for (const port of Object.values(target?.ports ?? {})) {
+    const at = portPosition(box, port);
+    const point = applyToPoint(device, at.x, at.y);
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 4 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
+    ctx.fill();
+    ctx.stroke();
+  }
 };
 
 /** A dashed line between an arrow's ends while it is drawn. */

@@ -183,6 +183,21 @@ function rootMeta(layout: { drawings: IRDocument[] | null }) {
   return drawing(layout, "link").groups?.[0]?.meta ?? {};
 }
 
+test("a link retains the exact interface and port on its drawing target", () => {
+  const layout = openBoard(fixture).layout;
+  const meta = rootMeta(layout);
+  const connector = meta.connector as { from: object };
+  const attachment = { name: "canvas-ir.connectable", version: "1.0.0", port: "jack" };
+  connector.from = { key: "board:note", x: 1, y: 2, attachment };
+  const source = saveBoardLayout(layout);
+  const saved = unwrap(projectWorld(unwrap(openWorldSource(source))));
+  expect(saved.entities.get("link:link")?.parameters?.from).toMatchObject({
+    target: "note",
+    attachment,
+  });
+  expect(rootMeta(openBoard(source).layout)).toEqual(meta);
+});
+
 test("a link to an icon, content or window names its element", () => {
   const layout = openBoard(fixture).layout;
   const meta = rootMeta(layout);

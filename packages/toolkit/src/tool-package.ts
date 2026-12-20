@@ -1,3 +1,4 @@
+import type { InterfaceOffer } from "./connectable";
 import type { TextInput } from "./controls";
 import type { Point, RecordingContextOptions, Scene, RecordingContext } from "canvas-ir";
 import type { Overlay, Style } from "./tool-drawing";
@@ -54,6 +55,7 @@ export interface ToolSession {
 }
 
 export interface CreationTool extends ToolEntry {
+  readonly interfaces?: readonly InterfaceOffer[];
   readonly cursor?: string;
   readonly overCards?: boolean;
   begin(context: ToolContext, screen: Point, shift: boolean): ToolSession;

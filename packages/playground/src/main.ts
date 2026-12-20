@@ -18,7 +18,6 @@ import type {
   ImageOp,
   Op,
   Point,
-  IRDocument,
   JsonValue,
   Rect,
 } from "canvas-ir";
@@ -1242,8 +1241,6 @@ const WINDOW_OF: Record<string, string> = {
   declaration: DECLARATION_ID,
 };
 
-const documentOf = (id: string): IRDocument => board.documentOf(id);
-
 function rememberWidgetPositions(): void {
   for (const widget of Object.values(layout.widgets)) {
     const box = scene.bounds(`${morphSceneId(widget.id)}:window`, "geometry");
@@ -1282,7 +1279,8 @@ export function remember(): void {
   rememberWidgetPositions();
   sampleInstances.sync();
   boardWorks.sync();
-  layout.drawings = drawings.list().map(documentOf);
+  board.reconnect();
+  layout.drawings = drawings.list().map((id) => board.documentOf(id));
   measureBoard(
     layout,
     boxOfKey,

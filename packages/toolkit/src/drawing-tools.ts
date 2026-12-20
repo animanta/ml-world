@@ -1,3 +1,5 @@
+import { CONNECTABLE, connectable } from "./connectable";
+import type { Connectable } from "./connectable";
 import { textSink } from "./controls";
 import type { Point } from "canvas-ir";
 import {
@@ -97,8 +99,11 @@ function arrow({ host, style }: ToolContext, screen: Point): ToolSession {
     preview(overlay) {
       for (const held of [key, over]) {
         const box = held ? host.boxOf(held) : null;
-        if (box) {
-          previewHeld(overlay, box);
+        if (held && box) {
+          const meta = held.startsWith("board:")
+            ? host.scene().getGroup(held.slice(6))?.meta
+            : undefined;
+          previewHeld(overlay, box, connectable(meta?.interfaces));
         }
       }
       previewArrow(overlay, { from, to }, style.stroke);
@@ -175,13 +180,39 @@ function text(context: ToolContext, screen: Point): ToolSession {
   };
 }
 
+function shapeInterfaces(outline: Connectable["outline"]) {
+  const data: Connectable = {
+    outline,
+    onDelete: "detach",
+    ports: {
+      top: { x: 0.5, y: 0 },
+      right: { x: 1, y: 0.5 },
+      bottom: { x: 0.5, y: 1 },
+      left: { x: 0, y: 0.5 },
+    },
+  };
+  return [{ ...CONNECTABLE, data }];
+}
+
 export const drawingPackages: readonly ToolPackage[] = [
   { id: "canvas-ir.pen", tools: [{ name: "pen", text: "Pen", key: "P", begin: pen }] },
   {
     id: "canvas-ir.shapes",
     tools: [
-      { name: "rect", text: "Rectangle", key: "R", begin: shapeTool(false) },
-      { name: "ellipse", text: "Ellipse", key: "O", begin: shapeTool(true) },
+      {
+        name: "rect",
+        text: "Rectangle",
+        key: "R",
+        interfaces: shapeInterfaces("box"),
+        begin: shapeTool(false),
+      },
+      {
+        name: "ellipse",
+        text: "Ellipse",
+        key: "O",
+        interfaces: shapeInterfaces("ellipse"),
+        begin: shapeTool(true),
+      },
     ],
   },
   {
